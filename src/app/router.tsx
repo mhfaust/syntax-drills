@@ -78,7 +78,9 @@ const languageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$lang',
   beforeLoad: ({ context, params }) => {
-    if (params.lang !== context.services.content.languageId) throw notFound();
+    if (params.lang !== context.services.content.languageId) {
+      throw notFound();
+    }
   },
 });
 
@@ -148,7 +150,9 @@ const referenceRoute = createRoute({
   path: 'reference/$skill',
   beforeLoad: ({ context, params }) => {
     const id = skillIdFrom(params.lang, params.skill);
-    if (!context.services.content.skills.some((s) => s.id === id)) throw notFound();
+    if (!context.services.content.skills.some((s) => s.id === id)) {
+      throw notFound();
+    }
   },
   component: function ReferenceRoute() {
     const { lang, skill } = useParams({ from: referenceRoute.id });
@@ -194,13 +198,17 @@ const summaryRoute = createRoute({
   getParentRoute: () => languageRoute,
   path: 'summary',
   beforeLoad: ({ location, params }) => {
-    if (!location.state.summary) throw redirect({ to: '/$lang', params, replace: true });
+    if (!location.state.summary) {
+      throw redirect({ to: '/$lang', params, replace: true });
+    }
   },
   component: function SummaryRoute() {
     const navigate = useNavigate();
     const { lang } = useParams({ from: '/$lang' });
     const summary = useLocation({ select: (l) => l.state.summary });
-    if (!summary) return null;
+    if (!summary) {
+      return null;
+    }
     return (
       <SummaryScreen
         summary={summary}

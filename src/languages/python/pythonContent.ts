@@ -59,7 +59,9 @@ export type ContentFile = { path: string; text: string };
 
 export function loadPythonPack(files: ContentFile[]): ContentPack {
   const skillsFile = files.find((f) => f.path.endsWith('skills.yaml'));
-  if (!skillsFile) throw new Error('Python content needs a skills.yaml');
+  if (!skillsFile) {
+    throw new Error('Python content needs a skills.yaml');
+  }
   const meta = skillsFileSchema.parse(parse(skillsFile.text));
 
   const overviews = new Map(

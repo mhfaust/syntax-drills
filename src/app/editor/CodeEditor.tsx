@@ -83,13 +83,17 @@ export function CodeEditor({
                 },
               }),
               EditorView.updateListener.of((update) => {
-                if (update.docChanged) callbacks.current.onChange?.(update.state.doc.toString());
+                if (update.docChanged) {
+                  callbacks.current.onChange?.(update.state.doc.toString());
+                }
               }),
             ],
         ],
       }),
     });
-    if (!readOnly) view.focus();
+    if (!readOnly) {
+      view.focus();
+    }
     return () => view.destroy();
   }, [languageId, initialCode, blank, placeholderText, readOnly]);
 

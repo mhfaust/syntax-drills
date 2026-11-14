@@ -14,7 +14,9 @@
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "validate-content": "tsx scripts/validate-content.ts",
     "format": "prettier --write .",
-    "check": "npm run typecheck && npm run test && npm run boundaries && npm run validate-content"
+    "check": "npm run typecheck && npm run lint && npm run test && npm run boundaries && npm run validate-content",
+    "lint": "oxlint",
+    "lint:fix": "oxlint --fix && prettier --write ."
   },
   "dependencies": {
     "@codemirror/commands": "^6.11.1",
@@ -41,6 +43,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.2.1",
     "dependency-cruiser": "^18.7.2",
+    "oxlint": "^1.93.0",
     "prettier": "^3.9.10",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2",

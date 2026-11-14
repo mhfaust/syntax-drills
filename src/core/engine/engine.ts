@@ -48,7 +48,9 @@ export async function createEngine(content: ContentPack): Promise<Engine> {
     graph,
     replay(attempts) {
       const state = initialLearnerState(content);
-      for (const attempt of attempts) applyAttempt(state, attempt, deps);
+      for (const attempt of attempts) {
+        applyAttempt(state, attempt, deps);
+      }
       return state;
     },
     apply: (state, attempt) => applyAttempt(state, attempt, deps),

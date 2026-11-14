@@ -7,10 +7,14 @@ export function useWidth<T extends HTMLElement>() {
   const [width, setWidth] = useState(0);
   useLayoutEffect(() => {
     const el = ref.current;
-    if (!el) return;
+    if (!el) {
+      return;
+    }
     setWidth(el.clientWidth);
     const observer = new ResizeObserver(([entry]) => {
-      if (entry) setWidth(Math.floor(entry.contentRect.width));
+      if (entry) {
+        setWidth(Math.floor(entry.contentRect.width));
+      }
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -20,18 +24,26 @@ export function useWidth<T extends HTMLElement>() {
 
 /** Round numbers for a count axis: about four steps from 0 to at least `max`. */
 export function countTicks(max: number): number[] {
-  if (max <= 0) return [0];
+  if (max <= 0) {
+    return [0];
+  }
   const rough = max / 4;
   const step = [1, 2, 5, 10, 20, 25, 50, 100].find((s) => s >= rough) ?? Math.ceil(rough);
   const ticks: number[] = [];
-  for (let t = 0; t < max + step; t += step) ticks.push(t);
+  for (let t = 0; t < max + step; t += step) {
+    ticks.push(t);
+  }
   return ticks;
 }
 
 /** Evenly spaced indexes from 0 to count - 1, at most `max` of them, ends included. */
 export function pickTicks(count: number, max: number): number[] {
-  if (count === 0) return [];
-  if (count === 1) return [0];
+  if (count === 0) {
+    return [];
+  }
+  if (count === 1) {
+    return [0];
+  }
   const n = Math.min(count, max);
   return [...new Set(Array.from({ length: n }, (_, k) => Math.round((k * (count - 1)) / (n - 1))))];
 }

@@ -23,7 +23,9 @@ export function HomeScreen({ learner, onStart }: Props) {
   const menu = useRef<HTMLDivElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const state = learner.state;
-  if (!state) return null;
+  if (!state) {
+    return null;
+  }
 
   const now = clock.now();
   const total = content.skills.length;
@@ -64,8 +66,9 @@ export function HomeScreen({ learner, onStart }: Props) {
   async function importLog(file: File) {
     try {
       const data = JSON.parse(await file.text()) as { format?: string; attempts?: Attempt[] };
-      if (data.format !== EXPORT_FORMAT || !Array.isArray(data.attempts))
+      if (data.format !== EXPORT_FORMAT || !Array.isArray(data.attempts)) {
         throw new Error('not an export file');
+      }
       /* Imported attempts belong to whoever is practicing here now. */
       await attempts.putMany(data.attempts.map((a) => ({ ...a, learnerId: who.id })));
       await learner.reload();
@@ -127,7 +130,9 @@ export function HomeScreen({ learner, onStart }: Props) {
           hidden
           onChange={(e) => {
             const file = e.target.files?.[0];
-            if (file) void importLog(file);
+            if (file) {
+              void importLog(file);
+            }
             e.target.value = '';
           }}
         />

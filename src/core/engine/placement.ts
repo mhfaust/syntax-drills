@@ -17,14 +17,20 @@ export function pickPlacement(
   graph: SkillGraph,
   ctx: { entries: SessionEntry[]; random: () => number },
 ): Pick | null {
-  if (ctx.entries.length >= PLACEMENT_MAX_EXERCISES) return null;
+  if (ctx.entries.length >= PLACEMENT_MAX_EXERCISES) {
+    return null;
+  }
 
   const tested = new Set(ctx.entries.map((i) => i.focusSkillId));
   const blocked = new Set<SkillId>();
   for (const entry of ctx.entries) {
-    if (entry.performance !== 'fail') continue;
+    if (entry.performance !== 'fail') {
+      continue;
+    }
     blocked.add(entry.focusSkillId);
-    for (const id of graph.descendants(entry.focusSkillId)) blocked.add(id);
+    for (const id of graph.descendants(entry.focusSkillId)) {
+      blocked.add(id);
+    }
   }
 
   const candidates = content.skills
@@ -39,7 +45,9 @@ export function pickPlacement(
       singleSkillOnly: true,
       avoid: new Set(ctx.entries.map((i) => i.templateId)),
     });
-    if (pick) return pick;
+    if (pick) {
+      return pick;
+    }
   }
   return null;
 }

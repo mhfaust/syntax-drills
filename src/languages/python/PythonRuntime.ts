@@ -58,7 +58,9 @@ export class PythonRuntime implements LanguageRuntime {
         GRADE_TIMEOUT_MS,
       )) as GradeResult;
     } catch (error) {
-      if (!(error instanceof WorkerTimeout)) throw error;
+      if (!(error instanceof WorkerTimeout)) {
+        throw error;
+      }
       this.restart();
       return {
         outcome: 'timeout',
@@ -73,7 +75,9 @@ export class PythonRuntime implements LanguageRuntime {
     this.worker?.terminate();
     this.worker = null;
     this.loading = null;
-    for (const p of this.pending.values()) p.reject(new Error('Python runtime disposed'));
+    for (const p of this.pending.values()) {
+      p.reject(new Error('Python runtime disposed'));
+    }
     this.pending.clear();
   }
 
@@ -85,7 +89,9 @@ export class PythonRuntime implements LanguageRuntime {
   private send(request: Request, timeoutMs: number | null): Promise<unknown> {
     const id = this.nextId++;
     const worker = this.worker;
-    if (!worker) return Promise.reject(new Error('Python runtime not loaded'));
+    if (!worker) {
+      return Promise.reject(new Error('Python runtime not loaded'));
+    }
     return new Promise((resolve, reject) => {
       const timer =
         timeoutMs === null ? null : (
@@ -96,11 +102,15 @@ export class PythonRuntime implements LanguageRuntime {
         );
       this.pending.set(id, {
         resolve: (value) => {
-          if (timer) clearTimeout(timer);
+          if (timer) {
+            clearTimeout(timer);
+          }
           resolve(value);
         },
         reject: (error) => {
-          if (timer) clearTimeout(timer);
+          if (timer) {
+            clearTimeout(timer);
+          }
           reject(error);
         },
       });
@@ -110,9 +120,14 @@ export class PythonRuntime implements LanguageRuntime {
 
   private receive(response: WorkerResponse): void {
     const pending = this.pending.get(response.id);
-    if (!pending) return;
+    if (!pending) {
+      return;
+    }
     this.pending.delete(response.id);
-    if (response.ok) pending.resolve(response.result);
-    else pending.reject(new Error(response.error));
+    if (response.ok) {
+      pending.resolve(response.result);
+    } else {
+      pending.reject(new Error(response.error));
+    }
   }
 }

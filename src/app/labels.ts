@@ -78,9 +78,15 @@ export function clockTime(ms: number): string {
 }
 
 export function dueLabel(due: Date | undefined, now: Date): string {
-  if (!due) return '—';
+  if (!due) {
+    return '—';
+  }
   const days = (due.getTime() - now.getTime()) / 86_400_000;
-  if (days <= 0) return 'Due now';
-  if (days < 1) return `In ${Math.max(1, Math.round(days * 24))}h`;
+  if (days <= 0) {
+    return 'Due now';
+  }
+  if (days < 1) {
+    return `In ${Math.max(1, Math.round(days * 24))}h`;
+  }
   return `In ${Math.round(days)}d`;
 }

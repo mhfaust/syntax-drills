@@ -34,7 +34,9 @@ export type Harness = {
 
 export function installHarness(pyodide: PyodideAPI, sources: HarnessSources): Harness {
   const dir = '/home/pyodide';
-  for (const name of HARNESS_MODULES) pyodide.FS.writeFile(`${dir}/${name}.py`, sources[name]);
+  for (const name of HARNESS_MODULES) {
+    pyodide.FS.writeFile(`${dir}/${name}.py`, sources[name]);
+  }
   pyodide.runPython(
     `import sys\nif ${JSON.stringify(dir)} not in sys.path: sys.path.insert(0, ${JSON.stringify(dir)})`,
   );

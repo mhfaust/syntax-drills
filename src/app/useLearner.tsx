@@ -43,13 +43,16 @@ export function useLearner(): LearnerHandle {
   const record = useCallback(
     async (attempt: Attempt): Promise<RecordResult> => {
       const state = stateRef.current;
-      if (!state) throw new Error('Learner state is not loaded yet');
+      if (!state) {
+        throw new Error('Learner state is not loaded yet');
+      }
       await attempts.add(attempt);
       const cps = state.cps;
       const { performance, changes } = engine.apply(state, attempt);
       events.emit({ type: 'attempt.recorded', attempt, performance });
-      for (const change of changes)
+      for (const change of changes) {
         events.emit({ type: 'skill.changed', change, at: attempt.startedAt });
+      }
       setVersion((v) => v + 1);
       return { performance, changes, cps };
     },
@@ -64,12 +67,16 @@ const LearnerContext = createContext<LearnerHandle | null>(null);
 /** Loads the learner once for the whole app and renders children once state is ready. */
 export function LearnerProvider({ children }: { children: ReactNode }) {
   const learner = useLearner();
-  if (!learner.state) return null;
+  if (!learner.state) {
+    return null;
+  }
   return <LearnerContext value={learner}>{children}</LearnerContext>;
 }
 
 export function useLearnerHandle(): LearnerHandle {
   const learner = useContext(LearnerContext);
-  if (!learner) throw new Error('useLearnerHandle must be used inside LearnerProvider');
+  if (!learner) {
+    throw new Error('useLearnerHandle must be used inside LearnerProvider');
+  }
   return learner;
 }

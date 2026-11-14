@@ -41,8 +41,11 @@ export function SessionScreen({ mode, learner, onFinish }: Props) {
   }, [current?.editorKey, current?.exercise.starterCode]);
 
   useEffect(() => {
-    if (paused) resumeButton.current?.focus();
-    else if (phase === 'passed') nextButton.current?.focus();
+    if (paused) {
+      resumeButton.current?.focus();
+    } else if (phase === 'passed') {
+      nextButton.current?.focus();
+    }
   }, [phase, paused]);
 
   const placement = mode === 'placement';

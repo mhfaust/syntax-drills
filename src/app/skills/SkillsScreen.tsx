@@ -31,7 +31,9 @@ const RUNGS = [1, 2, 3];
 export function SkillsScreen({ learner, filter, onFilter }: Props) {
   const { content, clock } = useServices();
   const state = learner.state;
-  if (!state) return null;
+  if (!state) {
+    return null;
+  }
   const now = clock.now();
   const groups = [...new Set(content.skills.map((s) => s.group))];
   const statusOf = (id: SkillId) => state.skills.get(id)!.status;
@@ -74,7 +76,9 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
         {groups.map((group) => {
           const all = content.skills.filter((s) => s.group === group);
           const shown = all.filter((s) => filter === 'all' || statusOf(s.id) === filter);
-          if (shown.length === 0) return null;
+          if (shown.length === 0) {
+            return null;
+          }
           const mastered = all.filter((s) => statusOf(s.id) === 'mastered').length;
           return (
             <section

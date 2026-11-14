@@ -69,7 +69,9 @@ export function buildProgress(
 
   let currentDay: string | null = null;
   const closeDaysUntil = (day: string) => {
-    if (currentDay === null) return;
+    if (currentDay === null) {
+      return;
+    }
     for (let d = currentDay; d < day; d = nextDay(d)) {
       days.push({ day: d, counts: countStages(state) });
     }
@@ -77,8 +79,12 @@ export function buildProgress(
 
   for (const attempt of attempts) {
     const day = dayOf(attempt.startedAt);
-    if (currentDay !== null && day > currentDay) closeDaysUntil(day);
-    if (currentDay === null || day > currentDay) currentDay = day;
+    if (currentDay !== null && day > currentDay) {
+      closeDaysUntil(day);
+    }
+    if (currentDay === null || day > currentDay) {
+      currentDay = day;
+    }
 
     const cps = state.cps;
     const { performance, changes } = engine.apply(state, attempt);
@@ -94,19 +100,26 @@ export function buildProgress(
       const ratio = attempt.totalMs / targetMs(attempt.scaffold, attempt.targetChars, cps);
       for (const skillId of attempt.skillIds) {
         const speed = speeds.get(skillId) ?? { skillId, points: [], failed: 0 };
-        if (performance === 'fail') speed.failed += 1;
-        else speed.points.push({ startedAt: attempt.startedAt, ratio });
+        if (performance === 'fail') {
+          speed.failed += 1;
+        } else {
+          speed.points.push({ startedAt: attempt.startedAt, ratio });
+        }
         speeds.set(skillId, speed);
       }
     }
   }
-  if (currentDay !== null) closeDaysUntil(nextDay(today > currentDay ? today : currentDay));
+  if (currentDay !== null) {
+    closeDaysUntil(nextDay(today > currentDay ? today : currentDay));
+  }
 
   const sessionPoints: SessionPoint[] = [];
   for (const [sessionId, results] of sessions) {
     const summary = summarizeSession(sessionId, results, sessionChanges.get(sessionId) ?? []);
     const scored = summary.passed + summary.failed;
-    if (scored === 0) continue;
+    if (scored === 0) {
+      continue;
+    }
     const first = results[0]!.attempt;
     sessionPoints.push({
       sessionId,

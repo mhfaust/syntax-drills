@@ -9,11 +9,16 @@ export class KeystrokeTimer {
 
   key(key: string): void {
     const now = performance.now();
-    if (this.lastKeyAt === null) this.firstKeyAt = now;
-    else this.longestPause = Math.max(this.longestPause, now - this.lastKeyAt);
+    if (this.lastKeyAt === null) {
+      this.firstKeyAt = now;
+    } else {
+      this.longestPause = Math.max(this.longestPause, now - this.lastKeyAt);
+    }
     this.lastKeyAt = now;
     this.keystrokes += 1;
-    if (key === 'Backspace' || key === 'Delete') this.backspaces += 1;
+    if (key === 'Backspace' || key === 'Delete') {
+      this.backspaces += 1;
+    }
   }
 
   snapshot() {

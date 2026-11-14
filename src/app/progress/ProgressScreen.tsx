@@ -22,7 +22,9 @@ export function ProgressScreen({ learner }: Props) {
   useEffect(() => {
     let current = true;
     void attempts.list(who.id, content.languageId).then((log) => {
-      if (!current) return;
+      if (!current) {
+        return;
+      }
       setProgress(
         buildProgress(engine, log, {
           dayOf: localDay,

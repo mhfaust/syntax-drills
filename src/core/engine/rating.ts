@@ -25,7 +25,9 @@ export function expectedSuccess(skillRating: number, difficulty: number): number
 }
 
 export function meanRating(ratings: number[]): number {
-  if (ratings.length === 0) return INITIAL_SKILL_RATING;
+  if (ratings.length === 0) {
+    return INITIAL_SKILL_RATING;
+  }
   return ratings.reduce((sum, r) => sum + r, 0) / ratings.length;
 }
 

@@ -42,37 +42,53 @@ const graph = buildSkillGraph(pack.skills);
 /* ---------------------------------------------------------------- structure */
 
 const duplicates = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) !== i);
-for (const id of duplicates(pack.skills.map((s) => s.id))) errors.push(`duplicate skill id ${id}`);
-for (const id of duplicates(pack.templates.map((t) => t.id)))
+for (const id of duplicates(pack.skills.map((s) => s.id))) {
+  errors.push(`duplicate skill id ${id}`);
+}
+for (const id of duplicates(pack.templates.map((t) => t.id))) {
   errors.push(`duplicate template id ${id}`);
+}
 
 for (const skill of pack.skills) {
   for (const p of skill.prerequisites) {
-    if (!graph.byId.has(p)) errors.push(`${skill.id} requires unknown skill ${p}`);
+    if (!graph.byId.has(p)) {
+      errors.push(`${skill.id} requires unknown skill ${p}`);
+    }
   }
-  if (graph.ancestors(skill.id).has(skill.id))
+  if (graph.ancestors(skill.id).has(skill.id)) {
     errors.push(`${skill.id} is part of a prerequisite cycle`);
+  }
   const single = pack.templates.filter(
     (t) => t.skillIds.length === 1 && t.skillIds[0] === skill.id,
   );
-  if (single.length === 0) errors.push(`${skill.id} has no single-skill templates`);
-  else if (single.length < 2) warnings.push(`${skill.id} has only one single-skill template`);
+  if (single.length === 0) {
+    errors.push(`${skill.id} has no single-skill templates`);
+  } else if (single.length < 2) {
+    warnings.push(`${skill.id} has only one single-skill template`);
+  }
 }
 for (const template of pack.templates) {
   for (const id of template.skillIds) {
-    if (!graph.byId.has(id)) errors.push(`${template.id} uses unknown skill ${id}`);
+    if (!graph.byId.has(id)) {
+      errors.push(`${template.id} uses unknown skill ${id}`);
+    }
   }
 }
 for (const skill of pack.skills) {
-  if (!skill.overview?.trim()) errors.push(`${skill.id} has no overview (overviews/<id>.md)`);
+  if (!skill.overview?.trim()) {
+    errors.push(`${skill.id} has no overview (overviews/<id>.md)`);
+  }
 }
 const skillIds = new Set(pack.skills.map((s) => s.id.replace(/^python\//, '')));
 for (const file of readdirSync(path.join(root, 'content/python/core/overviews'))) {
-  if (!skillIds.has(file.replace(/\.md$/, ''))) errors.push(`overview ${file} has no skill`);
+  if (!skillIds.has(file.replace(/\.md$/, ''))) {
+    errors.push(`overview ${file} has no skill`);
+  }
 }
 for (const idiom of pack.idioms) {
-  if (!graph.byId.has(idiom.skillId))
+  if (!graph.byId.has(idiom.skillId)) {
     errors.push(`idiom ${idiom.flag} points at unknown skill ${idiom.skillId}`);
+  }
 }
 
 /* ---------------------------------------------------------------- behavior */
@@ -98,8 +114,9 @@ for (const template of pack.templates) {
     try {
       const compose = harness.instantiate(spec, seed, 'compose');
       const again = harness.instantiate(spec, seed, 'compose');
-      if (JSON.stringify(compose) !== JSON.stringify(again))
+      if (JSON.stringify(compose) !== JSON.stringify(again)) {
         fail(seed, 'generation is not deterministic');
+      }
       setups.add(compose.setup + compose.prompt);
 
       for (const [label, text] of Object.entries({
@@ -107,17 +124,22 @@ for (const template of pack.templates) {
         setup: compose.setup,
         solution: compose.referenceCode,
       })) {
-        if (/\{\{|\}\}|<<|>>/.test(text)) fail(seed, `${label} has unrendered markup: ${text}`);
+        if (/\{\{|\}\}|<<|>>/.test(text)) {
+          fail(seed, `${label} has unrendered markup: ${text}`);
+        }
       }
 
       const own = harness.grade(compose.payload, compose.referenceCode);
-      if (own.outcome !== 'pass')
+      if (own.outcome !== 'pass') {
         fail(seed, `reference fails its own checks: ${own.message ?? own.outcome}`);
-      else if (own.idiomFlags.length > 0)
+      } else if (own.idiomFlags.length > 0) {
         fail(seed, `reference is flagged: ${own.idiomFlags.join(', ')}`);
+      }
 
       const empty = harness.grade(compose.payload, '');
-      if (empty.outcome === 'pass') fail(seed, 'empty code passes, so the checks test nothing');
+      if (empty.outcome === 'pass') {
+        fail(seed, 'empty code passes, so the checks test nothing');
+      }
 
       const fill = harness.instantiate(spec, seed, 'fill');
       if (template.skillIds.length === 1 && fill.scaffold !== 'fill') {
@@ -132,7 +154,9 @@ for (const template of pack.templates) {
     } catch (error) {
       fail(seed, `crashed: ${String(error).split('\n').slice(-3).join(' ')}`);
     }
-    if (errors.length > before) failures += 1;
+    if (errors.length > before) {
+      failures += 1;
+    }
   }
 
   if (spec.generate.trim() !== '' && setups.size < 2) {
@@ -182,7 +206,9 @@ const checkExample = pyodide.globals.get('check_example') as (
 let examples = 0;
 for (const skill of pack.skills) {
   for (const block of parseMarkdown(skill.overview ?? '')) {
-    if (block.kind !== 'code') continue;
+    if (block.kind !== 'code') {
+      continue;
+    }
     const [language, mode = 'run'] = block.info.split(/\s+/);
     if (language !== 'python') {
       errors.push(`${skill.id} overview: code block must be \`\`\`python or \`\`\`python form`);
@@ -192,7 +218,9 @@ for (const skill of pack.skills) {
     const first = block.code.split('\n')[0];
     try {
       const problems = JSON.parse(checkExample(block.code, mode)) as string[];
-      for (const p of problems) errors.push(`${skill.id} overview, block "${first}": ${p}`);
+      for (const p of problems) {
+        errors.push(`${skill.id} overview, block "${first}": ${p}`);
+      }
     } catch (error) {
       errors.push(
         `${skill.id} overview, block "${first}": ${String(error).split('\n').slice(-2).join(' ')}`,
@@ -203,8 +231,12 @@ for (const skill of pack.skills) {
 
 /* ---------------------------------------------------------------- report */
 
-for (const w of warnings) console.warn(`warning: ${w}`);
-for (const e of errors) console.error(`error: ${e}`);
+for (const w of warnings) {
+  console.warn(`warning: ${w}`);
+}
+for (const e of errors) {
+  console.error(`error: ${e}`);
+}
 console.log(
   `\n${pack.skills.length} skills, ${pack.templates.length} templates, ${SEEDS} seeds each, ` +
     `${examples} overview examples: ${errors.length} errors, ${warnings.length} warnings`,

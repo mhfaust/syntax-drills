@@ -71,7 +71,9 @@ export function pickNext(
       .sort((a, b) => (a.lastPracticedAt ?? '').localeCompare(b.lastPracticedAt ?? ''));
     const skill = [...notDue, ...byDue].find((s) => !lastSkills.has(s.skillId));
     const pick = skill && make(skill, 'warmup', 'copy');
-    if (pick) return pick;
+    if (pick) {
+      return pick;
+    }
   }
 
   const practiced = ctx.entries.filter((i) => i.reason !== 'warmup');
@@ -79,12 +81,16 @@ export function pickNext(
   for (const skill of learned) {
     const entries = practiced.filter((i) => i.focusSkillId === skill.skillId);
     const last = entries.at(-1);
-    if (!last || last.performance !== 'fail') continue;
+    if (!last || last.performance !== 'fail') {
+      continue;
+    }
     const gap = practiced.length - 1 - practiced.lastIndexOf(last);
     const retries = entries.filter((i) => i.reason === 'retry').length;
     if (gap >= RETRY_GAP && retries < MAX_RETRIES_PER_SKILL) {
       const pick = make(skill, 'retry');
-      if (pick) return pick;
+      if (pick) {
+        return pick;
+      }
     }
   }
 
@@ -96,20 +102,28 @@ export function pickNext(
     const composedOk = entries.some((i) => i.scaffold === 'compose' && i.performance !== 'fail');
     if (!composedOk && entries.length < MAX_INTRO_EXERCISES) {
       const pick = make(state.skills.get(skillId)!, 'introduce');
-      if (pick) return pick;
+      if (pick) {
+        return pick;
+      }
     }
   }
 
   for (const skill of byDue) {
-    if (dueTime(skill) > ctx.now.getTime() || lastSkills.has(skill.skillId)) continue;
+    if (dueTime(skill) > ctx.now.getTime() || lastSkills.has(skill.skillId)) {
+      continue;
+    }
     const pick = make(skill, 'due');
-    if (pick) return pick;
+    if (pick) {
+      return pick;
+    }
   }
 
   if (introduced.length < MAX_NEW_SKILLS_PER_SESSION) {
     for (const skill of unlockedNewSkills(state, content)) {
       const pick = make(skill, 'introduce');
-      if (pick) return pick;
+      if (pick) {
+        return pick;
+      }
     }
   }
 
@@ -181,7 +195,9 @@ function chooseTemplate(
   options: TemplateOptions,
 ): ExerciseTemplate | null {
   const skill = state.skills.get(skillId);
-  if (!skill) return null;
+  if (!skill) {
+    return null;
+  }
   const forSkill = content.templates.filter((t) => t.skillIds.includes(skillId));
   const single = forSkill.filter((t) => t.skillIds.length === 1);
   const combinable = forSkill.filter((t) =>
@@ -191,7 +207,9 @@ function chooseTemplate(
     scaffold === 'compose' && !options.singleSkillOnly ? combinable
     : single.length > 0 ? single
     : combinable;
-  if (pool.length === 0) return null;
+  if (pool.length === 0) {
+    return null;
+  }
 
   const recent = new Set([...skill.recentTemplateIds.slice(0, 2), ...(options.avoid ?? [])]);
   const fresh = pool.filter((t) => !recent.has(t.id));

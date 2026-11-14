@@ -35,7 +35,9 @@ function servePyodide(): Plugin {
     },
     generateBundle() {
       for (const name of readdirSync(pyodideDir)) {
-        if (!/\.(mjs|wasm|json|zip)$/.test(name) || name === 'package.json') continue;
+        if (!/\.(mjs|wasm|json|zip)$/.test(name) || name === 'package.json') {
+          continue;
+        }
         this.emitFile({
           type: 'asset',
           fileName: `pyodide/${name}`,

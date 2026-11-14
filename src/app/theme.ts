@@ -13,7 +13,9 @@ export const THEME_STORAGE_KEY = 'syntax-drills/theme';
 export const THEME_CHOICES: ThemeChoice[] = ['system', 'light', 'dark'];
 
 export function resolveTheme(choice: ThemeChoice, systemPrefersDark: boolean): Theme {
-  if (choice === 'system') return systemPrefersDark ? 'dark' : 'light';
+  if (choice === 'system') {
+    return systemPrefersDark ? 'dark' : 'light';
+  }
   return choice;
 }
 
@@ -33,7 +35,9 @@ let current: ThemeChoice = 'system';
 function readChoice(): ThemeChoice {
   try {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark') return stored;
+    if (stored === 'light' || stored === 'dark') {
+      return stored;
+    }
   } catch {
     /* Storage can be blocked; fall back to the system setting. */
   }
@@ -47,8 +51,11 @@ function apply() {
 function setChoice(choice: ThemeChoice) {
   current = choice;
   try {
-    if (choice === 'system') localStorage.removeItem(THEME_STORAGE_KEY);
-    else localStorage.setItem(THEME_STORAGE_KEY, choice);
+    if (choice === 'system') {
+      localStorage.removeItem(THEME_STORAGE_KEY);
+    } else {
+      localStorage.setItem(THEME_STORAGE_KEY, choice);
+    }
   } catch {
     /* Not saved; the choice still applies until the page reloads. */
   }

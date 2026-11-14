@@ -21,7 +21,9 @@ export function buildSkillGraph(skills: Skill[]): SkillGraph {
     const stack = [...next(start)];
     while (stack.length > 0) {
       const id = stack.pop()!;
-      if (seen.has(id)) continue;
+      if (seen.has(id)) {
+        continue;
+      }
       seen.add(id);
       stack.push(...next(id));
     }

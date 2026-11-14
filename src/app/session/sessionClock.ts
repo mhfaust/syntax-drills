@@ -14,7 +14,9 @@ export class SessionClock {
   }
 
   resume(at: Date): void {
-    if (!this.pausedAt) return;
+    if (!this.pausedAt) {
+      return;
+    }
     this.pausedMs += at.getTime() - this.pausedAt.getTime();
     this.pausedAt = null;
   }

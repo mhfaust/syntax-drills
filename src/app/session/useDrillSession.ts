@@ -83,7 +83,9 @@ export function useDrillSession(
   const loadNext = useCallback(async () => {
     const s = session.current;
     const state = learner.state;
-    if (!state) return;
+    if (!state) {
+      return;
+    }
     setPhase('loading');
     setPass(null);
     const at = clock.now();
@@ -121,7 +123,9 @@ export function useDrillSession(
 
   /* Start once the learner state is loaded. The ref guard keeps StrictMode from starting twice. */
   useEffect(() => {
-    if (!learner.state || session.current.started) return;
+    if (!learner.state || session.current.started) {
+      return;
+    }
     session.current.started = true;
     events.emit({
       type: 'session.started',
@@ -174,7 +178,9 @@ export function useDrillSession(
   const canPause = mode === 'practice' && (phase === 'passed' || phase === 'retype');
 
   const pause = useCallback(() => {
-    if (!canPause) return;
+    if (!canPause) {
+      return;
+    }
     session.current.clock.pause(clock.now());
     setPaused(true);
   }, [canPause, clock]);
@@ -186,7 +192,9 @@ export function useDrillSession(
   }, [clock]);
 
   const next = useCallback(() => {
-    if (!current || session.current.clock.paused) return;
+    if (!current || session.current.clock.paused) {
+      return;
+    }
     session.current.entries.push({
       templateId: current.pick.template.id,
       skillIds: current.pick.template.skillIds,
@@ -228,7 +236,9 @@ export function useDrillSession(
 
   const submit = useCallback(
     async (code: string) => {
-      if (!current || paused || (phase !== 'working' && phase !== 'retype')) return;
+      if (!current || paused || (phase !== 'working' && phase !== 'retype')) {
+        return;
+      }
       const retyping = phase === 'retype';
       setPhase('grading');
       let result: GradeResult;
@@ -240,8 +250,9 @@ export function useDrillSession(
       }
 
       if (retyping) {
-        if (result.outcome === 'pass') next();
-        else {
+        if (result.outcome === 'pass') {
+          next();
+        } else {
           setCurrent({ ...current, lastResult: result });
           setPhase('retype');
         }
@@ -295,7 +306,9 @@ export function useDrillSession(
     resume,
     submit,
     reveal: (code: string) => {
-      if (current && phase === 'working') void reveal(current, code);
+      if (current && phase === 'working') {
+        void reveal(current, code);
+      }
     },
     next,
     end: finish,

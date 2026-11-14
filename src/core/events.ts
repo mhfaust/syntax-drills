@@ -26,7 +26,9 @@ export function createEventBus(): EventBus {
   const handlers = new Map<DomainEventType, Set<(event: DomainEvent) => void>>();
   return {
     emit(event) {
-      for (const handler of handlers.get(event.type) ?? []) handler(event);
+      for (const handler of handlers.get(event.type) ?? []) {
+        handler(event);
+      }
     },
     on(type, handler) {
       const set = handlers.get(type) ?? new Set();

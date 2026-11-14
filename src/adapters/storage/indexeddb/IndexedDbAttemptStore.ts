@@ -17,7 +17,9 @@ export class IndexedDbAttemptStore implements AttemptStore {
 
   async putMany(attempts: Attempt[]): Promise<void> {
     await this.write((store) => {
-      for (const attempt of attempts) store.put(attempt);
+      for (const attempt of attempts) {
+        store.put(attempt);
+      }
     });
   }
 

@@ -128,7 +128,9 @@ export function applyAttempt(
         difficulty,
         performance,
       );
-      for (const skill of skills) skill.rating += delta.skill;
+      for (const skill of skills) {
+        skill.rating += delta.skill;
+      }
       state.templateDifficulty.set(attempt.templateId, difficulty + delta.template);
     }
 
@@ -170,10 +172,15 @@ export function applyAttempt(
     for (const flag of attempt.idiomFlags) {
       const idiom = deps.content.idioms.find((i) => i.flag === flag);
       const skill = idiom && state.skills.get(idiom.skillId);
-      if (!skill || attempt.skillIds.includes(skill.skillId)) continue;
+      if (!skill || attempt.skillIds.includes(skill.skillId)) {
+        continue;
+      }
       touch(skill);
-      if (skill.card) skill.card = makeDueNow(skill.card, at);
-      else skill.idiomMissedAt = attempt.startedAt;
+      if (skill.card) {
+        skill.card = makeDueNow(skill.card, at);
+      } else {
+        skill.idiomMissedAt = attempt.startedAt;
+      }
     }
   }
 
@@ -212,7 +219,9 @@ function updateScaffold(skill: SkillState, attempt: Attempt, performance: Perfor
     skill.streak = 0;
     return;
   }
-  if (attempted < current) return;
+  if (attempted < current) {
+    return;
+  }
   skill.streak = attempt.submissions === 1 ? skill.streak + 1 : 0;
   if (skill.streak >= PROMOTE_AFTER_STREAK && current < SCAFFOLDS.length - 1) {
     skill.scaffold = SCAFFOLDS[current + 1]!;
@@ -222,8 +231,12 @@ function updateScaffold(skill: SkillState, attempt: Attempt, performance: Perfor
 
 /** Below compose, a success never earns more than 'hard': it proves recognition, not recall. */
 function reviewGrade(performance: Performance, scaffold: Scaffold): ReviewGrade {
-  if (performance === 'fail') return 'again';
-  if (scaffold !== 'compose' || performance === 'slow') return 'hard';
+  if (performance === 'fail') {
+    return 'again';
+  }
+  if (scaffold !== 'compose' || performance === 'slow') {
+    return 'hard';
+  }
   return performance === 'fluent' ? 'easy' : 'good';
 }
 
@@ -235,7 +248,9 @@ function markPlacedKnown(skill: SkillState, at: Date, scheduler: ReviewScheduler
 }
 
 export function deriveStatus(skill: SkillState): SkillStatus {
-  if (skill.attempts === 0 && !skill.placedKnown) return 'new';
+  if (skill.attempts === 0 && !skill.placedKnown) {
+    return 'new';
+  }
   return isMastered(skill) ? 'mastered' : 'learning';
 }
 

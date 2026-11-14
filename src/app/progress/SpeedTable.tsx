@@ -60,7 +60,9 @@ export function SpeedTable({ speeds }: { speeds: SkillSpeed[] }) {
 }
 
 function Sparkline({ ratios }: { ratios: number[] }) {
-  if (ratios.length === 0) return <span className={styles.missed}>No passes yet</span>;
+  if (ratios.length === 0) {
+    return <span className={styles.missed}>No passes yet</span>;
+  }
   const top = Math.min(RATIO_CAP, Math.max(2, ...ratios));
   const xAt = (i: number) =>
     SPARK_PAD +

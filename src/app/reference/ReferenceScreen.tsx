@@ -48,12 +48,19 @@ export function ReferenceScreen({ learner, skillId }: Props) {
         replace: true,
       });
     function onKey(event: KeyboardEvent) {
-      if (event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey) return;
-      if (event.key === 'ArrowLeft' && prev) show(prev.id);
-      else if (event.key === 'ArrowRight' && next) show(next.id);
-      else if (event.key === 'Escape') {
-        if (canGoBack) router.history.back();
-        else void navigate({ to: '/$lang', params: { lang } });
+      if (event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey) {
+        return;
+      }
+      if (event.key === 'ArrowLeft' && prev) {
+        show(prev.id);
+      } else if (event.key === 'ArrowRight' && next) {
+        show(next.id);
+      } else if (event.key === 'Escape') {
+        if (canGoBack) {
+          router.history.back();
+        } else {
+          void navigate({ to: '/$lang', params: { lang } });
+        }
       }
     }
     window.addEventListener('keydown', onKey);

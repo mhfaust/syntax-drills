@@ -65,7 +65,9 @@ export function StageChart({ days, total }: { days: DayStages[]; total: number }
     : xAt(hover);
 
   function onPointer(clientX: number, rect: DOMRect) {
-    if (days.length === 0 || plotW <= 0) return;
+    if (days.length === 0 || plotW <= 0) {
+      return;
+    }
     const ratio = (clientX - rect.left - PAD.left) / plotW;
     setHover(Math.min(days.length - 1, Math.max(0, Math.round(ratio * (days.length - 1)))));
   }
@@ -90,7 +92,9 @@ export function StageChart({ days, total }: { days: DayStages[]; total: number }
             onPointerLeave={() => setHover(null)}
             onBlur={() => setHover(null)}
             onKeyDown={(e) => {
-              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+              if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') {
+                return;
+              }
               e.preventDefault();
               const step = e.key === 'ArrowLeft' ? -1 : 1;
               setHover((h) =>
@@ -202,7 +206,9 @@ export function StageChart({ days, total }: { days: DayStages[]; total: number }
 
 function describe(days: DayStages[], total: number): string {
   const last = days.at(-1);
-  if (!last) return 'No history yet';
+  if (!last) {
+    return 'No history yet';
+  }
   const learning = last.counts.copy + last.counts.fill + last.counts.compose;
   return `Skills by stage from ${shortDate(days[0]!.day)} to ${shortDate(last.day)}. Now ${last.counts.mastered} of ${total} mastered, ${learning} learning, ${last.counts.new} not started. Use arrow keys for each day.`;
 }

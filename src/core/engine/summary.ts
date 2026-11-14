@@ -31,7 +31,9 @@ export function summarizeSession(
   let slowestSkillId: SkillId | null = null;
   let slowestRatio = 0;
   for (const { attempt, cps } of scored) {
-    if (!attempt.passed) continue;
+    if (!attempt.passed) {
+      continue;
+    }
     const ratio = attempt.totalMs / targetMs(attempt.scaffold, attempt.targetChars, cps);
     if (ratio > slowestRatio) {
       slowestRatio = ratio;
@@ -41,7 +43,9 @@ export function summarizeSession(
 
   const errorCounts = new Map<string, number>();
   for (const { attempt } of results) {
-    for (const e of attempt.errorClasses) errorCounts.set(e, (errorCounts.get(e) ?? 0) + 1);
+    for (const e of attempt.errorClasses) {
+      errorCounts.set(e, (errorCounts.get(e) ?? 0) + 1);
+    }
   }
   const topErrorClass = [...errorCounts.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
 

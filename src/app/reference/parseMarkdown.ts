@@ -32,7 +32,9 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
     } else if (fence) {
       const body: string[] = [];
       i += 1;
-      while (i < lines.length && !lines[i]!.startsWith('```')) body.push(lines[i++]!);
+      while (i < lines.length && !lines[i]!.startsWith('```')) {
+        body.push(lines[i++]!);
+      }
       i += 1;
       blocks.push({ kind: 'code', info: fence[1]!.trim(), code: body.join('\n') });
     } else if (heading) {
@@ -44,11 +46,14 @@ export function parseMarkdown(source: string): MarkdownBlock[] {
       const items: string[] = [];
       while (i < lines.length && lines[i]!.trim() !== '') {
         const item = marker.exec(lines[i]!);
-        if (item) items.push(item[1]!.trim());
-        else if (items.length > 0 && /^\s/.test(lines[i]!)) {
+        if (item) {
+          items.push(item[1]!.trim());
+        } else if (items.length > 0 && /^\s/.test(lines[i]!)) {
           /* An indented line continues the previous item. */
           items[items.length - 1] += ` ${lines[i]!.trim()}`;
-        } else break;
+        } else {
+          break;
+        }
         i += 1;
       }
       blocks.push({ kind: 'list', ordered, items });

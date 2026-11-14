@@ -79,7 +79,9 @@ describe('skill status and scaffold', () => {
       makeAttempt({ templateId: 't/fstr-a', startedAt: day(3) }),
     ];
     const incremental = engine.replay([]);
-    for (const a of attempts) engine.apply(incremental, a);
+    for (const a of attempts) {
+      engine.apply(incremental, a);
+    }
     expect(engine.replay(attempts)).toEqual(incremental);
   });
 });

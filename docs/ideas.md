@@ -33,6 +33,16 @@ Reuses the skill overview cards (`content/python/core/overviews/`, rendered by
   19 exercises, the most of any session. Method names are pure recall, which is where a
   primer helps most.
 
+## Interrupting Python without restarting
+
+On a timeout, `PythonRuntime.grade()` terminates the worker and boots Pyodide again. Pyodide
+can interrupt running code instead: `pyodide.setInterruptBuffer()` takes a
+`SharedArrayBuffer`, and writing `2` (SIGINT) to it from the main thread raises
+`KeyboardInterrupt` at the next bytecode, keeping the worker alive. This needs
+`SharedArrayBuffer`, which needs cross-origin isolation (COOP `same-origin` and COEP
+`require-corp` headers on every response), and that limits what can be loaded from other
+origins. Keep `terminate()` as the fallback for code stuck outside the interpreter loop.
+
 ## Choosing a session length
 
 Let the learner pick a 5-, 10- or 20-minute practice session instead of the fixed 10.
@@ -98,7 +108,16 @@ exercise in a Web Worker.
 - **A small server** (own JVM service, or Judge0 / Piston): exact Java, any version, but
   it ends the local-first, no-backend design.
 - Timeouts cost more: the Python runtime terminates its worker on an infinite loop, which
-  is cheap to restart. Restarting a JVM in WebAssembly may take seconds.
+  is cheap to restart. Restarting a JVM in WebAssembly may take seconds, and the next
+  exercise then pays for a cold `javac` too. Neither JS nor Java can stop a running loop
+  from outside (`Thread.stop()` throws since JDK 20 and `Thread.interrupt()` is
+  cooperative), so the only built-in fix is killing the worker.
+- Loop guards instead of restarts: before compiling, rewrite the learner's source (with the
+  `java-parser` already needed for structural checks) so every loop body calls a guard
+  that throws after N iterations or a deadline. Runaway recursion already ends in
+  `StackOverflowError`. Restarting then becomes a rare fallback. Other mitigations: keep a
+  spare runtime warm to swap in (costs memory), and time compile and run separately so a
+  slow cold `javac` isn't taken for an infinite loop.
 - Target the Java version the Selenium suite uses (11, 17 or 21?); `var`, records, switch
   expressions, text blocks and newer collection methods depend on it.
 

@@ -30,10 +30,16 @@ type GradedFields = Pick<
  * fail:   never passed, or the answer was revealed
  */
 export function classifyPerformance(attempt: GradedFields, cps: number): Performance {
-  if (!attempt.passed || attempt.revealed) return 'fail';
+  if (!attempt.passed || attempt.revealed) {
+    return 'fail';
+  }
   const target = targetMs(attempt.scaffold, attempt.targetChars, cps);
-  if (attempt.submissions === 1 && attempt.totalMs <= target) return 'fluent';
-  if (attempt.submissions === 1 && attempt.totalMs <= target * 2) return 'pass';
+  if (attempt.submissions === 1 && attempt.totalMs <= target) {
+    return 'fluent';
+  }
+  if (attempt.submissions === 1 && attempt.totalMs <= target * 2) {
+    return 'pass';
+  }
   return 'slow';
 }
 
@@ -45,10 +51,16 @@ export function updateTypingSpeed(
     'scaffold' | 'passed' | 'revealed' | 'submissions' | 'totalMs' | 'firstKeyMs' | 'targetChars'
   >,
 ): number {
-  if (attempt.scaffold !== 'copy' || !attempt.passed || attempt.revealed) return cps;
-  if (attempt.submissions !== 1 || attempt.firstKeyMs === null) return cps;
+  if (attempt.scaffold !== 'copy' || !attempt.passed || attempt.revealed) {
+    return cps;
+  }
+  if (attempt.submissions !== 1 || attempt.firstKeyMs === null) {
+    return cps;
+  }
   const typingMs = attempt.totalMs - attempt.firstKeyMs;
-  if (typingMs <= 0 || attempt.targetChars < 10) return cps;
+  if (typingMs <= 0 || attempt.targetChars < 10) {
+    return cps;
+  }
   const observed = clamp(attempt.targetChars / (typingMs / 1000), MIN_CPS, MAX_CPS);
   return cps + CPS_SMOOTHING * (observed - cps);
 }

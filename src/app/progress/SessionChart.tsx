@@ -185,7 +185,9 @@ function sessionLabel(s: SessionPoint): string {
 }
 
 function describe(sessions: SessionPoint[]): string {
-  if (sessions.length === 0) return 'No sessions yet';
+  if (sessions.length === 0) {
+    return 'No sessions yet';
+  }
   const avg = sessions.reduce((sum, s) => sum + s.fluentRate, 0) / sessions.length;
   return `Exercises per session for the last ${sessions.length} sessions, averaging ${Math.round(avg * 100)}% fluent.`;
 }
