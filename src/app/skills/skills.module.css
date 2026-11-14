@@ -184,6 +184,8 @@
   font-family: var(--font-code);
   font-size: 14px;
   font-weight: 500;
+  color: inherit;
+  text-decoration: none;
 }
 
 .name:hover:not(:disabled) {

@@ -1,32 +1,30 @@
 import type { ReactNode } from 'react';
+import { Link } from '@tanstack/react-router';
 import styles from '@/app/header/header.module.css';
 import { useServices } from '@/app/services';
 import { nextThemeChoice, useTheme, type ThemeChoice } from '@/app/theme';
 
-/** Top-level destinations reachable from the header. */
-export type Nav = {
-  home(): void;
-  skills(): void;
-  reference(): void;
-};
-
 type Props = {
-  nav: Nav;
-  current?: 'skills' | 'reference';
   /** Extra controls at the end of the nav, such as the history menu on home. */
   children?: ReactNode;
 };
 
-export function AppHeader({ nav, current, children }: Props) {
+/* Search is ignored so a filtered Skills page still marks Skills as current. */
+const SECTION = { includeSearch: false } as const;
+
+export function AppHeader({ children }: Props) {
   const { content } = useServices();
   const theme = useTheme();
+  const lang = content.languageId;
 
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <button
-          className={styles.brand}
-          onClick={nav.home}
+        <Link
+          to="/$lang"
+          params={{ lang }}
+          activeOptions={{ exact: true, includeSearch: false }}
+          className={`button ${styles.brand}`}
         >
           <span
             className={styles.mark}
@@ -35,26 +33,36 @@ export function AppHeader({ nav, current, children }: Props) {
             &gt;_
           </span>
           syntax-drills
-        </button>
+        </Link>
         <span className={styles.language}>{content.languageName.toLowerCase()}</span>
         <nav
           className={styles.nav}
           aria-label="Main"
         >
-          <button
-            className={styles.navLink}
-            aria-current={current === 'skills' ? 'page' : undefined}
-            onClick={nav.skills}
+          <Link
+            to="/$lang/skills"
+            params={{ lang }}
+            activeOptions={SECTION}
+            className={`button ${styles.navLink}`}
           >
             Skills
-          </button>
-          <button
-            className={styles.navLink}
-            aria-current={current === 'reference' ? 'page' : undefined}
-            onClick={nav.reference}
+          </Link>
+          <Link
+            to="/$lang/progress"
+            params={{ lang }}
+            activeOptions={SECTION}
+            className={`button ${styles.navLink}`}
+          >
+            Progress
+          </Link>
+          <Link
+            to="/$lang/reference"
+            params={{ lang }}
+            activeOptions={SECTION}
+            className={`button ${styles.navLink}`}
           >
             Reference
-          </button>
+          </Link>
           {children}
         </nav>
         <button

@@ -1,32 +1,36 @@
-import { useEffect, useState } from 'react';
-import { AppHeader, type Nav } from '@/app/header/AppHeader';
+import { useEffect } from 'react';
+import { Link, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
+import { AppHeader } from '@/app/header/AppHeader';
 import { STATUS_LABEL } from '@/app/labels';
 import { Markdown } from '@/app/reference/Markdown';
 import styles from '@/app/reference/reference.module.css';
 import { useServices } from '@/app/services';
+import { orderedSkills, skillSlug } from '@/app/skillRoutes';
 import type { LearnerHandle } from '@/app/useLearner';
 import type { SkillId } from '@/core/model/ids';
 
 type Props = {
   learner: LearnerHandle;
-  /** The overview to open on; defaults to the first skill. */
-  skillId?: SkillId;
-  nav: Nav;
-  /** Escape goes back to wherever the reference was opened from. */
-  onBack(): void;
+  skillId: SkillId;
 };
 
 /*
  * Every skill's overview, one at a time. Nothing is locked: skills not started yet are
  * only shown muted, since this is a reference.
+ *
+ * Moving between skills replaces the history entry rather than pushing one, so each
+ * overview has its own URL while Back (or Escape) still returns to wherever the reference
+ * was opened from.
  */
-export function ReferenceScreen({ learner, skillId, nav, onBack }: Props) {
+export function ReferenceScreen({ learner, skillId }: Props) {
   const { content } = useServices();
-  const skills = content.skills;
-  const groups = [...new Set(skills.map((s) => s.group))];
-  const ordered = groups.flatMap((g) => skills.filter((s) => s.group === g));
-  const [currentId, setCurrentId] = useState<SkillId>(skillId ?? ordered[0]!.id);
-  const index = ordered.findIndex((s) => s.id === currentId);
+  const router = useRouter();
+  const canGoBack = useCanGoBack();
+  const navigate = useNavigate();
+  const lang = content.languageId;
+  const ordered = orderedSkills(content.skills);
+  const groups = [...new Set(ordered.map((s) => s.group))];
+  const index = ordered.findIndex((s) => s.id === skillId);
   const skill = ordered[index]!;
   const prev = ordered[index - 1];
   const next = ordered[index + 1];
@@ -34,27 +38,40 @@ export function ReferenceScreen({ learner, skillId, nav, onBack }: Props) {
 
   useEffect(() => {
     window.scrollTo({ top: 0 });
-  }, [currentId]);
+  }, [skillId]);
 
   useEffect(() => {
+    const show = (id: SkillId) =>
+      void navigate({
+        to: '/$lang/reference/$skill',
+        params: { lang, skill: skillSlug(id) },
+        replace: true,
+      });
     function onKey(event: KeyboardEvent) {
       if (event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey) return;
-      if (event.key === 'ArrowLeft' && prev) setCurrentId(prev.id);
-      else if (event.key === 'ArrowRight' && next) setCurrentId(next.id);
-      else if (event.key === 'Escape') onBack();
+      if (event.key === 'ArrowLeft' && prev) show(prev.id);
+      else if (event.key === 'ArrowRight' && next) show(next.id);
+      else if (event.key === 'Escape') {
+        if (canGoBack) router.history.back();
+        else void navigate({ to: '/$lang', params: { lang } });
+      }
     }
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [prev, next, onBack]);
+  }, [prev, next, lang, canGoBack, router, navigate]);
+
+  const linkTo = (id: SkillId) =>
+    ({
+      to: '/$lang/reference/$skill',
+      params: { lang, skill: skillSlug(id) },
+      replace: true,
+    }) as const;
 
   const isNew = (id: SkillId) => (learner.state?.skills.get(id)?.status ?? 'new') === 'new';
 
   return (
     <div className={styles.page}>
-      <AppHeader
-        nav={nav}
-        current="reference"
-      />
+      <AppHeader />
       <div className={styles.screen}>
         <header className={styles.header}>
           <h1>Reference</h1>
@@ -69,8 +86,8 @@ export function ReferenceScreen({ learner, skillId, nav, onBack }: Props) {
             <select
               className={styles.picker}
               aria-label="Skill"
-              value={currentId}
-              onChange={(e) => setCurrentId(e.target.value)}
+              value={skillId}
+              onChange={(e) => void navigate(linkTo(e.target.value))}
             >
               {groups.map((group) => (
                 <optgroup
@@ -101,14 +118,13 @@ export function ReferenceScreen({ learner, skillId, nav, onBack }: Props) {
                       .filter((s) => s.group === group)
                       .map((s) => (
                         <li key={s.id}>
-                          <button
-                            className={`${styles.item} ${isNew(s.id) ? styles.itemNew : ''}`}
-                            aria-current={s.id === currentId ? 'page' : undefined}
+                          <Link
+                            {...linkTo(s.id)}
+                            className={`button ${styles.item} ${isNew(s.id) ? styles.itemNew : ''}`}
                             title={isNew(s.id) ? 'Not started yet' : undefined}
-                            onClick={() => setCurrentId(s.id)}
                           >
                             {s.name}
-                          </button>
+                          </Link>
                         </li>
                       ))}
                   </ul>
@@ -135,14 +151,20 @@ export function ReferenceScreen({ learner, skillId, nav, onBack }: Props) {
 
             <footer className={styles.pager}>
               {prev ?
-                <button onClick={() => setCurrentId(prev.id)}>
+                <Link
+                  {...linkTo(prev.id)}
+                  className="button"
+                >
                   <kbd>←</kbd> {prev.name}
-                </button>
+                </Link>
               : <span />}
               {next && (
-                <button onClick={() => setCurrentId(next.id)}>
+                <Link
+                  {...linkTo(next.id)}
+                  className="button"
+                >
                   {next.name} <kbd>→</kbd>
-                </button>
+                </Link>
               )}
             </footer>
           </article>

@@ -150,9 +150,12 @@ pre {
 }
 
 /* ---------------------------------------------------------------- buttons
-   Default is the ghost style; .primary is the accent fill; .link is bare text. */
+   Default is the ghost style; .primary is the accent fill; .link is bare text.
+   A link that looks like a button gets class="button"; :where keeps its specificity at
+   zero so module classes still override it. */
 
-button {
+button,
+:where(a.button) {
   font: inherit;
   cursor: pointer;
   display: inline-flex;
@@ -172,7 +175,12 @@ button {
     filter 120ms;
 }
 
-button:hover:not(:disabled) {
+:where(a.button) {
+  text-decoration: none;
+}
+
+button:hover:not(:disabled),
+:where(a.button):hover {
   background: var(--surface-raised);
   border-color: var(--border-strong);
 }
@@ -195,12 +203,14 @@ button.primary:hover:not(:disabled) {
   filter: brightness(1.06);
 }
 
-button.large {
+button.large,
+:where(a.button.large) {
   min-height: 52px;
   padding: 0 22px;
 }
 
-button.link {
+button.link,
+:where(a.button.link) {
   min-height: 0;
   border: none;
   background: none;
@@ -209,7 +219,8 @@ button.link {
   font-weight: 500;
 }
 
-button.link:hover:not(:disabled) {
+button.link:hover:not(:disabled),
+:where(a.button.link):hover {
   background: none;
   color: var(--text);
 }
@@ -248,4 +259,27 @@ kbd {
   padding: 2rem;
   color: var(--danger);
   white-space: pre-wrap;
+}
+
+/* ---------------------------------------------------------------- skill links */
+
+:where(a.skill-link) {
+  color: inherit;
+  text-decoration: none;
+}
+
+:where(a.skill-link):hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---------------------------------------------------------------- not found */
+
+.not-found {
+  max-width: 560px;
+  margin: 15vh auto 0;
+  padding: 0 16px;
+  display: grid;
+  justify-items: start;
+  gap: 16px;
 }

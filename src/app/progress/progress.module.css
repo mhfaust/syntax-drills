@@ -1,0 +1,326 @@
+.page {
+  min-height: 100vh;
+}
+
+.main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 48px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.title {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.title h1 {
+  margin: 0;
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.title p {
+  margin: 0;
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------- sections */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  padding: 0 4px;
+}
+
+.sectionHead h2 {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-soft);
+}
+
+.sectionHead span {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+  overflow-x: auto;
+}
+
+/* ---------------------------------------------------------------- charts */
+
+.chartBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.plot {
+  position: relative;
+  min-width: 0;
+}
+
+.plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.plot svg:focus-visible {
+  outline-offset: 4px;
+  border-radius: 4px;
+}
+
+.grid {
+  stroke: var(--divider);
+  stroke-width: 1;
+}
+
+.axisText {
+  fill: var(--text-faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.band {
+  stroke: var(--surface);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.crosshair {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  pointer-events: none;
+}
+
+.column,
+.columnActive {
+  outline: none;
+}
+
+.columnActive path {
+  filter: brightness(1.15);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  z-index: 1;
+  min-width: 150px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-small);
+  background: var(--surface-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.25);
+  font-size: 13px;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tooltipTitle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: var(--text-muted);
+}
+
+.tooltipRow {
+  display: grid;
+  grid-template-columns: 12px 2.5em 1fr;
+  align-items: center;
+  gap: 8px;
+  line-height: 1.7;
+  color: var(--text-muted);
+}
+
+.tooltipRow strong {
+  color: var(--text);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.key {
+  width: 12px;
+  height: 3px;
+  border-radius: 2px;
+}
+
+.tooltipFoot {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  color: var(--text);
+}
+
+.tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--warning-bg);
+  color: var(--warning);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.dataTable summary {
+  width: fit-content;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.dataTable summary:hover {
+  color: var(--text);
+}
+
+.dataTable table {
+  margin-top: 10px;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.dataTable th,
+.dataTable td {
+  padding: 4px 16px 4px 0;
+  text-align: right;
+}
+
+.dataTable th:first-child,
+.dataTable td:first-child {
+  text-align: left;
+}
+
+.dataTable th {
+  font-weight: 600;
+  color: var(--text-faint);
+}
+
+/* ---------------------------------------------------------------- speed table */
+
+.speedTable {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.speedTable th {
+  text-align: left;
+  padding: 0 16px 8px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-faint);
+}
+
+.speedTable td {
+  padding: 8px 16px;
+  border-top: 1px solid var(--divider);
+  vertical-align: middle;
+  font-size: 14px;
+}
+
+.speedTable th:nth-child(n + 3),
+.speedTable td:nth-child(n + 3) {
+  text-align: right;
+}
+
+.skillName {
+  font-family: var(--font-code);
+  font-weight: 500;
+}
+
+.underTarget {
+  color: var(--accent-text);
+}
+
+.missed {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.sparkline {
+  display: block;
+  overflow: visible;
+}
+
+.targetLine {
+  stroke: var(--border-strong);
+  stroke-width: 1;
+}
+
+.sparkPath {
+  fill: none;
+  stroke: var(--learning);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.sparkDot {
+  fill: var(--learning);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+@media (max-width: 720px) {
+  .main {
+    padding: 32px 16px 56px;
+  }
+
+  .title h1 {
+    font-size: 32px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+}

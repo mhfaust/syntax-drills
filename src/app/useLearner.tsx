@@ -1,4 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import type { Performance } from '@/core/engine/fluency';
 import type { LearnerState, SkillChange } from '@/core/engine/learnerState';
 import type { Attempt } from '@/core/model/attempt';
@@ -49,4 +57,19 @@ export function useLearner(): LearnerHandle {
   );
 
   return { state: stateRef.current, version, record, reload };
+}
+
+const LearnerContext = createContext<LearnerHandle | null>(null);
+
+/** Loads the learner once for the whole app and renders children once state is ready. */
+export function LearnerProvider({ children }: { children: ReactNode }) {
+  const learner = useLearner();
+  if (!learner.state) return null;
+  return <LearnerContext value={learner}>{children}</LearnerContext>;
+}
+
+export function useLearnerHandle(): LearnerHandle {
+  const learner = useContext(LearnerContext);
+  if (!learner) throw new Error('useLearnerHandle must be used inside LearnerProvider');
+  return learner;
 }

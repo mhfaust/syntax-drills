@@ -1,5 +1,6 @@
 import type { Performance } from '@/core/engine/fluency';
 import type { SkillStatus } from '@/core/engine/learnerState';
+import type { Stage } from '@/core/engine/progress';
 import type { PickReason } from '@/core/engine/selection';
 import type { Scaffold } from '@/core/model/content';
 import type { GradeOutcome } from '@/core/ports/language';
@@ -45,6 +46,22 @@ export const STATUS_LABEL: Record<SkillStatus, string> = {
   learning: 'Learning',
   mastered: 'Mastered',
 };
+
+export const STAGE_LABEL: Record<Stage, string> = {
+  new: 'Not started',
+  copy: SCAFFOLD_LABEL.copy,
+  fill: SCAFFOLD_LABEL.fill,
+  compose: SCAFFOLD_LABEL.compose,
+  mastered: STATUS_LABEL.mastered,
+};
+
+/** '2026-01-03' → 'Jan 3', in the learner's locale. */
+export function shortDate(day: string): string {
+  return new Date(`${day}T00:00:00`).toLocaleDateString(undefined, {
+    month: 'short',
+    day: 'numeric',
+  });
+}
 
 /** 'py.missing-colon' → 'missing colon'. Works for any language prefix. */
 export function errorLabel(errorClass: string): string {

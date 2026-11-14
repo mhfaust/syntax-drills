@@ -14,7 +14,8 @@ src/
     events.ts           domain events + a tiny bus
   languages/python/     Pyodide worker, Python harness (generate + grade), content loader
   adapters/             IndexedDB attempt store, local identity
-  app/                  React UI: home, session, summary, skills, reference, editor
+  app/                  React UI: home, session, summary, skills, reference, editor;
+                        router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
 content/python/core/    skills.yaml + templates/*.yaml + overviews/<skill-id>.md
 scripts/                validate-content.ts
@@ -54,6 +55,29 @@ Enforced by `npm run boundaries` (dependency-cruiser, see `.dependency-cruiser.c
    reference solution side by side and comparing results.
 4. Each finished exercise becomes an `Attempt`, appended to the store and folded into state
    (`engine.apply`), which emits domain events.
+5. The Progress screen replays the log once more (`buildProgress` in `progress.ts`),
+   recording state at the end of each day, so history needs no storage of its own.
+
+## Routes
+
+Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes). The
+language is the first segment, so a second language gets its own subtree:
+
+| URL                                     | Screen                                                           |
+| --------------------------------------- | ---------------------------------------------------------------- |
+| `/`                                     | redirects to `/<language>`                                       |
+| `/python`                               | home                                                             |
+| `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all) |
+| `/python/progress`                      | progress                                                         |
+| `/python/reference/<skill>`             | one overview; `/python/reference` opens the first                |
+| `/python/practice`, `/python/placement` | a session                                                        |
+| `/python/summary`                       | the session just finished                                        |
+
+A skill appears in a URL by its id without the language prefix (`python/zip` → `zip`;
+see `skillRoutes.ts`). Sessions live only in memory, so the summary travels in history
+state and a cold `/python/summary` goes home. Stepping between overviews replaces the
+history entry, so Back and <kbd>Esc</kbd> return to wherever the reference was opened
+from. Routes are history-mode, so a host must serve `index.html` for unknown paths.
 
 ## The adaptive model
 

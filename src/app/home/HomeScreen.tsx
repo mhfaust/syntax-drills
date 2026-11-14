@@ -1,7 +1,9 @@
 import { useRef, useState } from 'react';
-import { AppHeader, type Nav } from '@/app/header/AppHeader';
+import { Link } from '@tanstack/react-router';
+import { AppHeader } from '@/app/header/AppHeader';
 import styles from '@/app/home/home.module.css';
 import { dueLabel, SCAFFOLD_LABEL } from '@/app/labels';
+import { SkillLink } from '@/app/reference/SkillLink';
 import { useServices } from '@/app/services';
 import type { LearnerHandle } from '@/app/useLearner';
 import { prerequisitesReady } from '@/core/engine/selection';
@@ -9,14 +11,13 @@ import type { Attempt } from '@/core/model/attempt';
 
 type Props = {
   learner: LearnerHandle;
-  nav: Nav;
   onStart(mode: 'practice' | 'placement'): void;
 };
 
 const EXPORT_FORMAT = 'syntax-drills/attempts';
 const QUEUE_LENGTH = 5;
 
-export function HomeScreen({ learner, nav, onStart }: Props) {
+export function HomeScreen({ learner, onStart }: Props) {
   const { attempts, learner: who, clock, content } = useServices();
   const fileInput = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -76,7 +77,7 @@ export function HomeScreen({ learner, nav, onStart }: Props) {
 
   return (
     <div className={styles.page}>
-      <AppHeader nav={nav}>
+      <AppHeader>
         <button
           className={styles.menuButton}
           popoverTarget="history-menu"
@@ -188,12 +189,13 @@ export function HomeScreen({ learner, nav, onStart }: Props) {
                   >
                     Start a 10-minute session <kbd>↵</kbd>
                   </button>
-                  <button
-                    className="large"
-                    onClick={nav.skills}
+                  <Link
+                    to="/$lang/skills"
+                    params={{ lang: content.languageId }}
+                    className="button large"
                   >
                     Browse skills
-                  </button>
+                  </Link>
                 </>
               }
             </div>
@@ -205,12 +207,13 @@ export function HomeScreen({ learner, nav, onStart }: Props) {
           >
             <div className={styles.queueHead}>
               <h2 id="queue-title">Up for review</h2>
-              <button
-                className="link"
-                onClick={nav.skills}
+              <Link
+                to="/$lang/skills"
+                params={{ lang: content.languageId }}
+                className="button link"
               >
                 All skills →
-              </button>
+              </Link>
             </div>
             {queue.length > 0 ?
               <ul>
@@ -218,7 +221,10 @@ export function HomeScreen({ learner, nav, onStart }: Props) {
                   const isDue = skill.card!.dueAt <= now;
                   return (
                     <li key={def.id}>
-                      <span className={styles.queueName}>{def.name}</span>
+                      <SkillLink
+                        skillId={def.id}
+                        className={styles.queueName}
+                      />
                       <span className={styles.chip}>{SCAFFOLD_LABEL[skill.scaffold]}</span>
                       <span className={isDue ? styles.dueNow : styles.dueLater}>
                         {dueLabel(skill.card!.dueAt, now)}

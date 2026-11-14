@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { AppHeader, type Nav } from '@/app/header/AppHeader';
+import { AppHeader } from '@/app/header/AppHeader';
 import { dueLabel, SCAFFOLD_LABEL, STATUS_LABEL } from '@/app/labels';
+import { SkillLink } from '@/app/reference/SkillLink';
 import { useServices } from '@/app/services';
 import styles from '@/app/skills/skills.module.css';
 import type { LearnerHandle } from '@/app/useLearner';
@@ -11,11 +11,11 @@ import type { SkillId } from '@/core/model/ids';
 
 type Props = {
   learner: LearnerHandle;
-  nav: Nav;
-  onOverview(skillId: SkillId): void;
+  filter: Filter;
+  onFilter(filter: Filter): void;
 };
 
-type Filter = 'all' | SkillStatus;
+export type Filter = 'all' | SkillStatus;
 
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'All' },
@@ -28,9 +28,8 @@ const FILTERS: { id: Filter; label: string }[] = [
 const LADDER: Record<Scaffold, number> = { copy: 1, fill: 2, compose: 3 };
 const RUNGS = [1, 2, 3];
 
-export function SkillsScreen({ learner, nav, onOverview }: Props) {
+export function SkillsScreen({ learner, filter, onFilter }: Props) {
   const { content, clock } = useServices();
-  const [filter, setFilter] = useState<Filter>('all');
   const state = learner.state;
   if (!state) return null;
   const now = clock.now();
@@ -42,10 +41,7 @@ export function SkillsScreen({ learner, nav, onOverview }: Props) {
 
   return (
     <div className={styles.page}>
-      <AppHeader
-        nav={nav}
-        current="skills"
-      />
+      <AppHeader />
 
       <main className={styles.main}>
         <div className={styles.header}>
@@ -66,7 +62,7 @@ export function SkillsScreen({ learner, nav, onOverview }: Props) {
               <button
                 key={f.id}
                 aria-pressed={filter === f.id}
-                onClick={() => setFilter(f.id)}
+                onClick={() => onFilter(f.id)}
               >
                 {f.label}
                 <span className={styles.count}>{countOf(f.id)}</span>
@@ -115,12 +111,10 @@ export function SkillsScreen({ learner, nav, onOverview }: Props) {
                       return (
                         <tr key={skill.id}>
                           <td>
-                            <button
+                            <SkillLink
+                              skillId={skill.id}
                               className={styles.name}
-                              onClick={() => onOverview(skill.id)}
-                            >
-                              {skill.name}
-                            </button>
+                            />
                             <span className={styles.summary}>{skill.summary}</span>
                           </td>
                           <td>

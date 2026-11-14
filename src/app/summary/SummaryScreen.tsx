@@ -1,5 +1,5 @@
 import { clockTime, errorLabel } from '@/app/labels';
-import { useServices } from '@/app/services';
+import { SkillLink } from '@/app/reference/SkillLink';
 import styles from '@/app/summary/summary.module.css';
 import type { SessionSummary } from '@/core/engine/summary';
 
@@ -7,8 +7,6 @@ const RING_RADIUS = 62;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; onDone(): void }) {
-  const { content } = useServices();
-  const name = (id: string) => content.skills.find((s) => s.id === id)?.name ?? id;
   const scored = summary.passed + summary.failed;
   const fluentPct = Math.round(summary.fluentRate * 100);
 
@@ -90,7 +88,9 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
         <div className={styles.row}>
           <dt>Slowest skill</dt>
           <dd className={styles.code}>
-            {summary.slowestSkillId ? name(summary.slowestSkillId) : '—'}
+            {summary.slowestSkillId ?
+              <SkillLink skillId={summary.slowestSkillId} />
+            : '—'}
           </dd>
         </div>
         <div className={styles.row}>
@@ -106,12 +106,11 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
             <dt>Started</dt>
             <dd className={styles.chips}>
               {summary.newSkillIds.map((id) => (
-                <span
+                <SkillLink
                   key={id}
+                  skillId={id}
                   className={styles.learningChip}
-                >
-                  {name(id)}
-                </span>
+                />
               ))}
             </dd>
           </div>
@@ -121,12 +120,11 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
             <dt>Mastered</dt>
             <dd className={styles.chips}>
               {summary.masteredSkillIds.map((id) => (
-                <span
+                <SkillLink
                   key={id}
+                  skillId={id}
                   className={styles.masteredChip}
-                >
-                  {name(id)}
-                </span>
+                />
               ))}
             </dd>
           </div>

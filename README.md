@@ -45,6 +45,8 @@ npm run check      # typecheck + tests + module boundaries + content validation
 - **Show answer** counts as a miss, then you retype the answer to continue.
 - **Reference:** a short cheat sheet for every skill, from the home screen or by clicking a
   skill on the Skills screen. <kbd>←</kbd> <kbd>→</kbd> step through them.
+- **Progress:** skills by stage over time, exercises per session, and how your speed on
+  each skill compares to its target time.
 
 ## Adding exercises
 

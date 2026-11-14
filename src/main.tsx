@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { App } from '@/app/App';
+import { RouterProvider } from '@tanstack/react-router';
+import { router } from '@/app/router';
 import { ServicesProvider } from '@/app/services';
 import '@/app/styles/global.css';
 import { startTheme } from '@/app/theme';
@@ -15,7 +16,10 @@ createServices().then(
     root.render(
       <StrictMode>
         <ServicesProvider services={services}>
-          <App />
+          <RouterProvider
+            router={router}
+            context={{ services }}
+          />
         </ServicesProvider>
       </StrictMode>,
     ),
