@@ -22,6 +22,12 @@ import { orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
 import { SkillsScreen } from '@/app/skills/SkillsScreen';
 import { SummaryScreen } from '@/app/summary/SummaryScreen';
 import { LearnerProvider, useLearnerHandle } from '@/app/useLearner';
+import {
+  DEFAULT_SESSION_MINUTES,
+  isSessionMinutes,
+  minutesToMs,
+  type SessionMinutes,
+} from '@/core/engine/sessionLength';
 import type { SessionSummary } from '@/core/engine/summary';
 
 /*
@@ -33,7 +39,7 @@ import type { SessionSummary } from '@/core/engine/summary';
  *   /python/progress           progress charts
  *   /python/reference          → redirects to the first skill's overview
  *   /python/reference/zip      one skill's overview
- *   /python/practice           a practice session
+ *   /python/practice?minutes=5 a practice session (5, 10 or 20 minutes; 10 by default)
  *   /python/placement          a placement session
  *   /python/summary            the summary of the session just finished
  *
@@ -93,11 +99,10 @@ const homeRoute = createRoute({
     return (
       <HomeScreen
         learner={useLearnerHandle()}
-        onStart={(mode) =>
-          void navigate({
-            to: mode === 'placement' ? '/$lang/placement' : '/$lang/practice',
-            params: { lang },
-          })
+        onStart={(mode, minutes) =>
+          void (mode === 'placement' ?
+            navigate({ to: '/$lang/placement', params: { lang } })
+          : navigate({ to: '/$lang/practice', params: { lang }, search: { minutes } }))
         }
       />
     );
@@ -165,16 +170,24 @@ const referenceRoute = createRoute({
   },
 });
 
+/* An unknown length falls back to the default rather than failing the page. */
+const sessionSearch = z.object({
+  minutes: z.custom<SessionMinutes>(isSessionMinutes).optional().catch(undefined),
+});
+
 function sessionRoute(path: 'practice' | 'placement', mode: SessionMode) {
   return createRoute({
     getParentRoute: () => languageRoute,
     path,
+    validateSearch: sessionSearch,
     component: function SessionRoute() {
       const navigate = useNavigate();
       const { lang } = useParams({ from: '/$lang' });
+      const { minutes } = useSearch({ strict: false });
       return (
         <SessionScreen
           mode={mode}
+          lengthMs={minutesToMs(minutes ?? DEFAULT_SESSION_MINUTES)}
           learner={useLearnerHandle()}
           /* Replace, so Back from the summary skips the finished session. */
           onFinish={(summary) =>

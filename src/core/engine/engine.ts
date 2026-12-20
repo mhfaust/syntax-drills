@@ -17,8 +17,6 @@ import { buildSkillGraph, type SkillGraph } from '@/core/engine/skillGraph';
 import type { Attempt } from '@/core/model/attempt';
 import type { ContentPack, Scaffold } from '@/core/model/content';
 
-export const SESSION_LENGTH_MS = 10 * 60 * 1000;
-
 /** The engine's public surface: everything the app needs, for one content pack. */
 export type Engine = {
   content: ContentPack;

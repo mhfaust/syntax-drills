@@ -38,7 +38,9 @@ npm run check      # typecheck + tests + module boundaries + content validation
 ## Using it
 
 - **First time:** take the placement test (up to 15 exercises) or start from the beginning.
-- **Daily:** one 10-minute session. Two warm-ups, then reviews and at most one new skill.
+- **Sessions:** 5, 10 or 20 minutes, chosen on the home screen. Two warm-ups (one in a
+  5-minute session), then reviews and at most one new skill: two a day at most, and none
+  started in a session's last 2 minutes.
 - **Levels:** each skill moves through _Copy_ (type shown code), _Fill in_ (complete the
   blanks) and _Write_ (from scratch). Misses move it down; two clean passes move it up.
 - **Keys:** <kbd>⌘</kbd><kbd>↵</kbd> checks your code, <kbd>↵</kbd> moves on after a pass.

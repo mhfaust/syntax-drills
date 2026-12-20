@@ -223,6 +223,64 @@ describe('pickNext', () => {
     expect(next?.reason).toBe('ahead');
   });
 
+  it('warms up once in a 5-minute session', () => {
+    const state = engine.replay([
+      makeAttempt({ templateId: 't/fstr-a', startedAt: day(1), mode: 'placement' }),
+      makeAttempt({ templateId: 't/loop-a', startedAt: day(1), ...failed }),
+    ]);
+    const short = { lengthMs: 5 * 60_000, remainingMs: 4 * 60_000 };
+    const entries = [entry('fstr', { reason: 'warmup', scaffold: 'copy' })];
+    expect(engine.pickNext(state, { now, entries, random, session: short })).toMatchObject({
+      reason: 'due',
+      focusSkillId: 't/loop',
+    });
+  });
+
+  it('does not start a new skill with under 2 minutes left, but finishes one begun', () => {
+    const state = engine.replay([
+      makeAttempt({ templateId: 't/loop-a', mode: 'placement', startedAt: day(8) }),
+    ]);
+    const soon = new Date(day(8));
+    const late = { lengthMs: 5 * 60_000, remainingMs: 90_000 };
+    const warmup = [entry('loop', { reason: 'warmup', scaffold: 'copy' })];
+    expect(
+      engine.pickNext(state, { now: soon, entries: warmup, random, session: late })?.reason,
+    ).toBe('ahead');
+
+    const begun = entry('enum', { reason: 'introduce', scaffold: 'copy' });
+    expect(
+      engine.pickNext(state, { now: soon, entries: [...warmup, begun], random, session: late }),
+    ).toMatchObject({ reason: 'introduce', focusSkillId: 't/enum' });
+  });
+
+  it('introduces at most two new skills a day across sessions', () => {
+    const state = engine.replay([
+      makeAttempt({ templateId: 't/loop-a', startedAt: day(8) }),
+      makeAttempt({ templateId: 't/fstr-a', startedAt: day(8) }),
+    ]);
+    const warmups = [
+      entry('loop', { reason: 'warmup', scaffold: 'copy' }),
+      entry('fstr', { reason: 'warmup', scaffold: 'copy' }),
+    ];
+    const sameDay = new Date(Date.parse(day(8)) + 60 * 60_000);
+    expect(engine.pickNext(state, { now: sameDay, entries: warmups, random })?.reason).toBe(
+      'ahead',
+    );
+    expect(
+      engine.pickNext(state, { now: new Date(day(9)), entries: warmups, random })?.reason,
+    ).toBe('introduce');
+  });
+
+  it('does not count skills known from placement as introduced', () => {
+    const state = engine.replay([
+      makeAttempt({ templateId: 't/enum-a', mode: 'placement', startedAt: day(8) }),
+      makeAttempt({ templateId: 't/fstr-a', startedAt: day(8) }),
+    ]);
+    expect(state.skills.get('t/enum')?.introducedAt).toBeNull();
+    expect(state.skills.get('t/loop')?.introducedAt).toBeNull();
+    expect(state.skills.get('t/fstr')?.introducedAt).toBe(day(8));
+  });
+
   it('only combines skills that are already learned', () => {
     const state = engine.replay([
       makeAttempt({ templateId: 't/enum-a', mode: 'placement', startedAt: day(8) }),

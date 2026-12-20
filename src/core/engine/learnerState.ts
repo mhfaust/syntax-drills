@@ -33,6 +33,8 @@ export type SkillState = {
   recentTemplateIds: TemplateId[];
   attempts: number;
   lastPracticedAt: string | null;
+  /** When the skill was first practiced; placement doesn't count. For the daily new-skill cap. */
+  introducedAt: string | null;
   /** Set when a placement pass showed this skill is already known. */
   placedKnown: boolean;
   /** Set when an idiom for this skill was missed; such skills are introduced first. */
@@ -81,6 +83,7 @@ function newSkillState(skillId: SkillId): SkillState {
     recentTemplateIds: [],
     attempts: 0,
     lastPracticedAt: null,
+    introducedAt: null,
     placedKnown: false,
     idiomMissedAt: null,
   };
@@ -154,6 +157,9 @@ export function applyAttempt(
         0,
         RECENT_TEMPLATES_KEPT,
       );
+      if (skill.attempts === 0 && !skill.placedKnown && attempt.mode === 'practice') {
+        skill.introducedAt = attempt.startedAt;
+      }
       skill.attempts += 1;
       skill.lastPracticedAt = attempt.startedAt;
     }

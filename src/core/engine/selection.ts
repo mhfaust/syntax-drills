@@ -3,6 +3,12 @@ import type { LearnerState, SkillState } from '@/core/engine/learnerState';
 import { expectedSuccess, meanRating, TARGET_SUCCESS } from '@/core/engine/rating';
 import type { ContentPack, ExerciseTemplate, Scaffold, Skill } from '@/core/model/content';
 import type { SkillId, TemplateId } from '@/core/model/ids';
+import {
+  DEFAULT_SESSION_MINUTES,
+  localDay,
+  minutesToMs,
+  warmupsFor,
+} from '@/core/engine/sessionLength';
 
 export type PickReason = 'warmup' | 'retry' | 'introduce' | 'due' | 'ahead' | 'placement';
 
@@ -27,10 +33,15 @@ export type SelectionContext = {
   now: Date;
   entries: SessionEntry[];
   random: () => number;
+  /** The session's length and the time left in it. Defaults to a 10-minute session just begun. */
+  session?: { lengthMs: number; remainingMs: number };
 };
 
-export const WARMUP_EXERCISES = 2;
 export const MAX_NEW_SKILLS_PER_SESSION = 1;
+/** Counted per local day, so new material arrives at the same pace however practice is split. */
+export const MAX_NEW_SKILLS_PER_DAY = 2;
+/** A new skill isn't started with less time left than this, so its intro isn't cut short. */
+export const MIN_TIME_TO_INTRODUCE_MS = 2 * 60 * 1000;
 /** A failed skill comes back after at least this many other exercises. */
 const RETRY_GAP = 2;
 const MAX_RETRIES_PER_SKILL = 2;
@@ -43,8 +54,9 @@ const AHEAD_EXCLUDE_RECENT = 3;
  * Chooses the next practice exercise. In priority order:
  *   warm-up (first exercises of a session, copy level, skills already learned)
  *   retry (a skill failed a couple of exercises ago)
- *   introduce (continue, or start, this session's new skill)
+ *   introduce (continue this session's new skill)
  *   due (skills whose review date has passed, most overdue first)
+ *   introduce (start a new skill, within the per-session and per-day caps and time left)
  *   ahead (earliest-due skill, practiced early)
  */
 export function pickNext(
@@ -64,8 +76,12 @@ export function pickNext(
   const make = (skill: SkillState, reason: PickReason, scaffold = skill.scaffold) =>
     pickFor(state, content, skill.skillId, scaffold, reason, ctx.random, { avoid: usedTemplates });
 
+  const defaultLengthMs = minutesToMs(DEFAULT_SESSION_MINUTES);
+  const session = ctx.session ?? { lengthMs: defaultLengthMs, remainingMs: defaultLengthMs };
+
   /* Warm up on skills that aren't due, so the warm-up doesn't hand over a review's answer. */
-  if (ctx.entries.length < WARMUP_EXERCISES && ctx.entries.every((i) => i.reason === 'warmup')) {
+  const warmups = warmupsFor(session.lengthMs);
+  if (ctx.entries.length < warmups && ctx.entries.every((i) => i.reason === 'warmup')) {
     const notDue = learned
       .filter((s) => dueTime(s) > ctx.now.getTime())
       .sort((a, b) => (a.lastPracticedAt ?? '').localeCompare(b.lastPracticedAt ?? ''));
@@ -118,7 +134,11 @@ export function pickNext(
     }
   }
 
-  if (introduced.length < MAX_NEW_SKILLS_PER_SESSION) {
+  if (
+    introduced.length < MAX_NEW_SKILLS_PER_SESSION &&
+    introducedOn(state, localDay(ctx.now)) < MAX_NEW_SKILLS_PER_DAY &&
+    session.remainingMs >= MIN_TIME_TO_INTRODUCE_MS
+  ) {
     for (const skill of unlockedNewSkills(state, content)) {
       const pick = make(skill, 'introduce');
       if (pick) {
@@ -133,6 +153,13 @@ export function pickNext(
     byDue.find((s) => !lastSkills.has(s.skillId)) ??
     byDue[0];
   return ahead ? make(ahead, 'ahead') : null;
+}
+
+/** How many skills were first practiced on the given local day. */
+export function introducedOn(state: LearnerState, day: string): number {
+  return [...state.skills.values()].filter(
+    (s) => s.introducedAt && localDay(new Date(s.introducedAt)) === day,
+  ).length;
 }
 
 /**

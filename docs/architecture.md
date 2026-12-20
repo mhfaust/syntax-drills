@@ -29,7 +29,7 @@ scripts/                validate-content.ts
 | Exercise template | An authored exercise family in the content YAML (`ExerciseTemplate`)                              |
 | Exercise          | One concrete exercise generated from a template with a seed, at one scaffold level (`Exercise`)   |
 | Attempt           | The stored record of one exercise, start to finish                                                |
-| Drill / session   | A run of exercises, e.g. a 10-minute practice session or the placement test                       |
+| Drill / session   | A run of exercises, e.g. a 5-, 10- or 20-minute practice session or the placement test            |
 | Session entry     | The engine's in-session record of a finished exercise, used to pick the next one (`SessionEntry`) |
 
 ## Dependency rules
@@ -48,8 +48,10 @@ Enforced by `npm run boundaries` (dependency-cruiser, see `.dependency-cruiser.c
 1. On start, the app loads every attempt from the store and replays them through the
    engine (`engine.replay`) to rebuild learner state. Attempts are the only stored facts;
    skill state, schedules, mastery and summaries are all derived from them.
-2. The engine picks the next exercise (`selection.ts`): warm-ups, then retries, then the
-   session's new skill, then due reviews, then practice ahead of schedule.
+2. The engine picks the next exercise (`selection.ts`): warm-ups (two, or one in a 5-minute
+   session), then retries, then the rest of the session's new skill, then due reviews, then
+   a new skill (at most one a session, two a day, and not with under 2 minutes left), then
+   practice ahead of schedule.
 3. The language runtime turns the template into a concrete exercise with a random seed
    (`instantiate`), and grades submissions (`grade`) by running the learner's code and the
    reference solution side by side and comparing results.
@@ -94,7 +96,7 @@ from. Routes are history-mode, so a host must serve `index.html` for unknown pat
 v0 simplifications worth knowing:
 
 - A failed multi-skill exercise counts as a fail for every skill in it.
-- Mastery days are UTC dates.
+- Mastery days are UTC dates; the daily new-skill cap uses local dates.
 - A missed idiom makes its skill due now (or, if new, introduced next).
 - Warm-ups prefer skills that are not due, so they don't give away a review's answer.
 

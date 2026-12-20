@@ -43,22 +43,19 @@ can interrupt running code instead: `pyodide.setInterruptBuffer()` takes a
 `require-corp` headers on every response), and that limits what can be loaded from other
 origins. Keep `terminate()` as the fallback for code stuck outside the interpreter loop.
 
-## Choosing a session length
+## When nothing is due
 
-Let the learner pick a 5-, 10- or 20-minute practice session instead of the fixed 10.
+Sessions can be 5, 10 or 20 minutes, and short ones invite several sessions a day. Reviews
+come due over days, not hours, so after the first session or two of the day there is
+little left to review. Once the day's new skills (two at most) are in, a session falls
+back to "ahead" practice, which does little for memory and tells the scheduler little.
+The same can happen within one 20-minute session.
 
-- Cheap to build: `SESSION_LENGTH_MS` in `src/core/engine/engine.ts` is read only by
-  `useDrillSession.ts` (to end the session) and `SessionScreen.tsx` (for the countdown).
-  Pass the length in from the home screen, and fix the "10-minute" copy in
-  `HomeScreen.tsx`, the README and `docs/architecture.md`.
-- The scheduler and exercise selection don't depend on session length, so nothing in the
-  learning model has to change.
-- Open question: `MAX_NEW_SKILLS_PER_SESSION` counts per session, so two 5-minute
-  sessions would introduce two new skills a day. A per-day cap would keep new material
-  arriving at the same pace however the time is split.
-- Tradeoffs: in 5 minutes the two warm-ups and a new skill's intro (up to 6 exercises)
-  leave little time for review. In 20 minutes the due reviews may run out, and the
-  session falls back to "ahead" practice, which is worth less.
+- On home, when nothing is due and no new skill is left for today, say the learner is
+  caught up, and let them start anyway. Home already shows the due count; this adds the
+  daily new-skill cap to it.
+- Possibly the same inside a session, at an exercise boundary once only ahead practice is
+  left: offer to end early. It interrupts the countdown, so home may be enough.
 
 ## Weekly activity on home
 

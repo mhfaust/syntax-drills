@@ -15,22 +15,23 @@ import { useServices } from '@/app/services';
 import styles from '@/app/session/session.module.css';
 import { MAX_SUBMISSIONS, useDrillSession, type SessionMode } from '@/app/session/useDrillSession';
 import type { LearnerHandle } from '@/app/useLearner';
-import { SESSION_LENGTH_MS } from '@/core/engine/engine';
 import { PLACEMENT_MAX_EXERCISES } from '@/core/engine/placement';
 import type { SessionSummary } from '@/core/engine/summary';
 
 type Props = {
   mode: SessionMode;
   learner: LearnerHandle;
+  /** Practice length; placement ignores it. */
+  lengthMs: number;
   onFinish(summary: SessionSummary): void;
 };
 
 /** How far past the larger of time and target the timing bar extends. */
 const TIMING_HEADROOM = 1.15;
 
-export function SessionScreen({ mode, learner, onFinish }: Props) {
+export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
   const { content } = useServices();
-  const session = useDrillSession(mode, learner, onFinish);
+  const session = useDrillSession(mode, learner, onFinish, lengthMs);
   const { phase, current, pass, paused } = session;
   const code = useRef('');
   const nextButton = useRef<HTMLButtonElement>(null);
@@ -55,11 +56,11 @@ export function SessionScreen({ mode, learner, onFinish }: Props) {
   const retyping = phase === 'retype';
   const result = current?.lastResult;
   const failed = result && result.outcome !== 'pass';
-  const remaining = SESSION_LENGTH_MS - session.elapsedMs;
+  const remaining = lengthMs - session.elapsedMs;
   const progress =
     placement ?
       Math.min(session.exerciseNumber, PLACEMENT_MAX_EXERCISES) / PLACEMENT_MAX_EXERCISES
-    : Math.min(1, session.elapsedMs / SESSION_LENGTH_MS);
+    : Math.min(1, session.elapsedMs / lengthMs);
   const timingScale = pass ? Math.max(pass.totalMs, pass.targetMs) * TIMING_HEADROOM : 1;
   const fluent = pass?.performance === 'fluent';
 

@@ -4,7 +4,6 @@ import { KeystrokeTimer } from '@/app/session/keystrokeTimer';
 import { SessionClock } from '@/app/session/sessionClock';
 import { useServices } from '@/app/services';
 import type { LearnerHandle } from '@/app/useLearner';
-import { SESSION_LENGTH_MS } from '@/core/engine/engine';
 import { targetMs, type Performance } from '@/core/engine/fluency';
 import type { SkillChange } from '@/core/engine/learnerState';
 import type { Pick as ExercisePick, SessionEntry } from '@/core/engine/selection';
@@ -19,7 +18,7 @@ export const MAX_SUBMISSIONS = 3;
 /*
  * loading → working ⇄ grading → passed → (next) loading
  *                           ↘ (reveal or 3 misses) retype → (pass) loading
- * Placement skips retype. Practice ends at the first exercise boundary after 10 minutes.
+ * Placement skips retype. Practice ends at the first exercise boundary after `lengthMs`.
  *
  * Practice can be paused in `passed` and `retype`, once the attempt is recorded and before
  * the next exercise is shown. That stops the session clock but leaves every attempt's own
@@ -52,6 +51,7 @@ export function useDrillSession(
   mode: SessionMode,
   learner: LearnerHandle,
   onFinish: (summary: SessionSummary) => void,
+  lengthMs: number,
 ) {
   const { engine, runtime, clock, events, learner: who, content } = useServices();
   const [phase, setPhase] = useState<Phase>('loading');
@@ -89,7 +89,8 @@ export function useDrillSession(
     setPhase('loading');
     setPass(null);
     const at = clock.now();
-    if (mode === 'practice' && s.clock.elapsedMs(at) >= SESSION_LENGTH_MS) {
+    const remainingMs = lengthMs - s.clock.elapsedMs(at);
+    if (mode === 'practice' && remainingMs <= 0) {
       finish();
       return;
     }
@@ -97,7 +98,7 @@ export function useDrillSession(
     const pick =
       mode === 'placement' ?
         engine.pickPlacement(state, ctx)
-      : engine.pickNext(state, { ...ctx, now: at });
+      : engine.pickNext(state, { ...ctx, now: at, session: { lengthMs, remainingMs } });
     if (!pick) {
       finish();
       return;
@@ -119,7 +120,7 @@ export function useDrillSession(
     } catch (e) {
       setError(`Could not load the next exercise (${pick.template.id}): ${String(e)}`);
     }
-  }, [clock, engine, finish, learner.state, mode, runtime]);
+  }, [clock, engine, finish, learner.state, lengthMs, mode, runtime]);
 
   /* Start once the learner state is loaded. The ref guard keeps StrictMode from starting twice. */
   useEffect(() => {
