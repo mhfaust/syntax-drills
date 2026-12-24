@@ -70,7 +70,7 @@ export function instantiateJava(
     vars: spec.check.vars.map(render),
     calls: spec.check.calls.map(render),
     stdout: spec.check.stdout,
-    require: spec.require,
+    require: spec.require.map(render),
   };
   return { templateId: template.id, seed, ...exercise, payload };
 }

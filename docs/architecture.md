@@ -65,7 +65,7 @@ engine and starts its runtime.
 
 ### Java
 
-Java 25, though the content so far sticks to what Java 11 has.
+Java 25. Skills that need more than Java 11 say so in their summary.
 
 - **Harness** (`languages/java/harness/src`): Java that compiles the learner's code and the
   reference solution with the real `javac`, runs both and compares the results. It's committed

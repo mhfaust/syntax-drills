@@ -27,8 +27,9 @@ const MARK = /^(\s*)(.+;)\s*\/\/ → (.*)$/;
 const PRINT = /^System\.out\.println\((.*)\);$/;
 const ASSIGNMENT = /^(?:(?:final )?[A-Za-z][\w<>[\], .?]* )?(\w+) [-+*/%]?= .+;$/;
 const TYPE_HEADER =
-  /^(?:(?:public|private|static|final|abstract) )*(?:class|interface|enum|record) /;
-const METHOD_HEADER = /^(?:@\w+\s+)*[A-Za-z][\w<>[\], ]* \w+\([^()]*\)(?: throws [\w, ]+)? \{/;
+  /^(?:(?:public|private|static|final|abstract|sealed) )*(?:class|interface|enum|record) /;
+const METHOD_HEADER =
+  /^(?:@\w+\s+)*(?:<.+> )?[A-Za-z][\w<>[\], ]* \w+\([^()]*\)(?: throws [\w, ]+)? \{/;
 const SHOW =
   'String show$(Object v) { return v instanceof String ? "\\"" + v + "\\"" : String.valueOf(v); }';
 
@@ -116,6 +117,9 @@ async function checkExample(java: LocalJava, code: string): Promise<string[]> {
     }
     const printed = PRINT.test(statement);
     const variable = ASSIGNMENT.exec(statement)?.[1];
+    if (!printed && variable === undefined && !/(?:\)|\+\+|--);$/.test(statement)) {
+      problems.push(`not a statement by itself: ${statement}`);
+    }
     const shown = variable ?? statement.slice(0, -1);
     /* An expression is only evaluated once, since it may change something. */
     const run = printed || variable !== undefined ? statement : '';

@@ -1,6 +1,7 @@
 # Java core skills, in the order new skills are introduced.
 # `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
-# Everything here works on Java 11, so it suits projects on older versions too.
+# What a skill teaches works on Java 11 unless its summary names a newer version. An exercise's
+# setup may use newer syntax, such as an enum declared inside a method.
 pack: java/core
 version: 1
 
@@ -81,3 +82,63 @@ skills:
     group: Functional
     summary: Get one answer from a stream with count, sum, anyMatch, joining and findFirst.
     requires: [streams]
+
+  - id: text-blocks
+    name: Text blocks
+    group: Basics
+    summary: Write multi-line text between """ marks. Java 15 and up.
+    requires: [strings]
+
+  - id: switch-expressions
+    name: Switch expressions
+    group: Control flow
+    summary: A switch that gives a value, with case ... -> and yield. Java 14 and up.
+    requires: [if-else, methods]
+
+  - id: records
+    name: Records
+    group: Classes
+    summary: Declare a small data class in one line. Java 16 and up.
+    requires: [classes]
+
+  - id: pattern-matching
+    name: Pattern matching
+    group: Control flow
+    summary: Test a type and name the value in one step, in instanceof and switch. Java 21 and up.
+    requires: [switch-expressions, records]
+
+  - id: sets
+    name: Set and HashSet
+    group: Collections
+    summary: Keep each item once with add, contains and retainAll.
+    requires: [lists]
+
+  - id: enums
+    name: Enums
+    group: Classes
+    summary: Declare a type with a fixed set of values, loop over them and give them fields.
+    requires: [classes, for-each]
+
+  - id: generics
+    name: Generics
+    group: Classes
+    summary: Write classes and methods that work for any type, with <T>, bounds and wildcards.
+    requires: [classes, lists]
+
+  - id: optional
+    name: Optional
+    group: Functional
+    summary: Handle a value that may be missing with orElse, map, ifPresent and orElseThrow.
+    requires: [stream-results, maps]
+
+  - id: grouping
+    name: Grouping streams
+    group: Functional
+    summary: Collect a stream into a map with groupingBy, counting, partitioningBy and toMap.
+    requires: [stream-results, maps]
+
+  - id: equals-hashcode
+    name: equals and hashCode
+    group: Classes
+    summary: Decide when two objects count as equal, with Objects.equals and Objects.hash. Java 16 and up.
+    requires: [pattern-matching, sets]

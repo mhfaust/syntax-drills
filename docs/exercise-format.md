@@ -91,6 +91,8 @@ The schema is in `src/languages/java/javaTemplate.ts`. Besides the shared parts:
   `check.call` can't be a `void` method.
 - `require` lists constructs, such as `method:stream`, `new:ArrayList`, `var`, `modifier:private`, `finally`,
   `try-with-resources` or `node:ENHANCED_FOR_LOOP` (the names in javac's `Tree.Kind`).
+- A learner's code shares one outer class with the setup, so private members, including a
+  record's fields, can be read directly. To insist on `p.x()`, use `require: ['method:x']`.
 - `java.util`, `java.util.function` and `java.util.stream` are already imported.
 - Don't check the message of an exception the JVM raises itself (`e.getMessage()` after a bad
   array index): CheerpJ leaves it out.

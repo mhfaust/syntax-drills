@@ -85,11 +85,8 @@ charts that could join it, all derivable from `buildProgress` or the replay it d
 
 ## A second language (Java)
 
-Java has 13 skills so far, all in Java 11 syntax (see
-[architecture.md](architecture.md#java)). Next, roughly in order:
+Java has 23 skills so far (see [architecture.md](architecture.md#java)). Next, roughly in order:
 
-- modern Java: records, switch expressions, text blocks and pattern matching
-- `Optional`, generics, enums, sets and `equals`/`hashCode`, `groupingBy`
 - JUnit tests
 - the Selenium skills below, which are low priority
 
@@ -104,7 +101,8 @@ correctly (December 2026).
 - **Reuse one compiler.** Creating a new `javac` task per exercise breaks after about 70 of
   them (a CheerpJ JIT failure), which a long session reaches. `Compiler.java`
   reuses one through javac's internal `JavacTaskPool`, which `worker.ts` unlocks with a system
-  property. CheerpJ still logs a few "JIT failure" warnings; no grade was affected.
+  property. The compiler can remember classes from earlier exercises, so each one gets a
+  wrapper class with a new name. CheerpJ still logs a few "JIT failure" warnings; no grade was affected.
 - **Runtime errors lack detail**: no line numbers, no messages such as "Index 1 out of
   bounds", and runaway recursion arrives as `ArithmeticException`. The harness tracks lines and
   recognizes recursion itself, and explains the common exceptions in general terms.

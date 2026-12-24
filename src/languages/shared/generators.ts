@@ -170,6 +170,46 @@ const generators = {
     value: rng.int(2, 40),
   }),
 
+  /** Three codes with what each stands for, and one of the codes or an unknown one. */
+  'code-names': (rng) => {
+    const { variable, codes } = rng.pick([
+      { variable: 'size', codes: { S: 'small', M: 'medium', L: 'large' } },
+      { variable: 'light', codes: { red: 'stop', amber: 'wait', green: 'go' } },
+      { variable: 'grade', codes: { A: 'great', B: 'good', C: 'fair' } },
+    ]);
+    const [a, b, c] = Object.entries(codes).map(([code, name]) => ({ code, name }));
+    return { variable, a: a!, b: b!, c: c!, key: rng.pick([...Object.keys(codes), '?']) };
+  },
+
+  /** The short name of a day. */
+  weekday: (rng) => ({ day: rng.pick(list('Mon Tue Wed Thu Fri Sat Sun')) }),
+
+  /** A word, or half the time a whole number. */
+  'word-or-number': (rng) => ({ value: rng.pick([rng.pick(WORDS), rng.int(2, 99)]) }),
+
+  /** Words with some of them more than once, and one that isn't there. */
+  'repeated-words': (rng) => {
+    const [a, b, c, extra] = rng.sample(WORDS, 4) as [string, string, string, string];
+    return { words: rng.sample([a, a, b, b, c], 5), extra };
+  },
+
+  /** Two lists with some items in common. */
+  'overlapping-lists': (rng) => {
+    const { items } = labels(rng, 5);
+    return { first: rng.sample(items.slice(0, 4), 4), second: rng.sample(items.slice(2), 3) };
+  },
+
+  /** A type with three fixed values, and one of the values. */
+  'fixed-values': (rng) => {
+    const type = rng.pick([
+      { name: 'Light', variable: 'light', a: 'RED', b: 'AMBER', c: 'GREEN' },
+      { name: 'Size', variable: 'size', a: 'SMALL', b: 'MEDIUM', c: 'LARGE' },
+      { name: 'Status', variable: 'status', a: 'OPEN', b: 'PAUSED', c: 'DONE' },
+      { name: 'Level', variable: 'level', a: 'LOW', b: 'NORMAL', c: 'HIGH' },
+    ]);
+    return { type, value: rng.pick([type.a, type.b, type.c]) };
+  },
+
   /** A word, or half the time nothing. */
   'maybe-word': (rng) => ({ value: rng.pick([null, rng.pick(WORDS)]) }),
 } satisfies Record<string, (rng: Rng) => Data>;
