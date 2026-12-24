@@ -166,6 +166,14 @@
   color: var(--text-muted);
 }
 
+.skillLink {
+  display: inline;
+  font: inherit;
+  text-decoration: underline;
+  text-decoration-color: var(--text-faint);
+  text-underline-offset: 4px;
+}
+
 .prompt {
   margin: 0;
   font-size: 28px;

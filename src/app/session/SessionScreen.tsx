@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react';
+import { EditorView } from '@codemirror/view';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { CodeEditor } from '@/app/editor/CodeEditor';
 import {
   clockTime,
@@ -13,11 +14,13 @@ import {
 import { Prose } from '@/app/Prose';
 import { useServices } from '@/app/services';
 import styles from '@/app/session/session.module.css';
+import { SkillDrawer } from '@/app/session/SkillDrawer';
 import { MAX_SUBMISSIONS, useDrillSession, type SessionMode } from '@/app/session/useDrillSession';
 import type { LearnerHandle } from '@/app/useLearner';
 import { PLACEMENT_MAX_EXERCISES } from '@/core/engine/placement';
 import { TYPING_SLACK } from '@/core/engine/fluency';
 import type { SessionSummary } from '@/core/engine/summary';
+import type { SkillId } from '@/core/model/ids';
 
 type Props = {
   mode: SessionMode;
@@ -37,6 +40,8 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
   const code = useRef('');
   const nextButton = useRef<HTMLButtonElement>(null);
   const resumeButton = useRef<HTMLButtonElement>(null);
+  const answer = useRef<HTMLDivElement>(null);
+  const [openSkillId, setOpenSkillId] = useState<SkillId | null>(null);
 
   useEffect(() => {
     code.current = current?.exercise.starterCode ?? '';
@@ -47,13 +52,13 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
       resumeButton.current?.focus();
     } else if (phase === 'passed') {
       nextButton.current?.focus();
+    } else if (phase === 'retype' && answer.current) {
+      EditorView.findFromDOM(answer.current)?.focus();
     }
   }, [phase, paused]);
 
   const placement = mode === 'placement';
-  const skillNames = current?.pick.template.skillIds
-    .map((id) => content.skills.find((s) => s.id === id)?.name ?? id)
-    .join(' + ');
+  const openSkill = content.skills.find((s) => s.id === openSkillId);
   const retyping = phase === 'retype';
   const result = current?.lastResult;
   const failed = result && result.outcome !== 'pass';
@@ -129,7 +134,7 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
           <p className={styles.loading}>Starting {content.languageName}…</p>
         )}
 
-        {paused && (
+        {paused && !openSkill && (
           <section
             className={styles.paused}
             role="status"
@@ -150,14 +155,37 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
 
         {current && (
           <main
-            className={`${styles.exercise} ${paused ? styles.exercisePaused : ''}`}
+            className={`${styles.exercise} ${paused && !openSkill ? styles.exercisePaused : ''}`}
             inert={paused}
           >
             <div className={styles.intro}>
               <div className={styles.tags}>
                 <span className={styles.tag}>{REASON_LABEL[current.pick.reason]}</span>
                 <span className={styles.tag}>{SCAFFOLD_LABEL[current.exercise.scaffold]}</span>
-                <span className={styles.skills}>{skillNames}</span>
+                <span className={styles.skills}>
+                  {current.pick.template.skillIds.map((id, i) => {
+                    const name = content.skills.find((s) => s.id === id)?.name ?? id;
+                    return (
+                      <Fragment key={id}>
+                        {i > 0 && ' + '}
+                        {/* Plain text until the attempt is recorded, so it can't be a hint. */}
+                        {session.canPause || openSkill ?
+                          <button
+                            className={`link ${styles.skillLink}`}
+                            aria-haspopup="dialog"
+                            title="Pause and read about this skill"
+                            onClick={() => {
+                              session.pause();
+                              setOpenSkillId(id);
+                            }}
+                          >
+                            {name}
+                          </button>
+                        : name}
+                      </Fragment>
+                    );
+                  })}
+                </span>
               </div>
               <h1 className={styles.prompt}>
                 <Prose text={current.exercise.prompt} />
@@ -197,7 +225,10 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
                 </div>
               )}
 
-              <div className={styles.yours}>
+              <div
+                ref={answer}
+                className={styles.yours}
+              >
                 <span className={`${styles.label} ${styles.labelStrong}`}>
                   Your code
                   {phase === 'working' && current.submissions > 0 && (
@@ -355,6 +386,16 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
           </main>
         )}
       </div>
+
+      {openSkill && (
+        <SkillDrawer
+          skill={openSkill}
+          onClose={() => {
+            setOpenSkillId(null);
+            session.resume();
+          }}
+        />
+      )}
     </div>
   );
 }

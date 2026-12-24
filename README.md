@@ -46,6 +46,9 @@ npm run check      # typecheck + tests + module boundaries + content validation
   blanks) and _Write_ (from scratch). Misses move it down; two clean passes move it up.
 - **Keys:** <kbd>⌘</kbd><kbd>↵</kbd> checks your code, <kbd>↵</kbd> moves on after a pass.
 - **Show answer** counts as a miss, then you retype the answer to continue.
+- **Skill names** become links once you've finished an exercise, or missed it and are retyping
+  the answer. Clicking one pauses the session and opens that skill's cheat sheet beside it.
+  Closing it resumes.
 - **Reference:** a short cheat sheet for every skill, from the home screen or by clicking a
   skill on the Skills screen. <kbd>←</kbd> <kbd>→</kbd> step through them.
 - **How it works:** what's behind the scoring, reviews and mastery.
