@@ -245,8 +245,15 @@ public final class Harness {
     if (check >= 0 && error.getCode().contains("unreachable")) {
       return neverEnds();
     }
-    return grade(
-        "compile-error", Problems.compileClass(error), Problems.compileMessage(error), line(error));
+    String message = Problems.compileMessage(error);
+    String redefined = Problems.redefinedName(message);
+    /* The learner can't see the first definition in their own code. */
+    if (redefined != null && instrumented.given.contains(redefined)) {
+      message =
+          "`" + redefined + "` is already declared in the Given code, which is included for you. "
+              + "Don't declare it again.";
+    }
+    return grade("compile-error", Problems.compileClass(error), message, line(error));
   }
 
   /** The learner's code is fine by itself, but doesn't provide what a check needs. */

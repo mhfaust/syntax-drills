@@ -175,7 +175,7 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
             >
               {current.exercise.setup && (
                 <div className={styles.given}>
-                  <span className={styles.label}>Given</span>
+                  <span className={styles.label}>Given (already included)</span>
                   <CodeEditor
                     key={`setup-${current.editorKey}`}
                     languageId={content.languageId}

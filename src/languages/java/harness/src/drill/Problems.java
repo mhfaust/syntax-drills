@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import javax.tools.Diagnostic;
 import javax.tools.JavaFileObject;
@@ -66,6 +67,9 @@ final class Problems {
   /** A StackOverflowError has this many frames; CheerpJ reports it as something else. */
   private static final int DEEP = 900;
 
+  private static final Pattern REDEFINED =
+      Pattern.compile("[a-z ]+ (\\w+)(?:[<(].*)? is already defined");
+
   private Problems() {}
 
   static String compileClass(Diagnostic<?> error) {
@@ -96,6 +100,15 @@ final class Problems {
       }
     }
     return withoutWrapper(String.join(": ", parts).replaceAll("[:;]?: ", ": "));
+  }
+
+  /**
+   * The name a message like `variable total is already defined` is about, or null. A clash inside
+   * one of the learner's own classes or methods says where it is, so it doesn't match.
+   */
+  static String redefinedName(String message) {
+    Matcher matcher = REDEFINED.matcher(message);
+    return matcher.matches() ? matcher.group(1) : null;
   }
 
   /** Hides the class and method around the code, and shortens `java.lang.String`. */

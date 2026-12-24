@@ -26,6 +26,9 @@ final class Instrument extends TreeScanner<Void, Void> {
   /** The method behind each Guard$ slot, as `Class.method`; see `slotName`. */
   final List<String> slots = new ArrayList<>();
 
+  /** Names the setup declares where the learner's code can clash with them. */
+  final Set<String> given = new HashSet<>();
+
   private final Program program;
   private final CompilationUnitTree unit;
   private final SourcePositions positions;
@@ -39,6 +42,11 @@ final class Instrument extends TreeScanner<Void, Void> {
     this.program = program;
     this.unit = unit;
     this.positions = Trees.instance(task).getSourcePositions();
+    for (Tree type : unit.getTypeDecls()) {
+      if (type instanceof ClassTree) {
+        addGiven(((ClassTree) type).getMembers());
+      }
+    }
     scan(unit, null);
     this.source = insertAll();
   }
@@ -46,6 +54,23 @@ final class Instrument extends TreeScanner<Void, Void> {
   /** `Point.move`. Lambdas share one slot per method: `Point.move lambda`. */
   static String slotName(String className, String methodName) {
     return className + "." + methodName;
+  }
+
+  /** Looks in the wrapper class and its `$run`, but not inside anything the setup declares. */
+  private void addGiven(List<? extends Tree> declarations) {
+    for (Tree tree : declarations) {
+      if (tree instanceof MethodTree && ((MethodTree) tree).getName().contentEquals("$run")) {
+        addGiven(((MethodTree) tree).getBody().getStatements());
+      } else if (start(tree) >= 0 && line(tree) < program.codeStart) {
+        if (tree instanceof VariableTree) {
+          given.add(((VariableTree) tree).getName().toString());
+        } else if (tree instanceof MethodTree) {
+          given.add(((MethodTree) tree).getName().toString());
+        } else if (tree instanceof ClassTree) {
+          given.add(((ClassTree) tree).getSimpleName().toString());
+        }
+      }
+    }
   }
 
   /* ------------------------------------------------------------ constructs */
