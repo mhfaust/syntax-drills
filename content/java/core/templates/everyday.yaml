@@ -1,0 +1,471 @@
+# ---------------------------------------------------------------- sets
+
+- id: set-from-list
+  skills: [sets]
+  data: repeated-words
+  prompt: 'Declare a `Set<String>` named `unique` holding a `HashSet` of the items of `words`.'
+  setup: |
+    List<String> words = {{words!r}};
+  solution: |
+    Set<String> unique = «new HashSet<>(words)»;
+  check: { vars: [unique] }
+  require: ['new:HashSet']
+
+- id: set-create-and-add
+  skills: [sets]
+  data: repeated-words
+  prompt: 'Declare a `Set<String>` named `seen` holding a new, empty `HashSet`. Then add `{{extra!r}}` to it.'
+  solution: |
+    Set<String> seen = «new HashSet<>()»;
+    seen.«add({{extra!r}})»;
+  check: { vars: [seen] }
+  require: ['new:HashSet', 'method:add']
+
+- id: set-add-tells
+  skills: [sets]
+  level: 2
+  data: repeated-words
+  prompt: 'Add `{{extra!r}}` to `seen`, and declare a `boolean` named `isNew` that says whether it was new. Do it in one call.'
+  setup: |
+    Set<String> seen = new HashSet<>({{words!r}});
+  solution: |
+    boolean isNew = «seen.add({{extra!r}})»;
+  check: { vars: [isNew, seen] }
+  require: ['method:add']
+
+- id: set-in-common
+  skills: [sets]
+  level: 2
+  data: overlapping-lists
+  prompt: 'Declare a `Set<String>` named `both` holding only the items that are in both `first` and `second`. Use `retainAll`, and leave `first` as it is.'
+  setup: |
+    Set<String> first = new HashSet<>({{first!r}});
+    Set<String> second = new HashSet<>({{second!r}});
+  solution: |
+    Set<String> both = «new HashSet<>(first)»;
+    both.«retainAll(second)»;
+  check: { vars: [both, first] }
+  require: ['method:retainAll']
+
+- id: set-find-repeats
+  skills: [sets, for-each, if-else]
+  level: 2
+  data: repeated-words
+  prompt: 'With a for-each loop, fill a `Set<String>` named `repeats` with the items that come up more than once in `words`. Keep the ones you have met in a `Set` named `seen`.'
+  setup: |
+    List<String> words = {{words!r}};
+  solution: |
+    Set<String> seen = new HashSet<>();
+    Set<String> repeats = new HashSet<>();
+    for (String word : words) {
+        if (!seen.add(word)) {
+            repeats.add(word);
+        }
+    }
+  check: { vars: [repeats] }
+  require: ['node:ENHANCED_FOR_LOOP']
+
+# ---------------------------------------------------------------- enums
+
+- id: enum-declare
+  skills: [enums]
+  data: fixed-values
+  prompt: 'Declare an enum `{{type.name}}` with the values `{{type.a}}`, `{{type.b}}` and `{{type.c}}`, in that order.'
+  place: members
+  solution: |
+    «enum {{type.name}}» { «{{type.a}}, {{type.b}}, {{type.c}}» }
+  check: { calls: ['List.of({{type.name}}.values())'] }
+  require: ['node:ENUM']
+
+- id: enum-compare
+  skills: [enums]
+  data: fixed-values
+  prompt: 'Declare a `boolean` named `matches` that says whether `{{type.variable}}` is `{{type.b}}`.'
+  setup: |
+    enum {{type.name}} { {{type.a}}, {{type.b}}, {{type.c}} }
+    {{type.name}} {{type.variable}} = {{type.name}}.{{value}};
+  solution: |
+    boolean matches = {{type.variable}} == «{{type.name}}.{{type.b}}»;
+  check: { vars: [matches] }
+
+- id: enum-print-values
+  skills: [enums]
+  data: fixed-values
+  prompt: 'With a for-each loop, print every value of `{{type.name}}` on its own line.'
+  setup: |
+    enum {{type.name}} { {{type.a}}, {{type.b}}, {{type.c}} }
+  solution: |
+    for ({{type.name}} {{type.variable}} : «{{type.name}}.values()») {
+        System.out.println({{type.variable}});
+    }
+  check: { stdout: true }
+  require: ['node:ENHANCED_FOR_LOOP', 'method:values']
+
+- id: enum-value-of
+  skills: [enums]
+  level: 2
+  data: fixed-values
+  prompt: 'Declare a `{{type.name}}` named `{{type.variable}}` holding the value whose name is in `text`.'
+  setup: |
+    enum {{type.name}} { {{type.a}}, {{type.b}}, {{type.c}} }
+    String text = {{value!r}};
+  solution: |
+    {{type.name}} {{type.variable}} = «{{type.name}}.valueOf(text)»;
+  check: { vars: ['{{type.variable}}'] }
+  require: ['method:valueOf']
+
+- id: enum-with-field
+  skills: [enums]
+  level: 3
+  prompt: 'Declare an enum `Coin` with the values `PENNY`, worth 1, and `DIME`, worth 10. Pass the worth to a constructor, and return it from a method named `cents`.'
+  place: members
+  solution: |
+    enum Coin {
+        «PENNY(1), DIME(10);»
+
+        private final int cents;
+
+        «Coin(int cents)» {
+            this.cents = cents;
+        }
+
+        int cents() {
+            return cents;
+        }
+    }
+  check: { calls: ['Coin.PENNY.cents()', 'Coin.DIME.cents()'] }
+  require: ['node:ENUM']
+
+# ---------------------------------------------------------------- generics
+
+- id: generic-class
+  skills: [generics]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a class `Box` that holds one value of any type `T`: a field `value`, a constructor that sets it, and a method `get` that returns it.'
+  place: members
+  setup: |
+    String check() {
+        Box<String> name = new Box<>({{name!r}});
+        Box<Integer> count = new Box<>({{count}});
+        return name.get().toUpperCase() + (count.get() + 1);
+    }
+  solution: |
+    class «Box<T>» {
+        «T value;»
+
+        Box(T value) {
+            this.value = value;
+        }
+
+        «T get()» {
+            return value;
+        }
+    }
+  check: { calls: ['check()'] }
+
+- id: generic-method-first
+  skills: [generics]
+  prompt: 'Write a generic method `first` that takes a `List` of any type `T` and returns its first item, as a `T`.'
+  place: members
+  solution: |
+    «<T> T first(List<T> items)» {
+        return items.get(0);
+    }
+  check: { calls: ['first(List.of("Oslo", "Lima")).length()', 'first(List.of(4, 5)) + 1'] }
+
+- id: generic-method-pair-list
+  skills: [generics]
+  level: 2
+  prompt: 'Write a generic method `twice` that takes a value of any type `T`, named `item`, and returns a `List<T>` holding it two times.'
+  place: members
+  solution: |
+    «<T> List<T> twice(T item)» {
+        return List.of(item, item);
+    }
+  check: { calls: ['twice("river").get(1).length()', 'twice(3).get(0) + 1'] }
+
+- id: generic-bound
+  skills: [generics, for-each]
+  level: 3
+  prompt: 'Write a generic method `largest` that takes a `List` of any `Comparable` type `T`, named `items`, and returns the largest item. Use a for-each loop and `compareTo`.'
+  place: members
+  solution: |
+    <T extends Comparable<T>> T largest(List<T> items) {
+        T best = items.get(0);
+        for (T item : items) {
+            if (item.compareTo(best) > 0) {
+                best = item;
+            }
+        }
+        return best;
+    }
+  check:
+    { calls: ['largest(List.of(4, 9, 7)) + 1', 'largest(List.of("fig", "plum", "kiwi")).length()'] }
+  require: ['node:ENHANCED_FOR_LOOP', 'method:compareTo']
+
+- id: generic-wildcard
+  skills: [generics]
+  level: 3
+  data: numbers-and-limit
+  prompt: 'Write a method `sum` that takes a list named `numbers`, of `Number` or any type that extends it, and returns the total as a `double`. Use `doubleValue()` on each.'
+  place: members
+  setup: |
+    List<Integer> whole = {{numbers!r}};
+    List<Double> decimals = List.of(1.5, 2.25);
+  solution: |
+    double sum(«List<? extends Number>» numbers) {
+        double total = 0;
+        for (Number number : numbers) {
+            total += number.doubleValue();
+        }
+        return total;
+    }
+  check: { calls: ['sum(whole)', 'sum(decimals)'] }
+
+- id: generic-record
+  skills: [generics, records]
+  level: 2
+  prompt: 'Declare a record `Pair` with a `first` of any type `A` and a `second` of any type `B`.'
+  place: members
+  solution: |
+    record Pair<A, B>(A first, B second) { }
+  check:
+    calls:
+      - 'new Pair<>("Ana", 5).first().length()'
+      - 'new Pair<>("Ana", 5).second() + 1'
+  require: ['node:RECORD']
+
+# ---------------------------------------------------------------- optional
+
+- id: optional-or-else
+  skills: [optional]
+  data: maybe-word
+  prompt: 'Declare a `String` named `word` holding the value in `found`, or `"none"` when it is empty.'
+  setup: |
+    Optional<String> found = Optional.ofNullable({{value!r}});
+  solution: |
+    String word = found.«orElse("none")»;
+  check: { vars: [word] }
+  require: ['method:orElse']
+
+- id: optional-if-present
+  skills: [optional]
+  data: maybe-word
+  prompt: 'Print the value in `found`, if there is one, by passing a lambda to `ifPresent`.'
+  setup: |
+    Optional<String> found = Optional.ofNullable({{value!r}});
+  solution: |
+    found.«ifPresent(word -> System.out.println(word))»;
+  check: { stdout: true }
+  require: ['method:ifPresent']
+
+- id: optional-map
+  skills: [optional]
+  level: 2
+  data: maybe-word
+  prompt: 'Declare an `int` named `size` holding the length of the text in `found`, or 0 when it is empty. Use `map`.'
+  setup: |
+    Optional<String> found = Optional.ofNullable({{value!r}});
+  solution: |
+    int size = found.«map(word -> word.length())».«orElse(0)»;
+  check: { vars: [size] }
+  require: ['method:map']
+
+- id: optional-return
+  skills: [optional]
+  level: 2
+  data: stock-counts
+  prompt: 'Write a method `find` that takes a `String` named `item` and returns an `Optional<Integer>`: its count in `stock`, or empty when it is not there.'
+  place: members
+  setup: |
+    Map<String, Integer> stock = {{counts!r}};
+  solution: |
+    «Optional<Integer>» find(String item) {
+        return «Optional.ofNullable(stock.get(item))»;
+    }
+  check: { calls: ['find({{key!r}})', 'find({{missing!r}})'] }
+
+- id: optional-or-else-throw
+  skills: [optional]
+  level: 3
+  prompt: 'Write a method `read` that takes an `Optional<String>` named `found` and returns its value. When it is empty, throw an `IllegalStateException` with the message `"nothing here"`. Use `orElseThrow`.'
+  place: members
+  setup: |
+    String tryRead(Optional<String> found) {
+        try {
+            return "read " + read(found);
+        } catch (IllegalStateException e) {
+            return "threw " + e.getMessage();
+        }
+    }
+  solution: |
+    String read(Optional<String> found) {
+        return found.«orElseThrow(() -> new IllegalStateException("nothing here"))»;
+    }
+  check: { calls: ['tryRead(Optional.of("river"))', 'tryRead(Optional.empty())'] }
+  require: ['method:orElseThrow']
+
+# ---------------------------------------------------------------- grouping
+
+- id: group-by-length
+  skills: [grouping]
+  data: list-and-extra
+  prompt: 'With a stream, declare a `Map<Integer, List<String>>` named `byLength` that groups the items of `{{label.many}}` by their length.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    Map<Integer, List<String>> byLength = {{label.many}}.stream()
+        .collect(«Collectors.groupingBy({{label.one}} -> {{label.one}}.length())»);
+  check: { vars: [byLength] }
+  require: ['method:groupingBy']
+
+- id: group-partition
+  skills: [grouping]
+  data: numbers-and-limit
+  prompt: 'With a stream, declare a `Map<Boolean, List<Integer>>` named `parts` that splits `{{label.many}}` by whether each number is above {{limit}}. Use `partitioningBy`.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    Map<Boolean, List<Integer>> parts = {{label.many}}.stream()
+        .collect(«Collectors.partitioningBy({{label.one}} -> {{label.one}} > {{limit}})»);
+  check: { vars: [parts] }
+  require: ['method:partitioningBy']
+
+- id: group-count
+  skills: [grouping]
+  level: 2
+  data: repeated-words
+  prompt: 'With a stream, declare a `Map<String, Long>` named `counts` that says how many times each item comes up in `words`.'
+  setup: |
+    List<String> words = {{words!r}};
+  solution: |
+    Map<String, Long> counts = words.stream()
+        .collect(Collectors.groupingBy(«word -> word», «Collectors.counting()»));
+  check: { vars: [counts] }
+  require: ['method:groupingBy', 'method:counting']
+
+- id: group-to-map
+  skills: [grouping]
+  level: 2
+  data: list-and-extra
+  prompt: 'With a stream, declare a `Map<String, Integer>` named `sizes` from each item of `{{label.many}}` to its length. Use `toMap`.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    Map<String, Integer> sizes = {{label.many}}.stream()
+        .collect(Collectors.toMap(«{{label.one}} -> {{label.one}}», «{{label.one}} -> {{label.one}}.length()»));
+  check: { vars: [sizes] }
+  require: ['method:toMap']
+
+- id: group-sum-records
+  skills: [grouping, records]
+  level: 3
+  data: name-and-count
+  prompt: 'With a stream, declare a `Map<String, Integer>` named `totals` with the sum of the `count` of the sales of each `seller`.'
+  setup: |
+    record Sale(String seller, int count) { }
+    List<Sale> sales = List.of(
+        new Sale({{name!r}}, {{count}}), new Sale("Zoe", 4), new Sale({{name!r}}, 3));
+  solution: |
+    Map<String, Integer> totals = sales.stream()
+        .collect(Collectors.groupingBy(
+            sale -> sale.seller(), Collectors.summingInt(sale -> sale.count())));
+  check: { vars: [totals] }
+  require: ['method:groupingBy']
+
+# ---------------------------------------------------------------- equals-hashcode
+
+- id: objects-equals
+  skills: [equals-hashcode]
+  prompt: 'Write a method `same` that takes two `String`s, `first` and `second`, and returns whether they are equal. Either may be `null`, so use `Objects.equals`.'
+  place: members
+  solution: |
+    boolean same(String first, String second) {
+        return «Objects.equals(first, second)»;
+    }
+  check:
+    calls:
+      - 'same("river", " river ".trim())'
+      - 'same("river", "stone")'
+      - 'same(null, "river")'
+      - 'same("river", null)'
+      - 'same(null, null)'
+  require: ['method:equals']
+
+- id: objects-hash
+  skills: [equals-hashcode]
+  data: name-and-count
+  prompt: 'Declare an `int` named `hash` that combines the hash codes of `name` and `count`, with `Objects.hash`.'
+  setup: |
+    String name = {{name!r}};
+    int count = {{count}};
+  solution: |
+    int hash = «Objects.hash(name, count)»;
+  check: { vars: [hash] }
+  require: ['method:hash']
+
+- id: equals-one-field
+  skills: [equals-hashcode]
+  level: 2
+  prompt: 'Write a class `Tag` with a `String` field `name` and a constructor that sets it. Override `equals` and `hashCode`, so that two tags with the same name are equal.'
+  place: members
+  solution: |
+    class Tag {
+        String name;
+
+        Tag(String name) {
+            this.name = name;
+        }
+
+        @Override
+        public boolean equals(«Object other») {
+            return «other instanceof Tag tag» && name.equals(tag.name);
+        }
+
+        @Override
+        «public int hashCode()» {
+            return name.hashCode();
+        }
+    }
+  check:
+    calls:
+      - 'new Tag("river").equals(new Tag("river"))'
+      - 'new Tag("river").equals(new Tag("stone"))'
+      - 'new Tag("river").equals((Object) "river")'
+      - 'new Tag("river").equals(null)'
+      - 'new HashSet<>(List.of(new Tag("river"), new Tag("river"))).size()'
+  require: ['annotation:Override']
+
+- id: equals-two-fields
+  skills: [equals-hashcode]
+  level: 3
+  prompt: 'Write a class `Point` with two `int` fields, `x` and `y`, and a constructor that sets them. Override `equals` and `hashCode`, so that points with the same `x` and `y` are equal.'
+  place: members
+  solution: |
+    class Point {
+        int x;
+        int y;
+
+        Point(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+
+        @Override
+        public boolean equals(Object other) {
+            return other instanceof Point point && «x == point.x && y == point.y»;
+        }
+
+        @Override
+        public int hashCode() {
+            return «Objects.hash(x, y)»;
+        }
+    }
+  check:
+    calls:
+      - 'new Point(1, 2).equals(new Point(1, 2))'
+      - 'new Point(1, 2).equals(new Point(1, 3))'
+      - 'new Point(1, 2).equals(new Point(3, 2))'
+      - 'new Point(1, 2).equals((Object) "x")'
+      - 'new HashSet<>(List.of(new Point(1, 2), new Point(1, 2))).size()'

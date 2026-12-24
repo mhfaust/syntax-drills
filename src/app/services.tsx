@@ -1,38 +1,41 @@
-import { createContext, useContext, type ReactNode } from 'react';
-import type { Engine } from '@/core/engine/engine';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import type { Languages, LanguageServices } from '@/app/languages';
 import type { EventBus } from '@/core/events';
-import type { ContentPack } from '@/core/model/content';
 import type { Clock } from '@/core/ports/clock';
 import type { Learner } from '@/core/ports/identity';
-import type { LanguageRuntime } from '@/core/ports/language';
 import type { AttemptStore } from '@/core/ports/stores';
 
 /**
  * Everything the UI depends on, typed by ports only. The concrete implementations are
  * chosen in src/composition-root.ts; the app never imports them directly.
  */
-export type AppServices = {
+export type SharedServices = {
   learner: Learner;
-  content: ContentPack;
-  engine: Engine;
-  runtime: LanguageRuntime;
   attempts: AttemptStore;
   events: EventBus;
   clock: Clock;
+  languages: Languages;
 };
+
+export type AppServices = SharedServices & LanguageServices;
 
 const ServicesContext = createContext<AppServices | null>(null);
 
+/** Provides the shared services together with one language's. */
 export function ServicesProvider({
-  services,
+  shared,
+  language,
   children,
 }: {
-  services: AppServices;
+  shared: SharedServices;
+  language: LanguageServices;
   children: ReactNode;
 }) {
+  const services = useMemo(() => ({ ...shared, ...language }), [shared, language]);
   return <ServicesContext value={services}>{children}</ServicesContext>;
 }
 
+/** The services for the language in the URL. Only works in screens under /<language>. */
 export function useServices(): AppServices {
   const services = useContext(ServicesContext);
   if (!services) {

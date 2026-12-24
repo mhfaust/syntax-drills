@@ -125,7 +125,9 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
       <div className={styles.main}>
         {session.error && <p className={styles.error}>{session.error}</p>}
 
-        {!current && !session.error && <p className={styles.loading}>Starting Python…</p>}
+        {!current && !session.error && (
+          <p className={styles.loading}>Starting {content.languageName}…</p>
+        )}
 
         {paused && (
           <section
@@ -173,7 +175,7 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
             >
               {current.exercise.setup && (
                 <div className={styles.given}>
-                  <span className={styles.label}>Given</span>
+                  <span className={styles.label}>Given (already included)</span>
                   <CodeEditor
                     key={`setup-${current.editorKey}`}
                     languageId={content.languageId}

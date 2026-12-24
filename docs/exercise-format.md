@@ -1,0 +1,98 @@
+# A shared exercise format
+
+**Status:** agreed. Java uses it for everything. Five Python templates use it; the other 97 keep
+their `generate` blocks, and both ways work side by side.
+
+## Problem
+
+A template's `generate` block is Python, and its placeholders are Python expressions. A Java
+exercise would have to load Pyodide just to make up a list of names, and the same data would
+be written again for each language.
+
+## The format
+
+Share the data and the template mechanics. Keep the code in each template in its own language.
+
+| Shared, in TypeScript (`src/languages/shared/`)  | Per language                                   |
+| ------------------------------------------------ | ---------------------------------------------- |
+| Generators: named, seeded, typed                 | `prompt`, `setup`, `solution` and `check` text |
+| Placeholders, blanks, target length              | A `literal` function that writes data as code  |
+| Kinds of value: text, integer, decimal, list ... | `require` constructs, idioms and grading       |
+
+A template names a generator with `data` instead of writing a `generate` block:
+
+```yaml
+- id: list-append
+  skills: [list-basics]
+  prompt: 'Add {{extra!r}} to the end of `{{label.many}}`.'
+  data: list-and-extra
+  setup: |
+    {{label.many}} = {{items!r}}
+  solution: |
+    {{label.many}}.<<append>>({{extra!r}})
+  check: { vars: ['{{label.many}}'] }
+```
+
+`{{x}}` is plain text and `{{x!r}}` is the value as code. A Java template could use the same
+data, with only the code around it changing:
+
+```yaml
+data: list-and-extra
+setup: |
+  List<String> {{label.many}} = new ArrayList<>({{items!r}});
+solution: |
+  {{label.many}}.«add»({{extra!r}});
+```
+
+Two rules make this work:
+
+- **Decimals are marked.** JavaScript can't tell `12.0` from `12`, but Python prints them
+  differently and Java types them differently. Generators wrap them: `decimal(12)`.
+- **Placeholders are names, not expressions.** `{{items[0]}}` becomes a field the generator
+  returns, so no language has to evaluate another's code.
+
+## What was tested
+
+The five were picked to cover the awkward cases: a changing variable name, a map of decimals,
+tuples, text next to a decimal, and a missing value.
+
+- With the same data, the old and new code gave identical exercises at every level (3,000
+  comparisons), and every reference solution passed.
+- The 97 other templates still produce exactly what they did.
+- The Python writer is checked against Python's own `repr()`.
+- In a throwaway test, the same five generators filled in Java templates, and all 100
+  exercises compiled and ran on JDK 11.
+
+## Costs
+
+- An author now looks in two files: the template and the generator.
+- A converted template gives different data for a given seed. Nothing regenerates old
+  exercises from their seeds, and ids and difficulty stay the same, so progress is unaffected.
+
+## Decisions
+
+1. **The other Python templates** stay as they are. Convert one when Java wants the same data.
+2. **Blank markers** are chosen by each language. Java uses `«...»`, because `<<...>>` misreads
+   a blank ending in a generic type, such as `<<Map<String, List<Integer>>>>`.
+3. **Maps in Java** are written as `Map.of(...)`, which has no fixed order and at most 10
+   entries. Use it for lookups. An exercise that loops over a map builds a `LinkedHashMap` or
+   sorts.
+4. **SQL tables** aren't designed yet. Rows fit as a list of tuples, but column names and types
+   would need a new kind of value.
+
+## Java templates
+
+The schema is in `src/languages/java/javaTemplate.ts`. Besides the shared parts:
+
+- `place` says where the code goes: `body` (the default) is statements inside a method, and
+  `members` is methods, fields and types inside a class.
+- `check.vars` are variables and `check.calls` are expressions; both are compared with the
+  reference solution's. `int` and `long` count as the same, but `2` and `2.0` don't. A
+  `check.call` can't be a `void` method.
+- `require` lists constructs, such as `method:stream`, `new:ArrayList`, `var`, `modifier:private`, `finally`,
+  `try-with-resources` or `node:ENHANCED_FOR_LOOP` (the names in javac's `Tree.Kind`).
+- A learner's code shares one outer class with the setup, so private members, including a
+  record's fields, can be read directly. To insist on `p.x()`, use `require: ['method:x']`.
+- `java.util`, `java.util.function` and `java.util.stream` are already imported.
+- Don't check the message of an exception the JVM raises itself (`e.getMessage()` after a bad
+  array index): CheerpJ leaves it out.

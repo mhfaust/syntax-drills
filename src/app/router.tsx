@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -16,7 +17,8 @@ import { HomeScreen } from '@/app/home/HomeScreen';
 import { HowItWorksScreen } from '@/app/how-it-works/HowItWorksScreen';
 import { ProgressScreen } from '@/app/progress/ProgressScreen';
 import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
-import type { AppServices } from '@/app/services';
+import { readLastLanguage, saveLastLanguage } from '@/app/lastLanguage';
+import { ServicesProvider, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
 import type { SessionMode } from '@/app/session/useDrillSession';
 import { orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
@@ -34,7 +36,7 @@ import type { SessionSummary } from '@/core/engine/summary';
 /*
  * Every screen has a URL, with the language as the first segment:
  *
- *   /                          → redirects to /<language>
+ *   /                          → redirects to the last language used
  *   /python                    home
  *   /python/skills?filter=due  skills table, optionally filtered by status
  *   /python/progress           progress charts
@@ -58,14 +60,10 @@ declare module '@tanstack/react-router' {
   }
 }
 
-type RouterContext = { services: AppServices };
+type RouterContext = { services: SharedServices };
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  component: () => (
-    <LearnerProvider>
-      <Outlet />
-    </LearnerProvider>
-  ),
+  component: Outlet,
   notFoundComponent: NotFound,
 });
 
@@ -75,21 +73,42 @@ const indexRoute = createRoute({
   beforeLoad: ({ context }) => {
     throw redirect({
       to: '/$lang',
-      params: { lang: context.services.content.languageId },
+      params: { lang: readLastLanguage(context.services.languages.ids) },
       replace: true,
     });
   },
 });
 
-/** One subtree per language; only the loaded content pack's language exists so far. */
+/**
+ * One subtree per language. Opening it loads the language (once; later visits reuse it) and
+ * gives every screen below that language's services and learner state.
+ */
 const languageRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$lang',
-  beforeLoad: ({ context, params }) => {
-    if (params.lang !== context.services.content.languageId) {
+  beforeLoad: async ({ context, params }) => {
+    const { languages } = context.services;
+    if (!languages.ids.includes(params.lang)) {
       throw notFound();
     }
+    return { language: await languages.load(params.lang) };
   },
+  component: function LanguageRoute() {
+    const { services, language } = languageRoute.useRouteContext();
+    const { languageId } = language.content;
+    useEffect(() => saveLastLanguage(languageId), [languageId]);
+    return (
+      <ServicesProvider
+        shared={services}
+        language={language}
+      >
+        <LearnerProvider key={languageId}>
+          <Outlet />
+        </LearnerProvider>
+      </ServicesProvider>
+    );
+  },
+  errorComponent: ({ error }) => <pre className="fatal">Something went wrong: {String(error)}</pre>,
 });
 
 const homeRoute = createRoute({
@@ -143,7 +162,7 @@ const referenceIndexRoute = createRoute({
   getParentRoute: () => languageRoute,
   path: 'reference',
   beforeLoad: ({ context, params }) => {
-    const first = orderedSkills(context.services.content.skills)[0]!;
+    const first = orderedSkills(context.language.content.skills)[0]!;
     throw redirect({
       to: '/$lang/reference/$skill',
       params: { lang: params.lang, skill: skillSlug(first.id) },
@@ -157,7 +176,7 @@ const referenceRoute = createRoute({
   path: 'reference/$skill',
   beforeLoad: ({ context, params }) => {
     const id = skillIdFrom(params.lang, params.skill);
-    if (!context.services.content.skills.some((s) => s.id === id)) {
+    if (!context.language.content.skills.some((s) => s.id === id)) {
       throw notFound();
     }
   },

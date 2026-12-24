@@ -1,0 +1,153 @@
+# ---------------------------------------------------------------- methods
+
+- id: method-area
+  skills: [methods]
+  prompt: 'Write a method `area` that takes two `int`s, `width` and `height`, and returns their product as an `int`.'
+  place: members
+  solution: |
+    «int area(int width, int height)» {
+        «return» width * height;
+    }
+  check: { calls: ['area(3, 5)', 'area(1, 7)'] }
+
+- id: method-greet
+  skills: [methods]
+  data: name-and-count
+  prompt: 'Write a method `greet` that takes a `String` named `name` and returns a greeting, such as `"Hello, {{name}}!"`.'
+  place: members
+  solution: |
+    «String greet(String name)» {
+        return "Hello, " + name + "!";
+    }
+  check: { calls: ['greet({{name!r}})', 'greet("Zoe")'] }
+
+- id: method-is-multiple
+  skills: [methods]
+  data: name-and-count
+  prompt: 'Write a method `isMultiple` that takes an `int` named `n` and returns a `boolean`: whether `n` divides evenly by {{count}}.'
+  place: members
+  solution: |
+    «boolean isMultiple(int n)» {
+        «return» n % {{count}} == 0;
+    }
+  check: { calls: ['isMultiple({{count}} * 3)', 'isMultiple({{count}} + 1)'] }
+
+- id: method-void-print
+  skills: [methods]
+  level: 2
+  data: list-and-extra
+  prompt: 'Write a method `log` that takes a `String` named `message`, prints it after `"> "`, and returns nothing.'
+  place: members
+  setup: |
+    int logBoth() {
+        log({{items!r}}.get(0));
+        log({{extra!r}});
+        return 2;
+    }
+  solution: |
+    «void log(String message)» {
+        System.out.println("> " + message);
+    }
+  check: { calls: ['logBoth()'], stdout: true }
+
+- id: method-total
+  skills: [methods, for-each]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'Write a method `total` that takes a `List<Integer>` named `{{label.many}}` and returns their sum as an `int`.'
+  place: members
+  solution: |
+    int total(List<Integer> {{label.many}}) {
+        int sum = 0;
+        for (int {{label.one}} : {{label.many}}) {
+            sum += {{label.one}};
+        }
+        return sum;
+    }
+  check: { calls: ['total({{numbers!r}})', 'total(List.of())'] }
+
+# ---------------------------------------------------------------- classes
+
+- id: class-fields-and-constructor
+  skills: [classes]
+  data: thing-with-fields
+  prompt: 'Write a class `{{thing.type}}` with two fields, a `String` named `{{thing.text}}` and an `int` named `{{thing.number}}`, and a constructor that sets both, in that order.'
+  place: members
+  solution: |
+    «class {{thing.type}}» {
+        String {{thing.text}};
+        int {{thing.number}};
+
+        «{{thing.type}}(String {{thing.text}}, int {{thing.number}})» {
+            «this.{{thing.text}} = {{thing.text}}»;
+            this.{{thing.number}} = {{thing.number}};
+        }
+    }
+  check:
+    calls:
+      - 'new {{thing.type}}({{text!r}}, {{number}}).{{thing.text}}'
+      - 'new {{thing.type}}({{text!r}}, {{number}}).{{thing.number}}'
+
+- id: class-counter
+  skills: [classes]
+  prompt: 'Write a class `Counter` with an `int` field named `count` that starts at 0, and a method `increment` that adds 1 to it and returns nothing.'
+  place: members
+  setup: |
+    int countTo(int n) {
+        Counter counter = new Counter();
+        for (int i = 0; i < n; i++) {
+            counter.increment();
+        }
+        return counter.count;
+    }
+  solution: |
+    class Counter {
+        «int count = 0;»
+
+        «void increment()» {
+            count++;
+        }
+    }
+  check: { calls: ['new Counter().count', 'countTo(4)'] }
+
+- id: class-method-uses-fields
+  skills: [classes]
+  level: 2
+  prompt: 'Write a class `Box` with a constructor that takes an `int` `width` and an `int` `height`, and a method `area` that returns their product.'
+  place: members
+  solution: |
+    class Box {
+        int width;
+        int height;
+
+        «Box(int width, int height)» {
+            this.width = width;
+            this.height = height;
+        }
+
+        «int area()» {
+            return width * height;
+        }
+    }
+  check: { calls: ['new Box(3, 5).area()'] }
+
+- id: class-private-field-getter
+  skills: [classes]
+  level: 2
+  data: thing-with-fields
+  prompt: 'Write a class `{{thing.type}}` with a `private` `int` field named `{{thing.number}}`, a constructor that sets it, and a method `getValue` that returns it.'
+  place: members
+  solution: |
+    class {{thing.type}} {
+        «private int {{thing.number}};»
+
+        {{thing.type}}(int {{thing.number}}) {
+            «this.{{thing.number}} = {{thing.number}};»
+        }
+
+        «int getValue()» {
+            return {{thing.number}};
+        }
+    }
+  check: { calls: ['new {{thing.type}}({{number}}).getValue()'] }
+  require: ['modifier:private']

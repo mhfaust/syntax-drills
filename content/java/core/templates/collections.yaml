@@ -1,0 +1,168 @@
+# ---------------------------------------------------------------- lists
+
+- id: list-create-and-add
+  skills: [lists]
+  data: list-and-extra
+  prompt: 'Declare a `List<String>` named `{{label.many}}` holding a new, empty `ArrayList`. Then add `{{extra!r}}` to it.'
+  solution: |
+    List<String> {{label.many}} = «new ArrayList<>()»;
+    {{label.many}}.«add({{extra!r}})»;
+  check: { vars: ['{{label.many}}'] }
+  require: ['new:ArrayList', 'method:add']
+
+- id: list-add-to-existing
+  skills: [lists]
+  data: list-and-extra
+  prompt: 'Add `{{extra!r}}` to the end of `{{label.many}}`.'
+  setup: |
+    List<String> {{label.many}} = new ArrayList<>({{items!r}});
+  solution: |
+    {{label.many}}.«add»({{extra!r}});
+  check: { vars: ['{{label.many}}'] }
+
+- id: list-first-and-last
+  skills: [lists]
+  level: 2
+  data: list-and-extra
+  prompt: 'Declare two `String`s, `first` and `last`, holding the first and last items of `{{label.many}}`. It should work for a list of any size.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    String first = {{label.many}}.«get(0)»;
+    String last = {{label.many}}.«get({{label.many}}.size() - 1)»;
+  check: { vars: [first, last] }
+
+- id: list-contains
+  skills: [lists]
+  data: list-and-extra
+  prompt: 'Declare a `boolean` named `found` that says whether `{{extra!r}}` is in `{{label.many}}`.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    boolean found = {{label.many}}.«contains({{extra!r}})»;
+  check: { vars: [found] }
+  require: ['method:contains']
+
+# ---------------------------------------------------------------- for-each
+
+- id: for-each-print
+  skills: [for-each]
+  data: list-and-extra
+  prompt: 'With a for-each loop, print each item of `{{label.many}}` on its own line.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    for («String {{label.one}} : {{label.many}}») {
+        System.out.println({{label.one}});
+    }
+  check: { stdout: true }
+  require: ['node:ENHANCED_FOR_LOOP']
+
+- id: for-each-total
+  skills: [for-each]
+  data: numbers-and-limit
+  prompt: 'Declare an `int` named `total`, and use a for-each loop to add up the numbers in `{{label.many}}`.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    int total = 0;
+    for («int {{label.one}} : {{label.many}}») {
+        total += {{label.one}};
+    }
+  check: { vars: [total] }
+  require: ['node:ENHANCED_FOR_LOOP']
+
+- id: for-each-count-above
+  skills: [for-each, if-else]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'Declare an `int` named `count`. With a for-each loop, count the numbers in `{{label.many}}` that are more than {{limit}}.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    int count = 0;
+    for (int {{label.one}} : {{label.many}}) {
+        if ({{label.one}} > {{limit}}) {
+            count++;
+        }
+    }
+  check: { vars: [count] }
+  require: ['node:ENHANCED_FOR_LOOP']
+
+- id: for-each-upper-list
+  skills: [for-each, lists, strings]
+  level: 2
+  data: list-and-extra
+  prompt: 'With a for-each loop, fill a new `List<String>` named `result` with each item of `{{label.many}}` in upper case.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    List<String> result = new ArrayList<>();
+    for (String {{label.one}} : {{label.many}}) {
+        result.add({{label.one}}.toUpperCase());
+    }
+  check: { vars: [result] }
+  require: ['node:ENHANCED_FOR_LOOP']
+
+# ---------------------------------------------------------------- maps
+
+- id: map-get
+  skills: [maps]
+  data: price-table
+  prompt: 'Declare a `double` named `price` holding the price of `{{key!r}}`.'
+  setup: |
+    Map<String, Double> prices = {{prices!r}};
+  solution: |
+    double price = prices.«get({{key!r}})»;
+  check: { vars: [price] }
+  require: ['method:get']
+
+- id: map-create-and-put
+  skills: [maps]
+  data: name-and-count
+  prompt: 'Declare a `Map<String, Integer>` named `scores` holding a new, empty `HashMap`. Then give `{{name!r}}` a score of {{count}}.'
+  solution: |
+    Map<String, Integer> scores = «new HashMap<>()»;
+    scores.«put({{name!r}}, {{count}})»;
+  check: { vars: [scores] }
+  require: ['new:HashMap', 'method:put']
+
+- id: map-get-or-default
+  skills: [maps]
+  level: 2
+  data: stock-counts
+  prompt: 'Declare an `int` named `count` holding the stock of `{{missing!r}}`, or 0 when it is not in `stock`. Do it in one call.'
+  setup: |
+    Map<String, Integer> stock = {{counts!r}};
+  solution: |
+    int count = stock.«getOrDefault({{missing!r}}, 0)»;
+  check: { vars: [count] }
+  require: ['method:getOrDefault']
+
+- id: map-contains-key
+  skills: [maps]
+  data: stock-counts
+  prompt: 'Declare a `boolean` named `known` that says whether `stock` has the key `{{key!r}}`.'
+  setup: |
+    Map<String, Integer> stock = {{counts!r}};
+  solution: |
+    boolean known = stock.«containsKey({{key!r}})»;
+  check: { vars: [known] }
+  require: ['method:containsKey']
+
+- id: map-entry-total
+  skills: [maps, for-each]
+  level: 3
+  data: stock-counts
+  prompt: 'With a for-each loop over the entries of `stock`, print each one as `name=count`, and add the counts up in an `int` named `total`.'
+  # A TreeMap, so there is one right order to print in.
+  setup: |
+    Map<String, Integer> stock = new TreeMap<>({{counts!r}});
+  solution: |
+    int total = 0;
+    for (Map.Entry<String, Integer> entry : stock.entrySet()) {
+        System.out.println(entry.getKey() + "=" + entry.getValue());
+        total += entry.getValue();
+    }
+  check: { vars: [total], stdout: true }
+  require: ['node:ENHANCED_FOR_LOOP', 'method:entrySet']

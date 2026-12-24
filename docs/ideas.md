@@ -85,69 +85,42 @@ charts that could join it, all derivable from `buildProgress` or the replay it d
 
 ## A second language (Java)
 
-Motivation: re-learning Java to maintain a Selenium test suite. The core is already
-language-neutral (namespaced ids and error classes, the `LanguageRuntime` port, attempts
-listed by language, `app/editor/languageModes.ts`, room for `languages/java/` in the
-dependency rules). The Python-only parts are the composition root, the template format,
-`scripts/validate-content.ts` and the "Starting Python…" string in `SessionScreen.tsx`.
-Rough order: spike the runtime, split services, make templates language-neutral, then
-write the Java runtime and content.
+Java has 23 skills so far (see [architecture.md](architecture.md#java)). Next, roughly in order:
+
+- JUnit tests
+- the Selenium skills below, which are low priority
 
 ### Running and grading Java in the browser
 
-The biggest open question; prototype it first, measuring cold start and grading time per
-exercise in a Web Worker.
+The runtime uses CheerpJ 5.1 with Java 25. In desktop Chrome it graded 540 exercises in a row
+correctly (December 2026).
 
-- **CheerpJ** (OpenJDK in WebAssembly): real `javac` and JVM, so faithful behavior and
-  errors, but a large download and slow cold start. Check its license terms.
+- **CheerpJ** (OpenJDK in WebAssembly) includes the real `javac`. First visit: 5-9 s to the
+  first graded exercise and a 14 MB download; about 3 s once cached. After that an exercise
+  usually takes 30-70 ms.
+- **Reuse one compiler.** Creating a new `javac` task per exercise breaks after about 70 of
+  them (a CheerpJ JIT failure), which a long session reaches. `Compiler.java`
+  reuses one through javac's internal `JavacTaskPool`, which `worker.ts` unlocks with a system
+  property. The compiler can remember classes from earlier exercises, so each one gets a
+  wrapper class with a new name. CheerpJ still logs a few "JIT failure" warnings; no grade was affected.
+- **Runtime errors lack detail**: no line numbers, no messages such as "Index 1 out of
+  bounds", and runaway recursion arrives as `ArithmeticException`. The harness tracks lines and
+  recognizes recursion itself, and explains the common exceptions in general terms.
+- **License**: free for personal and hobby use from CheerpJ's CDN, with a "Built with
+  CheerpJ" credit when published. Self-hosting needs a paid license.
+- Not tested: Safari, Firefox, slow connections, code that uses up memory.
+
+Alternatives considered:
+
 - **TeaVM-based in-browser javac**: lighter, compiles to JS, but an older language level
   and less faithful errors.
 - **A small server** (own JVM service, or Judge0 / Piston): exact Java, any version, but
   it ends the local-first, no-backend design.
-- Timeouts cost more: the Python runtime terminates its worker on an infinite loop, which
-  is cheap to restart. Restarting a JVM in WebAssembly may take seconds, and the next
-  exercise then pays for a cold `javac` too. Neither JS nor Java can stop a running loop
-  from outside (`Thread.stop()` throws since JDK 20 and `Thread.interrupt()` is
-  cooperative), so the only built-in fix is killing the worker.
-- Loop guards instead of restarts: before compiling, rewrite the learner's source (with the
-  `java-parser` already needed for structural checks) so every loop body calls a guard
-  that throws after N iterations or a deadline. Runaway recursion already ends in
-  `StackOverflowError`. Restarting then becomes a rare fallback. Other mitigations: keep a
-  spare runtime warm to swap in (costs memory), and time compile and run separately so a
-  slow cold `javac` isn't taken for an infinite loop.
-- Target the Java version the Selenium suite uses (11, 17 or 21?); `var`, records, switch
-  expressions, text blocks and newer collection methods depend on it.
 
-### Templates and checks
+Possible improvements:
 
-Python templates are Python throughout: `generate:` runs in Python, `{{x!r}}` renders a
-Python literal, `check: { vars: [...] }` reads top-level variables, and
-`require: ['node:For']` inspects Python's syntax tree. For Java:
-
-- No top-level statements: the harness wraps learner code in a method and appends code
-  that captures the variables named in `vars`.
-- Decide whether declared types matter (`int total = 0;` vs `var`), and whether checks
-  compare types as well as values.
-- Structural checks need a Java parser, e.g. the `java-parser` npm package in JS, which
-  avoids a JVM round trip.
-- Generators: preferred direction is one TypeScript generator producing plain values, with
-  a literal renderer per language (`{{items!py}}` → `['a', 'b']`,
-  `{{items!java}}` → `List.of("a", "b")`). That makes the template format shared rather
-  than per language. The alternatives are generators in Java (heavy) or keeping them in
-  Python (loads Pyodide just to make Java exercises).
-
-### Shared and per-language services
-
-`AppServices` is one global bundle with Python wired in eagerly.
-
-- Shared: `learner`, `attempts`, `events`, `clock`. Per language: `content`, `engine`,
-  `runtime`.
-- The composition root holds a registry, `Record<LanguageId, () => Promise<LanguagePack>>`,
-  loaded with dynamic imports, so a Java session never downloads Pyodide and content YAML
-  stops being eagerly globbed.
-- The `$lang` route's `loader` (`src/app/router.tsx`) loads the pack; `LearnerProvider`
-  moves under `$lang`, keyed by language, so each language replays its own attempt log.
-- `/` needs a rule: a language picker, or the last language used (localStorage).
+- Keep a second worker warm, so a hang the guards can't catch costs about 0.24 s instead of
+  3 s (at the cost of memory).
 
 ### Engine assumptions
 
@@ -156,17 +129,73 @@ Python literal, `check: { vars: [...] }` reads top-level variables, and
 - Java boilerplate inflates target times, and in an IDE most of it is never typed. Decide
   whether fixed scaffolding (class shells, imports) is read-only like `setup` or counts
   toward `targetChars`.
-- A catalogue of `java.*` error classes (javac diagnostics map well, e.g.
-  `java.missing-semicolon`) and Java idiom flags.
+- Java idiom flags, to go with the skills that teach the idioms.
 
 ### Content and tooling
 
-- `validate-content.ts` dispatches per language. For Java it can call a real local JDK
-  through a child process; make sure that agrees with the browser runtime.
-- Overview code blocks become ` ```java ` and ` ```java form `; editor mode from
-  `@codemirror/lang-java`. Java leans more on brace auto-closing and auto-indent.
+- The editor doesn't close brackets by itself. Java leans on that more than Python does.
 - Selenium skills: a harness-provided fake `WebDriver`, `By` and `WebElement` that compile
   and record calls, so exercises like `driver.findElement(By.id("submit")).click()` or a
   `WebDriverWait` with `ExpectedConditions` are graded by comparing call logs, with no real
   browser. Also JUnit/TestNG annotations and assertions, try/catch around
   `NoSuchElementException`, and streams over lists of `WebElement`s.
+
+## Shell modules (bash and zsh)
+
+Both look feasible (checked December 2026). Bash first, since its runtime is easier to test;
+zsh after it. SQL is still planned before either.
+
+### Running bash in the browser
+
+**[just-bash](https://github.com/vercel-labs/just-bash)** (3.6.5, Apache-2.0) is a bash
+interpreter in TypeScript with an in-memory filesystem and its own `grep`, `sed`, `awk`, `sort`
+and so on. Tried in Node only, not yet in a browser:
+
+- **Size**: it has a browser build, whose main file is about 370 KB gzipped.
+- **Speed**: about 2 ms for a small `awk | sort | sed` pipeline, including a new shell.
+- **Runaway loops**: `while true` stops after about 0.5 s, at a built-in command limit.
+- **Worked**: quoting and word splitting, parameter expansion, indexed and associative arrays,
+  `[[ =~ ]]`, `case`, functions, `pipefail`, here-strings, `mapfile`, process substitution.
+- **Didn't work**: `trap`, `select`, `xargs -I{}`, and `xargs -n1` (`-n 1` is fine). `&` runs
+  the command to completion before moving on. An unset variable under `set -u` exits with 1,
+  where real bash gives 127.
+
+The main risk is that it isn't real bash, so a learner's valid answer could be marked wrong.
+Leave out topics it lacks, and have the validator run every reference solution in real bash 5
+as well. macOS comes with bash 3.2, which has no associative arrays, `mapfile` or `${x^^}`, so
+bash 5 has to be installed.
+
+### Running zsh in the browser
+
+**[zsh-wasm](https://github.com/brandonzylstra/zsh-wasm)** (0.6.0, permissive licenses) is the
+real zsh 5.9 compiled to WebAssembly, with real `sed`, `awk` and coreutils. Not run yet; this
+is from its README:
+
+- **Size**: about 610 KB gzipped. It runs in its own Web Worker.
+- **No subprocesses**: variables set inside `$(...)` or a pipeline stage leak out, `exit` in a
+  pipeline ends the whole script, `<(...)` doesn't work and `&` runs in the foreground.
+- **Partly imitated tools**: `grep`, `find` and `xargs` are zsh functions with fewer flags.
+- **Browser only**: `npm run validate-content` can't use it in Node. It could check solutions
+  with a local zsh, as Java does with a local JDK, but that wouldn't catch the differences above.
+- **Young**: first published in May 2026.
+
+Try it in a browser before writing any zsh content.
+
+### Grading
+
+- Compare output, exit code, chosen variables and the files left behind with the reference
+  solution's.
+- Run again on hidden data, such as filenames with spaces, empty values and no matches. That
+  catches missing quotes, which often work on the visible data.
+
+### Content
+
+- First skills: quoting, parameter expansion, tests and `if`, loops, arrays, redirection and
+  pipes, functions.
+- Start with the shell language rather than `grep`, `sed` and `awk`: their flags differ between
+  macOS and Linux, and both runtimes support only some of them.
+- Zsh skills can concentrate on what differs from bash: unquoted variables aren't split into
+  words, arrays start at 1, a glob with no match is an error, and glob qualifiers such as
+  `*(.)`.
+- Undecided: whether zsh is a language of its own, which would repeat the shared skills and
+  learn them from scratch, or only the differences, for people who already know bash.

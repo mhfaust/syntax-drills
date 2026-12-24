@@ -1,0 +1,196 @@
+# Lists are collected with Collectors.toList(), since Stream.toList() needs Java 16.
+
+# ---------------------------------------------------------------- lambdas
+
+- id: lambda-predicate
+  skills: [lambdas]
+  data: numbers-and-limit
+  prompt: 'Declare a `Predicate<Integer>` named `isHigh`: a lambda that says whether a number is more than {{limit}}.'
+  solution: |
+    Predicate<Integer> isHigh = «n -> n > {{limit}}»;
+  check: { calls: ['isHigh.test({{limit}})', 'isHigh.test({{limit}} + 1)'] }
+  require: ['node:LAMBDA_EXPRESSION']
+
+- id: lambda-function
+  skills: [lambdas]
+  data: two-words
+  prompt: 'Declare a `Function<String, Integer>` named `size`: a lambda that gives the length of a text.'
+  setup: |
+    String word = {{word!r}};
+  solution: |
+    Function<String, Integer> size = «text -> text.length()»;
+  check: { calls: ['size.apply(word)', 'size.apply("")'] }
+  require: ['node:LAMBDA_EXPRESSION']
+
+- id: lambda-for-each
+  skills: [lambdas]
+  data: list-and-extra
+  prompt: 'Print each item of `{{label.many}}` on its own line, by passing a lambda to `forEach`.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    {{label.many}}.«forEach({{label.one}} -> System.out.println({{label.one}}))»;
+  check: { stdout: true }
+  require: ['method:forEach', 'node:LAMBDA_EXPRESSION']
+
+- id: lambda-remove-if
+  skills: [lambdas]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'Remove the numbers above {{limit}} from `{{label.many}}`, by passing a lambda to `removeIf`.'
+  setup: |
+    List<Integer> {{label.many}} = new ArrayList<>({{numbers!r}});
+  solution: |
+    {{label.many}}.«removeIf({{label.one}} -> {{label.one}} > {{limit}})»;
+  check: { vars: ['{{label.many}}'] }
+  require: ['method:removeIf']
+
+- id: lambda-method-reference
+  skills: [lambdas]
+  level: 2
+  data: two-words
+  prompt: 'Declare a `Function<String, String>` named `shout` that turns a text into upper case. Use a method reference.'
+  setup: |
+    String word = {{word!r}};
+  solution: |
+    Function<String, String> shout = «String::toUpperCase»;
+  check: { calls: ['shout.apply(word)'] }
+  require: ['node:MEMBER_REFERENCE']
+
+- id: lambda-sort-by-length
+  skills: [lambdas]
+  level: 3
+  data: list-and-extra
+  prompt: 'Sort `{{label.many}}` by length, shortest first, by passing a comparator to `sort`.'
+  setup: |
+    List<String> {{label.many}} = new ArrayList<>({{items!r}});
+  solution: |
+    {{label.many}}.sort(«Comparator.comparing({{label.one}} -> {{label.one}}.length())»);
+  check: { vars: ['{{label.many}}'] }
+  require: ['method:sort']
+
+# ---------------------------------------------------------------- streams
+
+- id: stream-filter
+  skills: [streams]
+  data: numbers-and-limit
+  prompt: 'With a stream, make a `List<Integer>` named `high` of the numbers in `{{label.many}}` above {{limit}}.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    List<Integer> high = {{label.many}}.stream()
+        .«filter({{label.one}} -> {{label.one}} > {{limit}})»
+        .collect(Collectors.toList());
+  check: { vars: [high] }
+  require: ['method:stream', 'method:filter']
+
+- id: stream-map
+  skills: [streams]
+  data: list-and-extra
+  prompt: 'With a stream, make a `List<String>` named `upper` of the items of `{{label.many}}` in upper case.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    List<String> upper = {{label.many}}.stream()
+        .«map({{label.one}} -> {{label.one}}.toUpperCase())»
+        .«collect(Collectors.toList())»;
+  check: { vars: [upper] }
+  require: ['method:stream', 'method:map']
+
+- id: stream-filter-then-map
+  skills: [streams]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'With a stream, make a `List<Integer>` named `doubled`: the numbers in `{{label.many}}` above {{limit}}, each times 2.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    List<Integer> doubled = {{label.many}}.stream()
+        .«filter({{label.one}} -> {{label.one}} > {{limit}})»
+        .«map({{label.one}} -> {{label.one}} * 2)»
+        .collect(Collectors.toList());
+  check: { vars: [doubled] }
+  require: ['method:stream', 'method:filter', 'method:map']
+
+- id: stream-sorted-limit
+  skills: [streams]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'With a stream, make a `List<Integer>` named `lowest` of the two lowest numbers in `{{label.many}}`, lowest first.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    List<Integer> lowest = {{label.many}}.stream()
+        .«sorted()»
+        .«limit(2)»
+        .collect(Collectors.toList());
+  check: { vars: [lowest] }
+  require: ['method:stream', 'method:sorted', 'method:limit']
+
+# ---------------------------------------------------------------- stream-results
+
+- id: stream-count
+  skills: [stream-results]
+  data: numbers-and-limit
+  prompt: 'With a stream, declare a `long` named `count`: how many numbers in `{{label.many}}` are above {{limit}}.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    long count = {{label.many}}.stream()
+        .filter({{label.one}} -> {{label.one}} > {{limit}})
+        .«count()»;
+  check: { vars: [count] }
+  require: ['method:stream', 'method:count']
+
+- id: stream-any-match
+  skills: [stream-results]
+  data: list-and-extra
+  prompt: 'With a stream, declare a `boolean` named `found`: whether any item of `{{label.many}}` is longer than 6 letters.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    boolean found = {{label.many}}.stream()
+        .«anyMatch({{label.one}} -> {{label.one}}.length() > 6)»;
+  check: { vars: [found] }
+  require: ['method:stream', 'method:anyMatch']
+
+- id: stream-joining
+  skills: [stream-results]
+  data: list-and-extra
+  prompt: 'With a stream and `Collectors.joining`, declare a `String` named `line` holding the items of `{{label.many}}` with `", "` between them.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    String line = {{label.many}}.stream()
+        .collect(«Collectors.joining(", ")»);
+  check: { vars: [line] }
+  require: ['method:joining']
+
+- id: stream-sum
+  skills: [stream-results]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'With a stream, declare an `int` named `total`: the sum of the numbers in `{{label.many}}`. Use `mapToInt` and `sum`.'
+  setup: |
+    List<Integer> {{label.many}} = {{numbers!r}};
+  solution: |
+    int total = {{label.many}}.stream()
+        .«mapToInt({{label.one}} -> {{label.one}})»
+        .«sum()»;
+  check: { vars: [total] }
+  require: ['method:mapToInt', 'method:sum']
+
+- id: stream-find-first
+  skills: [stream-results]
+  level: 3
+  data: list-and-extra
+  prompt: 'With a stream, declare a `String` named `first`: the first item of `{{label.many}}` longer than 5 letters, or `"none"` when there is none.'
+  setup: |
+    List<String> {{label.many}} = {{items!r}};
+  solution: |
+    String first = {{label.many}}.stream()
+        .filter({{label.one}} -> {{label.one}}.length() > 5)
+        .«findFirst()»
+        .«orElse("none")»;
+  check: { vars: [first] }
+  require: ['method:stream', 'method:findFirst']

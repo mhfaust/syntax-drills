@@ -17,10 +17,7 @@
 - id: fstring-two-decimals
   skills: [f-strings]
   prompt: 'Using an f-string, set `label` to the item and its price with two decimals, like "{{item}}: ${{shown}}".'
-  generate: |
-    item = pick(rng, ['lamp', 'mug', 'scarf', 'notebook', 'kettle'])
-    price = pick(rng, [4.5, 12.0, 7.25, 19.9, 3.0])
-    shown = f"{price:.2f}"
+  data: priced-item
   setup: |
     item = {{item!r}}
     price = {{price!r}}

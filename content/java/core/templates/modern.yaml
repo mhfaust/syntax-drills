@@ -1,0 +1,291 @@
+# ---------------------------------------------------------------- text-blocks
+
+- id: text-block-two-lines
+  skills: [text-blocks]
+  data: two-words
+  prompt: 'Declare a `String` named `text` as a text block with two lines, `{{word}}` and `{{other}}`. Each line ends with a line break.'
+  solution: |
+    String text = «"""»
+        {{word}}
+        {{other}}
+        «"""»;
+  check: { vars: [text] }
+  require: [text-block]
+
+- id: text-block-no-last-break
+  skills: [text-blocks]
+  level: 2
+  data: two-words
+  prompt: 'Declare a `String` named `text` as a text block with two lines, `{{word}}` and `{{other}}`, and no line break after the last one.'
+  solution: |
+    String text = «"""»
+        {{word}}
+        «{{other}}""";»
+  check: { vars: [text] }
+  require: [text-block]
+
+- id: text-block-json
+  skills: [text-blocks]
+  level: 2
+  data: name-and-count
+  prompt: 'Write the text in `old` as a text block named `json`. Keep the two spaces before `"name"` and `"score"`.'
+  setup: |
+    String old = "{\n  \"name\": \"{{name}}\",\n  \"score\": {{count}}\n}\n";
+  solution: |
+    String json = «"""»
+        {
+          "name": "{{name}}",
+          "score": {{count}}
+        }
+        «"""»;
+  check: { vars: [json] }
+  require: [text-block]
+
+- id: text-block-formatted
+  skills: [text-blocks]
+  level: 3
+  data: name-and-count
+  prompt: 'Declare a `String` named `note` from a text block and `formatted`. Its two lines read `Dear {{name}},` and `you have {{count}} points.`, with the values taken from `name` and `count`. Each line ends with a line break.'
+  setup: |
+    String name = {{name!r}};
+    int count = {{count}};
+  solution: |
+    String note = """
+        Dear «%s»,
+        you have «%d» points.
+        """«.formatted(name, count)»;
+  check: { vars: [note] }
+  require: [text-block, 'method:formatted']
+
+# ---------------------------------------------------------------- switch-expressions
+
+- id: switch-code-to-name
+  skills: [switch-expressions]
+  data: code-names
+  prompt: 'With a switch expression, declare a `String` named `name`: `{{a.name!r}}` when `{{variable}}` is `{{a.code!r}}`, `{{b.name!r}}` when it is `{{b.code!r}}`, and `"unknown"` otherwise.'
+  setup: |
+    String {{variable}} = {{key!r}};
+  solution: |
+    String name = «switch ({{variable}})» {
+        «case {{a.code!r}} ->» {{a.name!r}};
+        case {{b.code!r}} -> {{b.name!r}};
+        «default ->» "unknown";
+    };
+  check: { vars: [name] }
+  require: ['node:SWITCH_EXPRESSION']
+
+- id: switch-several-labels
+  skills: [switch-expressions]
+  data: weekday
+  prompt: 'With a switch expression, declare a `boolean` named `weekend`: `true` when `day` is `"Sat"` or `"Sun"`, and `false` otherwise. Use one `case` for both days.'
+  setup: |
+    String day = {{day!r}};
+  solution: |
+    boolean weekend = switch (day) {
+        «case "Sat", "Sun"» -> true;
+        default -> false;
+    };
+  check: { vars: [weekend] }
+  require: ['node:SWITCH_EXPRESSION']
+
+- id: switch-enum
+  skills: [switch-expressions]
+  level: 2
+  prompt: 'Write a method `action` that takes a `Light` and returns a `String` from a switch expression: `"stop"` for `RED`, `"wait"` for `AMBER` and `"go"` for `GREEN`. It needs no `default`.'
+  place: members
+  setup: |
+    enum Light { RED, AMBER, GREEN }
+  solution: |
+    String action(Light light) {
+        «return switch (light)» {
+            «case RED ->» "stop";
+            case AMBER -> "wait";
+            case GREEN -> "go";
+        };
+    }
+  check: { calls: ['action(Light.RED)', 'action(Light.AMBER)', 'action(Light.GREEN)'] }
+  require: ['node:SWITCH_EXPRESSION']
+
+- id: switch-yield
+  skills: [switch-expressions]
+  level: 3
+  data: code-names
+  prompt: 'Write a method `price` that takes a `String` named `{{variable}}` and returns an `int` from a switch expression: 5 for `{{a.code!r}}` and 8 for `{{b.code!r}}`. For anything else, print `"no price"` and give 0.'
+  place: members
+  solution: |
+    int price(String {{variable}}) {
+        return switch ({{variable}}) {
+            case {{a.code!r}} -> 5;
+            case {{b.code!r}} -> 8;
+            default -> {
+                System.out.println("no price");
+                «yield 0;»
+            }
+        };
+    }
+  check:
+    calls: ['price({{a.code!r}})', 'price({{b.code!r}})', 'price("?")']
+    stdout: true
+  require: ['node:SWITCH_EXPRESSION']
+
+# ---------------------------------------------------------------- records
+
+- id: record-declare
+  skills: [records]
+  data: thing-with-fields
+  prompt: 'Declare a record `{{thing.type}}` with a `String` named `{{thing.text}}` and an `int` named `{{thing.number}}`, in that order.'
+  place: members
+  solution: |
+    «record {{thing.type}}»(«String {{thing.text}}, int {{thing.number}}») { }
+  check: { calls: ['new {{thing.type}}({{text!r}}, {{number}})'] }
+  require: ['node:RECORD']
+
+- id: record-create-and-read
+  skills: [records]
+  data: thing-with-fields
+  prompt: 'Create a `{{thing.type}}` named `item` from `{{text!r}}` and {{number}}. Then declare an `int` named `value` holding its `{{thing.number}}`.'
+  setup: |
+    record {{thing.type}}(String {{thing.text}}, int {{thing.number}}) { }
+  solution: |
+    {{thing.type}} item = «new {{thing.type}}({{text!r}}, {{number}})»;
+    int value = item.«{{thing.number}}()»;
+  check: { vars: [item, value] }
+  # A field can be read directly here, because the grader nests both in one class.
+  require: ['method:{{thing.number}}']
+
+- id: record-with-method
+  skills: [records]
+  level: 2
+  prompt: 'Declare a record `Box` with two `int`s, `width` and `height`, and a method `area` that returns their product.'
+  place: members
+  solution: |
+    «record Box(int width, int height)» {
+        «int area()» {
+            return width * height;
+        }
+    }
+  check: { calls: ['new Box(3, 5)', 'new Box(3, 5).area()'] }
+  require: ['node:RECORD']
+
+- id: record-compact-constructor
+  skills: [records]
+  level: 3
+  data: thing-with-fields
+  prompt: 'Declare a record `{{thing.type}}` with an `int` named `{{thing.number}}`. In a compact constructor, throw an `IllegalArgumentException` with the message `"negative"` when it is below 0.'
+  place: members
+  setup: |
+    String tryMake(int n) {
+        try {
+            return "made " + new {{thing.type}}(n).{{thing.number}}();
+        } catch (IllegalArgumentException e) {
+            return "threw " + e.getMessage();
+        }
+    }
+  solution: |
+    record {{thing.type}}(int {{thing.number}}) {
+        «{{thing.type}} {»
+            if ({{thing.number}} < 0) {
+                throw new IllegalArgumentException("negative");
+            }
+        }
+    }
+  check: { calls: ['tryMake({{number}})', 'tryMake(0)', 'tryMake(-1)'] }
+  require: ['node:RECORD']
+
+- id: record-stream-names
+  skills: [records, streams]
+  level: 2
+  data: name-and-count
+  prompt: 'With a stream, make a `List<String>` named `names` of the names of the players with a score above 10.'
+  setup: |
+    record Player(String name, int score) { }
+    List<Player> players = List.of(
+        new Player({{name!r}}, {{count}}), new Player("Zoe", 14), new Player("Sam", 10));
+  solution: |
+    List<String> names = players.stream()
+        .filter(player -> player.score() > 10)
+        .map(player -> player.name())
+        .collect(Collectors.toList());
+  check: { vars: [names] }
+  require: ['method:stream', 'method:name']
+
+# ---------------------------------------------------------------- pattern-matching
+
+- id: pattern-instanceof
+  skills: [pattern-matching]
+  data: word-or-number
+  prompt: 'When `value` is a `String`, set `size` to its length. Use an `if` with a type pattern named `text`.'
+  setup: |
+    Object value = {{value!r}};
+    int size = -1;
+  solution: |
+    if («value instanceof String text») {
+        size = text.length();
+    }
+  check: { vars: [size] }
+  require: ['node:BINDING_PATTERN']
+
+- id: pattern-instanceof-and
+  skills: [pattern-matching]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a method `isBig` that takes an `Object` named `value` and returns whether it is an `Integer` of more than {{count}}. Use a type pattern.'
+  place: members
+  solution: |
+    boolean isBig(Object value) {
+        return «value instanceof Integer n && n > {{count}}»;
+    }
+  check: { calls: ['isBig({{count}})', 'isBig({{count}} + 1)', 'isBig("x")'] }
+  require: ['node:BINDING_PATTERN']
+
+- id: pattern-switch
+  skills: [pattern-matching]
+  level: 2
+  prompt: 'Write a method `describe` that takes an `Object` named `value` and returns a `String` from a switch expression: `"number "` and the value for an `Integer`, `"text "` and the value for a `String`, and `"other"` for anything else.'
+  place: members
+  solution: |
+    String describe(Object value) {
+        return switch (value) {
+            «case Integer n ->» "number " + n;
+            «case String s ->» "text " + s;
+            default -> "other";
+        };
+    }
+  check: { calls: ['describe(7)', 'describe("seven")', 'describe(true)'] }
+  require: ['node:SWITCH_EXPRESSION', 'node:BINDING_PATTERN']
+
+- id: pattern-record
+  skills: [pattern-matching]
+  level: 3
+  prompt: 'Write a method `sum` that takes an `Object` named `value`. For a `Point`, return `x + y`, using a record pattern to get them. Return 0 for anything else.'
+  place: members
+  setup: |
+    record Point(int x, int y) { }
+  solution: |
+    int sum(Object value) {
+        if (value instanceof «Point(int x, int y)») {
+            return x + y;
+        }
+        return 0;
+    }
+  check: { calls: ['sum(new Point(2, 3))', 'sum("x")'] }
+  require: ['node:DECONSTRUCTION_PATTERN']
+
+- id: pattern-sealed-switch
+  skills: [pattern-matching]
+  level: 3
+  prompt: 'Write a method `area` that takes a `Shape` and returns an `int` from a switch expression: `side * side` for a `Square`, and `width * height` for a `Box`. `Shape` is sealed, so it needs no `default`.'
+  place: members
+  setup: |
+    sealed interface Shape permits Square, Box { }
+    record Square(int side) implements Shape { }
+    record Box(int width, int height) implements Shape { }
+  solution: |
+    int area(Shape shape) {
+        return switch (shape) {
+            «case Square s ->» s.side() * s.side();
+            «case Box b ->» b.width() * b.height();
+        };
+    }
+  check: { calls: ['area(new Square(4))', 'area(new Box(2, 5))'] }
+  require: ['node:SWITCH_EXPRESSION']
