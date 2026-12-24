@@ -125,7 +125,9 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
       <div className={styles.main}>
         {session.error && <p className={styles.error}>{session.error}</p>}
 
-        {!current && !session.error && <p className={styles.loading}>Starting Python…</p>}
+        {!current && !session.error && (
+          <p className={styles.loading}>Starting {content.languageName}…</p>
+        )}
 
         {paused && (
           <section

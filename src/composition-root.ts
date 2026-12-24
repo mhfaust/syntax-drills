@@ -4,37 +4,24 @@
  */
 import { LocalIdentity } from '@/adapters/identity/LocalIdentity';
 import { IndexedDbAttemptStore } from '@/adapters/storage/indexeddb/IndexedDbAttemptStore';
-import type { AppServices } from '@/app/services';
-import { createEngine } from '@/core/engine/engine';
+import { createLanguages } from '@/app/languages';
+import type { SharedServices } from '@/app/services';
 import { createEventBus } from '@/core/events';
 import { systemClock } from '@/core/ports/clock';
-import { loadPythonPack } from '@/languages/python/pythonContent';
-import { PythonRuntime } from '@/languages/python/PythonRuntime';
+import { PyodideWorker } from '@/languages/pyodide/PyodideWorker';
 
-const pythonFiles = import.meta.glob<string>(
-  ['/content/python/core/**/*.yaml', '/content/python/core/overviews/*.md'],
-  {
-    query: '?raw',
-    import: 'default',
-    eager: true,
-  },
-);
-
-export async function createServices(): Promise<AppServices> {
-  const content = loadPythonPack(
-    Object.entries(pythonFiles).map(([path, text]) => ({ path, text })),
-  );
-  const runtime = new PythonRuntime();
-  /* Start Pyodide downloading right away; the first exercise needs it. */
-  void runtime.load();
+export async function createServices(): Promise<SharedServices> {
+  /* Shared by every language that runs in Pyodide. It starts when one of them loads. */
+  const pyodide = new PyodideWorker();
 
   return {
     learner: await new LocalIdentity().current(),
-    content,
-    engine: await createEngine(content),
-    runtime,
     attempts: new IndexedDbAttemptStore(),
     events: createEventBus(),
     clock: systemClock,
+    /* Imported dynamically, so opening one language doesn't download the others. */
+    languages: createLanguages({
+      python: async () => (await import('@/languages/python/pythonLanguage')).createPython(pyodide),
+    }),
   };
 }

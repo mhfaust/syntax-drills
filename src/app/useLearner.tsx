@@ -64,7 +64,11 @@ export function useLearner(): LearnerHandle {
 
 const LearnerContext = createContext<LearnerHandle | null>(null);
 
-/** Loads the learner once for the whole app and renders children once state is ready. */
+/**
+ * Loads the learner's state for the current language and renders children once it's ready.
+ * Key it by language: each language replays its own attempts, and a remount means one
+ * language's state is never shown under, or recorded into, another.
+ */
 export function LearnerProvider({ children }: { children: ReactNode }) {
   const learner = useLearner();
   if (!learner.state) {

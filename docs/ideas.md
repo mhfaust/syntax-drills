@@ -85,36 +85,44 @@ charts that could join it, all derivable from `buildProgress` or the replay it d
 
 ## A second language (Java)
 
-Motivation: re-learning Java to maintain a Selenium test suite. The core is already
-language-neutral (namespaced ids and error classes, the `LanguageRuntime` port, attempts
-listed by language, `app/editor/languageModes.ts`, room for `languages/java/` in the
-dependency rules). The Python-only parts are the composition root, the template format,
-`scripts/validate-content.ts` and the "Starting Python…" string in `SessionScreen.tsx`.
-Rough order: spike the runtime, split services, make templates language-neutral, then
-write the Java runtime and content.
+Motivation: re-learning Java to maintain a Selenium test suite. The app
+already loads languages on demand, each with its own content, engine, runtime and progress
+(see [architecture.md](architecture.md#languages)). The part that is still Python-only is the
+template format. Rough order: make templates language-neutral, then write the Java runtime
+and content, and add a language picker to the header.
 
 ### Running and grading Java in the browser
 
-The biggest open question; prototype it first, measuring cold start and grading time per
-exercise in a Web Worker.
+Use CheerpJ. A throwaway prototype (December 2026, CheerpJ 5.1, Java 11, desktop Chrome)
+graded 164 of 164 exercises correctly in a Web Worker.
 
-- **CheerpJ** (OpenJDK in WebAssembly): real `javac` and JVM, so faithful behavior and
-  errors, but a large download and slow cold start. Check its license terms.
+- **CheerpJ** (OpenJDK in WebAssembly) includes the real `javac`. First visit: 5-9 s to the
+  first graded exercise and a 14 MB download; about 3 s once cached. After that an exercise
+  usually takes 30-70 ms.
+- **Reuse one compiler.** Creating a new `javac` task per exercise breaks after about 70 of
+  them (a CheerpJ JIT failure), which a long session reaches. Reusing one through javac's
+  internal `JavacTaskPool` fixed it. The pool keeps the first file manager it is given, so
+  give it the same one every time.
+- **Runtime errors lack detail**: no line numbers, no messages such as "Index 1 out of
+  bounds", and runaway recursion arrives as `ArithmeticException`. Compile errors are exact.
+- **License**: free for personal and hobby use from CheerpJ's CDN, with a "Built with
+  CheerpJ" credit when published. Self-hosting needs a paid license.
+- Not tested: Safari, Firefox, slow connections, code that uses up memory.
+
+Alternatives considered:
+
 - **TeaVM-based in-browser javac**: lighter, compiles to JS, but an older language level
   and less faithful errors.
 - **A small server** (own JVM service, or Judge0 / Piston): exact Java, any version, but
   it ends the local-first, no-backend design.
-- Timeouts cost more: the Python runtime terminates its worker on an infinite loop, which
-  is cheap to restart. Restarting a JVM in WebAssembly may take seconds, and the next
-  exercise then pays for a cold `javac` too. Neither JS nor Java can stop a running loop
-  from outside (`Thread.stop()` throws since JDK 20 and `Thread.interrupt()` is
-  cooperative), so the only built-in fix is killing the worker.
-- Loop guards instead of restarts: before compiling, rewrite the learner's source (with the
-  `java-parser` already needed for structural checks) so every loop body calls a guard
-  that throws after N iterations or a deadline. Runaway recursion already ends in
-  `StackOverflowError`. Restarting then becomes a rare fallback. Other mitigations: keep a
-  spare runtime warm to swap in (costs memory), and time compile and run separately so a
-  slow cold `javac` isn't taken for an infinite loop.
+
+Timeouts and version:
+
+- Loop guards: before compiling, `javac`'s own syntax tree is used to put a guard call in
+  every loop body, which throws after a deadline. In the prototype this stopped all six
+  kinds of infinite loop at 2 s and kept the worker alive.
+- Hangs a guard can't catch, such as an infinite stream, need a new worker: 3.3 s, or 0.24 s
+  with a spare one already warm (at the cost of memory).
 - Target the Java version the Selenium suite uses (11, 17 or 21?); `var`, records, switch
   expressions, text blocks and newer collection methods depend on it.
 
@@ -136,19 +144,6 @@ Python literal, `check: { vars: [...] }` reads top-level variables, and
   than per language. The alternatives are generators in Java (heavy) or keeping them in
   Python (loads Pyodide just to make Java exercises).
 
-### Shared and per-language services
-
-`AppServices` is one global bundle with Python wired in eagerly.
-
-- Shared: `learner`, `attempts`, `events`, `clock`. Per language: `content`, `engine`,
-  `runtime`.
-- The composition root holds a registry, `Record<LanguageId, () => Promise<LanguagePack>>`,
-  loaded with dynamic imports, so a Java session never downloads Pyodide and content YAML
-  stops being eagerly globbed.
-- The `$lang` route's `loader` (`src/app/router.tsx`) loads the pack; `LearnerProvider`
-  moves under `$lang`, keyed by language, so each language replays its own attempt log.
-- `/` needs a rule: a language picker, or the last language used (localStorage).
-
 ### Engine assumptions
 
 - Typing speed is learned per language (state replays per language). Probably right, but
@@ -161,7 +156,7 @@ Python literal, `check: { vars: [...] }` reads top-level variables, and
 
 ### Content and tooling
 
-- `validate-content.ts` dispatches per language. For Java it can call a real local JDK
+- Java needs its own validator beside `scripts/validation/python.ts`. It can call a real local JDK
   through a child process; make sure that agrees with the browser runtime.
 - Overview code blocks become ` ```java ` and ` ```java form `; editor mode from
   `@codemirror/lang-java`. Java leans more on brace auto-closing and auto-indent.

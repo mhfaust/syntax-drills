@@ -12,13 +12,14 @@ src/
     engine/             scheduling, selection, fluency, placement, summaries
     ports/              interfaces: LanguageRuntime, AttemptStore, IdentityProvider, Clock
     events.ts           domain events + a tiny bus
-  languages/python/     Pyodide worker, Python harness (generate + grade), content loader
+  languages/pyodide/    the Pyodide worker, shared by every language that runs in it
+  languages/python/     Python harness (generate + grade), runtime, content loader
   adapters/             IndexedDB attempt store, local identity
   app/                  React UI: home, session, summary, skills, reference, editor;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
 content/python/core/    skills.yaml + templates/*.yaml + overviews/<skill-id>.md
-scripts/                validate-content.ts
+scripts/                validate-content.ts; validation/ has shared and per-language checks
 ```
 
 ## Vocabulary
@@ -36,12 +37,29 @@ scripts/                validate-content.ts
 
 Enforced by `npm run boundaries` (dependency-cruiser, see `.dependency-cruiser.cjs`):
 
-| Module                            | May import                                          |
-| --------------------------------- | --------------------------------------------------- |
-| `core/`                           | only `core/` (plus pure libraries like ts-fsrs)     |
-| `languages/`, `adapters/`         | `core/model` and `core/ports`                       |
-| `app/`                            | `core/`; gets implementations through `AppServices` |
-| `composition-root.ts`, `main.tsx` | anything                                            |
+| Module                            | May import                                             |
+| --------------------------------- | ------------------------------------------------------ |
+| `core/`                           | only `core/` (plus pure libraries like ts-fsrs)        |
+| `languages/`, `adapters/`         | `core/model` and `core/ports`                          |
+| `app/`                            | `core/`; gets implementations through `SharedServices` |
+| `composition-root.ts`, `main.tsx` | anything                                               |
+
+## Languages
+
+The composition root lists each language with a function that imports it, so opening one
+language doesn't download another's content or runtime. `createLanguages`
+(`src/app/languages.ts`) loads a language the first time its URL is opened, builds its
+engine and starts its runtime.
+
+- **Shared services** (`SharedServices`): learner, attempt store, events, clock, and the
+  languages themselves. **Per language** (`LanguageServices`): content, engine, runtime.
+  Screens under `/<language>` get both from `useServices()`.
+- **Learner state is per language.** `LearnerProvider` sits under the `$lang` route, keyed by
+  language, so switching replays that language's own attempts.
+- **A runtime doesn't own its worker.** The composition root creates one `PyodideWorker` and
+  passes it to each runtime that needs Pyodide; the worker installs a harness per language
+  (`languages/pyodide/worker.ts`). When one language's code times out, the worker is
+  replaced, and calls waiting from another language run again in the new one.
 
 ## How a session works
 
@@ -63,11 +81,11 @@ Enforced by `npm run boundaries` (dependency-cruiser, see `.dependency-cruiser.c
 ## Routes
 
 Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes). The
-language is the first segment, so a second language gets its own subtree:
+language is the first segment, so each language gets its own subtree:
 
 | URL                                     | Screen                                                           |
 | --------------------------------------- | ---------------------------------------------------------------- |
-| `/`                                     | redirects to `/<language>`                                       |
+| `/`                                     | redirects to the last language used, or the first                |
 | `/python`                               | home                                                             |
 | `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all) |
 | `/python/progress`                      | progress                                                         |
@@ -109,7 +127,9 @@ v0 simplifications worth knowing:
 Templates are YAML (`content/python/core/templates/`). Each has a seeded `generate` block,
 read-only `setup`, an idiomatic `solution` with `<<blanks>>` for the fill level, and
 `check`s compared against the solution. `npm run validate-content` runs every template
-over 20 seeds in Node's Pyodide and fails on anything that would mislead a learner.
+over 20 seeds in Node's Pyodide and fails on anything that would mislead a learner. The
+checks every language goes through are in `scripts/validation/sharedChecks.ts`; each language
+supplies its grader, template markup and overview checks (`scripts/validation/python.ts`).
 
 Each skill also has an overview card (`content/python/core/overviews/<skill-id>.md`): a
 short Markdown cheat sheet with the forms, a few examples and the common slips, shown on
@@ -121,9 +141,9 @@ only compiled. The validator fails if a skill has no card.
 
 ## Where the future ideas plug in
 
-| Idea             | Seam that already exists                                                                                         | What's left                                                                  |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| More languages   | `LanguageRuntime`, namespaced ids and error classes, per-language content folders, `app/editor/languageModes.ts` | a runtime, a content pack and an editor mode per language; a language picker |
-| Cloud deployment | static build (`npm run build`), code runs client-side                                                            | a host; a sync API for the attempt log once there are accounts               |
-| Login            | `IdentityProvider`, `learnerId` on every attempt                                                                 | an OAuth provider; claim `'local'` attempts on first sign-in                 |
-| Gamification     | `EventBus` with session, attempt and skill events; full history replayable                                       | listeners and UI; XP/streaks can be computed from existing history           |
+| Idea             | Seam that already exists                                                                                                                      | What's left                                                                               |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| More languages   | `LanguageRuntime`, `createLanguages`, a shareable `PyodideWorker`, per-language content folders and validators, `app/editor/languageModes.ts` | a runtime, a content pack, a validator and an editor mode per language; a language picker |
+| Cloud deployment | static build (`npm run build`), code runs client-side                                                                                         | a host; a sync API for the attempt log once there are accounts                            |
+| Login            | `IdentityProvider`, `learnerId` on every attempt                                                                                              | an OAuth provider; claim `'local'` attempts on first sign-in                              |
+| Gamification     | `EventBus` with session, attempt and skill events; full history replayable                                                                    | listeners and UI; XP/streaks can be computed from existing history                        |
