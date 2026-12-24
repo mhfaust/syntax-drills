@@ -29,4 +29,14 @@ describe('parseMarkdown', () => {
       { kind: 'list', ordered: true, items: ['first'] },
     ]);
   });
+
+  it('reads tables and quotes', () => {
+    const source = ['Intro', '> **a** =', '> b', '', '| X | Y |', '| --- | --: |', '| 1 | 2s |'];
+
+    expect(parseMarkdown(source.join('\n'))).toEqual([
+      { kind: 'paragraph', text: 'Intro' },
+      { kind: 'quote', text: '**a** = b' },
+      { kind: 'table', header: ['X', 'Y'], align: ['left', 'right'], rows: [['1', '2s']] },
+    ]);
+  });
 });

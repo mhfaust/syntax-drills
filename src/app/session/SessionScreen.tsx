@@ -16,6 +16,7 @@ import styles from '@/app/session/session.module.css';
 import { MAX_SUBMISSIONS, useDrillSession, type SessionMode } from '@/app/session/useDrillSession';
 import type { LearnerHandle } from '@/app/useLearner';
 import { PLACEMENT_MAX_EXERCISES } from '@/core/engine/placement';
+import { TYPING_SLACK } from '@/core/engine/fluency';
 import type { SessionSummary } from '@/core/engine/summary';
 
 type Props = {
@@ -269,6 +270,10 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
                     </strong>
                     <span>
                       {seconds(pass.totalMs)} (target {seconds(pass.targetMs)})
+                    </span>
+                    <span className={styles.targetParts}>
+                      Target: {seconds(pass.targetParts.typingMs)} typing (your speed +{' '}
+                      {TYPING_SLACK * 100}%) + {seconds(pass.targetParts.thinkMs)} thinking
                     </span>
                   </div>
                   <div

@@ -13,6 +13,7 @@ import {
 } from '@tanstack/react-router';
 import { z } from 'zod';
 import { HomeScreen } from '@/app/home/HomeScreen';
+import { HowItWorksScreen } from '@/app/how-it-works/HowItWorksScreen';
 import { ProgressScreen } from '@/app/progress/ProgressScreen';
 import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
 import type { AppServices } from '@/app/services';
@@ -39,6 +40,7 @@ import type { SessionSummary } from '@/core/engine/summary';
  *   /python/progress           progress charts
  *   /python/reference          → redirects to the first skill's overview
  *   /python/reference/zip      one skill's overview
+ *   /python/how-it-works       how the app teaches, scores and schedules
  *   /python/practice?minutes=5 a practice session (5, 10 or 20 minutes; 10 by default)
  *   /python/placement          a placement session
  *   /python/summary            the summary of the session just finished
@@ -170,6 +172,12 @@ const referenceRoute = createRoute({
   },
 });
 
+const howItWorksRoute = createRoute({
+  getParentRoute: () => languageRoute,
+  path: 'how-it-works',
+  component: HowItWorksScreen,
+});
+
 /* An unknown length falls back to the default rather than failing the page. */
 const sessionSearch = z.object({
   minutes: z.custom<SessionMinutes>(isSessionMinutes).optional().catch(undefined),
@@ -253,6 +261,7 @@ const routeTree = rootRoute.addChildren([
     progressRoute,
     referenceIndexRoute,
     referenceRoute,
+    howItWorksRoute,
     practiceRoute,
     placementRoute,
     summaryRoute,

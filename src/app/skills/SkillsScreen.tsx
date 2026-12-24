@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router';
 import { AppHeader } from '@/app/header/AppHeader';
 import { dueLabel, SCAFFOLD_LABEL, STATUS_LABEL } from '@/app/labels';
 import { SkillLink } from '@/app/reference/SkillLink';
@@ -50,9 +51,16 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
           <div className={styles.title}>
             <h1>Skills</h1>
             <p>
-              Mastered means {MASTERY.fluentAttempts} fluent attempts, on at least{' '}
+              Mastered means {MASTERY.fluentAttempts} fluent Write attempts, on at least{' '}
               {MASTERY.distinctTemplates} different exercises, over {MASTERY.distinctDays} different
-              days.
+              days.{' '}
+              <Link
+                to="/$lang/how-it-works"
+                params={{ lang: content.languageId }}
+                hash="mastery"
+              >
+                How scoring works
+              </Link>
             </p>
           </div>
           <div

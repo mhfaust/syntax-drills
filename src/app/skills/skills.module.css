@@ -40,6 +40,10 @@
   color: var(--text-muted);
 }
 
+.title p a {
+  color: var(--text);
+}
+
 /* ---------------------------------------------------------------- filters */
 
 .filters {

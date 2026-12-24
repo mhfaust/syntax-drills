@@ -63,6 +63,14 @@ export function AppHeader({ children }: Props) {
           >
             Reference
           </Link>
+          <Link
+            to="/$lang/how-it-works"
+            params={{ lang }}
+            activeOptions={SECTION}
+            className={`button ${styles.navLink}`}
+          >
+            How it works
+          </Link>
           {children}
         </nav>
         <button

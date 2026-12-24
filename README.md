@@ -47,6 +47,7 @@ npm run check      # typecheck + tests + module boundaries + content validation
 - **Show answer** counts as a miss, then you retype the answer to continue.
 - **Reference:** a short cheat sheet for every skill, from the home screen or by clicking a
   skill on the Skills screen. <kbd>←</kbd> <kbd>→</kbd> step through them.
+- **How it works:** what's behind the scoring, reviews and mastery.
 - **Progress:** skills by stage over time, exercises per session, and how your speed on
   each skill compares to its target time.
 
@@ -56,4 +57,8 @@ Add a template to a file in `content/python/core/templates/` (the header of
 `collections.yaml` explains the format), then run `npm run validate-content`. A new skill
 also needs an overview card in `content/python/core/overviews/<skill-id>.md`.
 
-See [docs/architecture.md](docs/architecture.md) for how it's put together.
+## Learn more
+
+- [How it works](docs/how-it-works.md): how the app scores answers, picks exercises, schedules
+  reviews and decides you've mastered a skill, in plain language.
+- [Architecture](docs/architecture.md): how the code is put together.

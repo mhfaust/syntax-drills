@@ -72,6 +72,7 @@ language is the first segment, so a second language gets its own subtree:
 | `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all) |
 | `/python/progress`                      | progress                                                         |
 | `/python/reference/<skill>`             | one overview; `/python/reference` opens the first                |
+| `/python/how-it-works`                  | `docs/how-it-works.md`, up to its "repo only" marker             |
 | `/python/practice`, `/python/placement` | a session                                                        |
 | `/python/summary`                       | the session just finished                                        |
 
@@ -83,15 +84,18 @@ from. Routes are history-mode, so a host must serve `index.html` for unknown pat
 
 ## The adaptive model
 
-| Piece            | Where                       | What it does                                                                                                                     |
-| ---------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Scaffold level   | `learnerState.ts`           | copy → fill → compose per skill; a fail drops one level, two first-try passes raise one                                          |
-| Review schedule  | `reviewScheduler.ts`        | one FSRS card per skill (ts-fsrs); fail → Again, slow → Hard, pass → Good, fluent → Easy; below compose, success is at most Hard |
-| Difficulty match | `rating.ts`, `selection.ts` | Elo ratings for skills and templates; compose picks the template nearest 85% predicted success                                   |
-| Fluency          | `fluency.ts`                | target time = thinking allowance + characters ÷ typing speed; typing speed is learned from copy exercises                        |
-| Mastery          | `learnerState.ts`           | 3 fluent compose attempts, 2+ templates, 3+ days, last compose not failed                                                        |
-| Placement        | `placement.ts`              | tests the deepest untested skill; a pass marks all prerequisites known; a miss leaves the skill new                              |
-| Parking          | `selection.ts`              | a started skill is only reviewed (or warmed up on) once its prerequisites reach compose                                          |
+A map from each piece to its code. [how-it-works.md](how-it-works.md) explains them in plain
+language, with the reasoning.
+
+| Piece            | Where                       | What it does                                                                                                                           |
+| ---------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Scaffold level   | `learnerState.ts`           | copy → fill → compose per skill; a fail drops one level, two first-try passes raise one                                                |
+| Review schedule  | `reviewScheduler.ts`        | one FSRS card per skill (ts-fsrs); fail → Again, slow → Hard, pass → Good, fluent → Easy; below compose, success is at most Hard       |
+| Difficulty match | `rating.ts`, `selection.ts` | Elo ratings for skills and templates; compose picks the template nearest 85% predicted success                                         |
+| Fluency          | `fluency.ts`                | target time = thinking allowance + characters ÷ typing speed + 25% slack, timed to submit; typing speed is learned from copy exercises |
+| Mastery          | `learnerState.ts`           | 3 fluent compose attempts, 2+ templates, 3+ days, last compose not failed                                                              |
+| Placement        | `placement.ts`              | tests the deepest untested skill; a pass marks all prerequisites known; a miss leaves the skill new                                    |
+| Parking          | `selection.ts`              | a started skill is only reviewed (or warmed up on) once its prerequisites reach compose                                                |
 
 v0 simplifications worth knowing:
 

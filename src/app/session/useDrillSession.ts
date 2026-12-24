@@ -4,7 +4,7 @@ import { KeystrokeTimer } from '@/app/session/keystrokeTimer';
 import { SessionClock } from '@/app/session/sessionClock';
 import { useServices } from '@/app/services';
 import type { LearnerHandle } from '@/app/useLearner';
-import { targetMs, type Performance } from '@/core/engine/fluency';
+import { targetMs, targetParts, type Performance, type TargetParts } from '@/core/engine/fluency';
 import type { SkillChange } from '@/core/engine/learnerState';
 import type { Pick as ExercisePick, SessionEntry } from '@/core/engine/selection';
 import { summarizeSession, type SessionSummary } from '@/core/engine/summary';
@@ -42,10 +42,12 @@ export type PassInfo = {
   performance: Performance;
   totalMs: number;
   targetMs: number;
+  targetParts: TargetParts;
   idiomFlags: string[];
 };
 
 type Result = { attempt: Attempt; performance: Performance; cps: number };
+type Timing = ReturnType<KeystrokeTimer['snapshot']>;
 
 export function useDrillSession(
   mode: SessionMode,
@@ -149,6 +151,7 @@ export function useDrillSession(
         Attempt,
         'passed' | 'revealed' | 'idiomFlags' | 'finalCode' | 'submissions' | 'errorClasses'
       >,
+      timing: Timing,
     ) => {
       const s = session.current;
       const attempt: Attempt = {
@@ -164,7 +167,7 @@ export function useDrillSession(
         skillIds: current.pick.template.skillIds,
         targetChars: current.exercise.targetChars,
         startedAt: current.shownAt.toISOString(),
-        ...current.timer.snapshot(),
+        ...timing,
         ...fields,
       };
       const result = await learner.record(attempt);
@@ -207,16 +210,21 @@ export function useDrillSession(
     void loadNext();
   }, [current, loadNext]);
 
+  /* After the last allowed miss, timing is from that check; Show answer is timed when clicked. */
   const reveal = useCallback(
-    async (current: CurrentExercise, code: string) => {
-      await record(current, {
-        passed: false,
-        revealed: true,
-        idiomFlags: [],
-        finalCode: code,
-        submissions: current.submissions,
-        errorClasses: current.errorClasses,
-      });
+    async (current: CurrentExercise, code: string, timing = current.timer.snapshot()) => {
+      await record(
+        current,
+        {
+          passed: false,
+          revealed: true,
+          idiomFlags: [],
+          finalCode: code,
+          submissions: current.submissions,
+          errorClasses: current.errorClasses,
+        },
+        timing,
+      );
       if (mode === 'placement') {
         session.current.entries.push({
           templateId: current.pick.template.id,
@@ -241,6 +249,8 @@ export function useDrillSession(
         return;
       }
       const retyping = phase === 'retype';
+      /* Timed at submit, so the time spent grading isn't counted as the learner's. */
+      const timing = current.timer.snapshot();
       setPhase('grading');
       let result: GradeResult;
       try {
@@ -270,23 +280,28 @@ export function useDrillSession(
       setCurrent(updated);
 
       if (result.outcome === 'pass') {
-        const { attempt, performance, cps } = await record(updated, {
-          passed: true,
-          revealed: false,
-          idiomFlags: result.idiomFlags,
-          finalCode: code,
-          submissions: updated.submissions,
-          errorClasses: updated.errorClasses,
-        });
+        const { attempt, performance, cps } = await record(
+          updated,
+          {
+            passed: true,
+            revealed: false,
+            idiomFlags: result.idiomFlags,
+            finalCode: code,
+            submissions: updated.submissions,
+            errorClasses: updated.errorClasses,
+          },
+          timing,
+        );
         setPass({
           performance,
           totalMs: attempt.totalMs,
           targetMs: targetMs(attempt.scaffold, attempt.targetChars, cps),
+          targetParts: targetParts(attempt.scaffold, attempt.targetChars, cps),
           idiomFlags: result.idiomFlags,
         });
         setPhase('passed');
       } else if (updated.submissions >= MAX_SUBMISSIONS) {
-        await reveal(updated, code);
+        await reveal(updated, code, timing);
       } else {
         setPhase('working');
       }

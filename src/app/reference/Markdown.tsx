@@ -1,18 +1,32 @@
 import { Fragment, type ReactNode } from 'react';
 import { CodeEditor } from '@/app/editor/CodeEditor';
-import { parseMarkdown } from '@/app/reference/parseMarkdown';
+import { headingId, parseMarkdown } from '@/app/reference/parseMarkdown';
 import styles from '@/app/reference/reference.module.css';
 import type { LanguageId } from '@/core/model/ids';
 
-/** Renders an overview card. Code blocks get the same highlighting as the drill editor. */
-export function Markdown({ source, languageId }: { source: string; languageId: LanguageId }) {
+type Props = {
+  source: string;
+  languageId: LanguageId;
+  /** Replaces the overview-card styling. */
+  className?: string;
+};
+
+/** Renders Markdown. Code blocks get the same highlighting as the drill editor. */
+export function Markdown({ source, languageId, className = styles.markdown }: Props) {
   return (
-    <div className={styles.markdown}>
+    <div className={className}>
       {parseMarkdown(source).map((block, i) => {
         switch (block.kind) {
           case 'heading': {
             const Heading = `h${Math.max(block.level, 2)}` as 'h2';
-            return <Heading key={i}>{inline(block.text)}</Heading>;
+            return (
+              <Heading
+                key={i}
+                id={headingId(block.text)}
+              >
+                {inline(block.text)}
+              </Heading>
+            );
           }
           case 'paragraph':
             return <p key={i}>{inline(block.text)}</p>;
@@ -26,6 +40,44 @@ export function Markdown({ source, languageId }: { source: string; languageId: L
               </List>
             );
           }
+          case 'quote':
+            return <blockquote key={i}>{inline(block.text)}</blockquote>;
+          case 'table':
+            return (
+              <div
+                key={i}
+                className={styles.tableScroll}
+              >
+                <table>
+                  <thead>
+                    <tr>
+                      {block.header.map((cell, c) => (
+                        <th
+                          key={c}
+                          style={{ textAlign: block.align[c] }}
+                        >
+                          {inline(cell)}
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {block.rows.map((row, r) => (
+                      <tr key={r}>
+                        {row.map((cell, c) => (
+                          <td
+                            key={c}
+                            style={{ textAlign: block.align[c] }}
+                          >
+                            {inline(cell)}
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            );
           case 'code':
             return (
               <div

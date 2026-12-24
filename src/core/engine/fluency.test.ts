@@ -3,6 +3,7 @@ import {
   classifyPerformance,
   DEFAULT_CPS,
   targetMs,
+  targetParts,
   updateTypingSpeed,
 } from '@/core/engine/fluency';
 
@@ -13,12 +14,20 @@ const base = {
   scaffold: 'compose' as const,
   targetChars: 35,
 };
-/* compose: 8000 ms thinking + 35 chars / 3.5 cps = 18000 ms */
+/* compose: 8000 ms thinking + 35 chars / 3.5 cps + 25% slack = 20500 ms */
 const target = targetMs('compose', 35, DEFAULT_CPS);
 
 describe('classifyPerformance', () => {
-  it('uses thinking time plus typing time as the target', () => {
-    expect(target).toBe(18000);
+  it('uses thinking time plus typing time with slack as the target', () => {
+    expect(target).toBe(20500);
+    expect(targetParts('compose', 35, DEFAULT_CPS)).toEqual({ typingMs: 12500, thinkMs: 8000 });
+  });
+
+  it('scales the typing part, slack included, with the learner’s speed', () => {
+    expect(targetParts('compose', 35, DEFAULT_CPS / 2)).toEqual({
+      typingMs: 25000,
+      thinkMs: 8000,
+    });
   });
 
   it('is fluent on a first-try pass within the target', () => {
