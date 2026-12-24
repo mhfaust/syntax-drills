@@ -1,6 +1,6 @@
 # Architecture
 
-A local-first browser app. Python (Pyodide) and Java (CheerpJ) run in Web Workers;
+A local-first browser app. Python and SQL (Pyodide) and Java (CheerpJ) run in Web Workers;
 practice history lives in IndexedDB. There is no backend.
 
 ## Module map
@@ -15,6 +15,7 @@ src/
   languages/pyodide/    the Pyodide worker, shared by every language that runs in it
   languages/shared/     data generators, template rendering, pack loader and worker client
   languages/java/       CheerpJ worker, Java harness (grade), runtime
+  languages/sql/        SQL harness (grade, in SQLite), runtime
   languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, local identity
   app/                  React UI: home, session, summary, skills, reference, editor;
@@ -78,6 +79,22 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   runs.
 - **Tests**: `gradingCases.ts` lists what the grader should say. The tests run it on a local
   JDK 25, found by `findJdk.ts` whatever `java` is on the PATH, and are skipped without one. CheerpJ needs a browser, so it isn't part of `npm run check`.
+
+### SQL
+
+- **SQLite 3.39**, through Python's `sqlite3` in the shared `PyodideWorker`. It adds nothing to
+  the download.
+- **Grading** (`languages/sql/harness/drill_sql.py`) compares the rows a query returns with the
+  solution's, in new in-memory databases. It uses the visible rows, then adds the hidden ones, and
+  each time runs again with the rows inserted in reverse. That catches answers that depend on how
+  rows are stored, such as a missing `ORDER BY` or an ungrouped column.
+- **Queries can only read.** An authorizer refuses everything else, including `PRAGMA`. A slow
+  query is stopped after 1 second without restarting the worker.
+- **Overview cards**: a Markdown table right after its name in backticks can be queried by the
+  card's ` ```sql ` examples. `scripts/validation/sql.ts` runs them and compares the rows with the
+  `-- → Ana | 20` comments after each query.
+- **Not caught**: SQL that SQLite accepts and other databases don't, such as a column alias in
+  `WHERE`, or an ungrouped column that has one value per group.
 
 ## How a session works
 

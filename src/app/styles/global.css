@@ -140,6 +140,8 @@ code,
 pre {
   font-family: var(--font-code);
   font-size: 0.9em;
+  /* The font would draw `<>` as a diamond and `==` as one long sign. */
+  font-variant-ligatures: none;
 }
 
 :not(pre) > code {

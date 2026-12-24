@@ -260,6 +260,18 @@
   padding: 4px 6px 10px;
 }
 
+.tables,
+.comparison {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 32px;
+}
+
+.tables {
+  padding: 10px 18px 16px;
+}
+
 /* ---------------------------------------------------------------- feedback */
 
 .feedbackError,

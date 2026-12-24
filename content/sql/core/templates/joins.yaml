@@ -1,0 +1,73 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- join
+
+- id: join-player-teams
+  skills: [join]
+  data: teams-and-players
+  prompt: "Show each player's `name` and their team's `name`. Leave out players without a team."
+  solution: |
+    SELECT players.name, teams.name
+    FROM players
+    «JOIN teams» ON «players.team_id = teams.id»
+  traps:
+    - SELECT players.name, teams.name FROM players LEFT JOIN teams ON players.team_id = teams.id
+    - SELECT players.name, teams.name FROM players JOIN teams ON players.id = teams.id
+    - SELECT players.name, teams.name FROM players, teams
+
+- id: join-orders-of-one
+  skills: [join]
+  level: 2
+  data: customers-and-orders
+  prompt: 'Show the `id` and `total` of every order by the customer named `{{name!r}}`.'
+  solution: |
+    SELECT o.id, o.total
+    FROM orders o
+    JOIN customers c ON «o.customer_id = c.id»
+    WHERE «c.name = {{name!r}}»
+  traps:
+    - SELECT o.id, o.total FROM orders o JOIN customers c ON o.customer_id = c.id
+    - SELECT o.id, o.total FROM orders o, customers c WHERE c.name = {{name!r}}
+
+- id: left-join-orders
+  skills: [join]
+  level: 2
+  data: customers-and-orders
+  prompt: "Show every customer's `name` with the `total` of each of their orders. Include customers who have no orders, with an empty total."
+  solution: |
+    SELECT c.name, o.total
+    FROM customers c
+    «LEFT JOIN orders o» ON o.customer_id = c.id
+  traps:
+    - SELECT c.name, o.total FROM customers c JOIN orders o ON o.customer_id = c.id
+    - SELECT c.name, o.total FROM orders o LEFT JOIN customers c ON o.customer_id = c.id
+
+- id: left-join-unmatched
+  skills: [join]
+  level: 3
+  data: teams-and-players
+  prompt: 'Show the `name` of every team that has no players.'
+  solution: |
+    SELECT t.name
+    FROM teams t
+    «LEFT JOIN» players p ON p.team_id = t.id
+    WHERE «p.id IS NULL»
+  traps:
+    - SELECT t.name FROM teams t LEFT JOIN players p ON p.team_id = t.id WHERE p.id = NULL
+    - SELECT t.name FROM teams t JOIN players p ON p.team_id = t.id WHERE p.id IS NULL
+    # The player without a team makes NOT IN true for nobody.
+    - SELECT name FROM teams WHERE id NOT IN (SELECT team_id FROM players)
+
+- id: left-join-count
+  skills: [join, group-by]
+  level: 3
+  data: customers-and-orders
+  prompt: "Show every customer's `name` and how many orders they have. Include customers who have none, with 0."
+  solution: |
+    SELECT c.name, COUNT(o.id)
+    FROM customers c
+    «LEFT JOIN» orders o ON o.customer_id = c.id
+    «GROUP BY c.name»
+  traps:
+    - SELECT c.name, COUNT(*) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.name
+    - SELECT c.name, COUNT(o.id) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.name

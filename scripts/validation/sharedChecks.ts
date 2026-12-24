@@ -73,16 +73,16 @@ export function checkStructure(
 /**
  * For each template over many seeds: generation is deterministic, nothing is left
  * unrendered, the reference solution passes its own checks without idiom flags, empty code
- * and untouched blanks fail, and single-skill templates have blanks for the fill level.
+ * and untouched blanks fail, listed traps fail too, and single-skill templates have blanks for the fill level.
  */
 export async function checkTemplates(
-  { content, runtime, leftoverMarkup, isGenerated }: LanguageValidator,
+  { content, runtime, leftoverMarkup, isGenerated, traps }: LanguageValidator,
   { errors, warnings }: Report,
 ) {
   for (const template of content.templates) {
     const fail = (seed: number, message: string) =>
       errors.push(`${template.id} (seed ${seed}): ${message}`);
-    const setups = new Set<string>();
+    const given = new Set<string>();
     let failures = 0;
 
     for (let seed = 1; seed <= SEEDS && failures < 3; seed++) {
@@ -93,7 +93,7 @@ export async function checkTemplates(
         if (JSON.stringify(compose) !== JSON.stringify(again)) {
           fail(seed, 'generation is not deterministic');
         }
-        setups.add(compose.setup + compose.prompt);
+        given.add(JSON.stringify([compose.prompt, compose.setup, compose.tables]));
 
         for (const [label, text] of Object.entries({
           prompt: compose.prompt,
@@ -117,6 +117,16 @@ export async function checkTemplates(
           fail(seed, 'empty code passes, so the checks test nothing');
         }
 
+        for (const trap of traps?.(template, seed) ?? []) {
+          const { outcome, message } = await runtime.grade(compose, trap);
+          if (outcome === 'pass') {
+            fail(seed, `trap passes: ${trap}`);
+          } else if (outcome !== 'fail') {
+            /* A trap that can't run would fail whatever the checks are, so it tests nothing. */
+            fail(seed, `trap doesn't run: ${trap}\n${message ?? outcome}`);
+          }
+        }
+
         const fill = await runtime.instantiate(template, seed, 'fill');
         if (template.skillIds.length === 1 && fill.scaffold !== 'fill') {
           fail(seed, 'single-skill template has no marked blanks for the fill level');
@@ -135,7 +145,7 @@ export async function checkTemplates(
       }
     }
 
-    if (isGenerated(template) && setups.size < 2) {
+    if (isGenerated(template) && given.size < 2) {
       warnings.push(`${template.id}: every seed generates the same exercise`);
     }
   }
@@ -148,13 +158,14 @@ export async function checkOverviews(
 ): Promise<number> {
   let examples = 0;
   for (const skill of content.skills) {
-    for (const block of parseMarkdown(skill.overview ?? '')) {
+    const card = parseMarkdown(skill.overview ?? '');
+    for (const block of card) {
       if (block.kind !== 'code') {
         continue;
       }
       const label = `${skill.id} overview, block "${block.code.split('\n')[0]}"`;
       try {
-        const problems = await checkOverviewBlock(block.info, block.code);
+        const problems = await checkOverviewBlock(block.info, block.code, card);
         if (problems === null) {
           errors.push(`${skill.id} overview: code block must be ${overviewFences}`);
           continue;

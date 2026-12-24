@@ -54,13 +54,19 @@ variables, function results or printed output the exercise asks for. Your code d
 to match the reference, but if the exercise asks for a particular construct, such as a list
 comprehension, you do have to use it. Code that runs for more than 2 seconds is stopped.
 
+In SQL, your query's rows are compared with the reference query's. The order of the rows only
+matters if the exercise asks for one, and so do the column names. Your query then runs again with a
+few extra rows you weren't shown, such as one with a missing value, because a wrong query can
+happen to be right for a small table. If it fails only then, you're shown the rows that were added.
+A query that takes more than a second is stopped.
+
 Java is built with CheerpJ, which downloads the first time you open Java. The first check can
 take about 10 seconds.
 
 **Working but clunky code still passes.** In Python, if you write `for i in range(len(xs))`, you get
 credit plus a note about `enumerate()`. The app also acts on it: the skill that teaches the
 better form becomes due now, or goes to the front of the new skills if you haven't started
-it. Nine Python patterns like this are recognized, and none in Java yet.
+it. Nine Python patterns like this are recognized, and none in Java or SQL yet.
 
 ## Scoring: fluent, correct or slow
 
@@ -219,5 +225,5 @@ the app shows it as its How it works page. For how the code is organized, see
 | Placement length                         | `placement.ts`             |
 
 Outside the engine: the three tries are in `src/app/session/useDrillSession.ts`, starting
-difficulties in `src/languages/python/pythonContent.ts`, and the clunky-code patterns in
+difficulties in `src/languages/shared/contentPack.ts`, and the clunky-code patterns in
 `src/languages/python/harness/drill_idioms.py`.

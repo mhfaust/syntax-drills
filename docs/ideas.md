@@ -140,10 +140,27 @@ Possible improvements:
   browser. Also JUnit/TestNG annotations and assertions, try/catch around
   `NoSuchElementException`, and streams over lists of `WebElement`s.
 
+## More SQL
+
+SQL has five skills so far (see [architecture.md](architecture.md#sql)). Next, roughly in order:
+
+- subqueries, `CASE` and `WITH`
+- `UNION`, joining more than two tables, and joining a table to itself
+- window functions, such as `ROW_NUMBER() OVER (...)`
+- `INSERT`, `UPDATE` and `DELETE`: the grader only allows reading, so these need a way to compare
+  tables afterwards
+
+Possible improvements:
+
+- **Flag SQL that only SQLite accepts**, such as a column alias in `WHERE` or a selected column
+  that isn't grouped. It passes today, and catching it needs a SQL parser.
+- **PostgreSQL syntax.** SQLite can't run most of it, so it would need another database in the
+  browser.
+
 ## Shell modules (bash and zsh)
 
 Both look feasible (checked December 2026). Bash first, since its runtime is easier to test;
-zsh after it. SQL is still planned before either.
+zsh after it.
 
 ### Running bash in the browser
 

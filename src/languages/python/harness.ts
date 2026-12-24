@@ -1,6 +1,7 @@
 import type { PyodideAPI } from 'pyodide';
 import type { Scaffold } from '@/core/model/content';
 import type { GradeResult } from '@/core/ports/language';
+import { installModules } from '@/languages/pyodide/installModules';
 import type { PythonTemplateSpec } from '@/languages/python/pythonContent';
 
 /*
@@ -33,17 +34,7 @@ export type Harness = {
 };
 
 export function installHarness(pyodide: PyodideAPI, sources: HarnessSources): Harness {
-  const dir = '/home/pyodide';
-  for (const name of HARNESS_MODULES) {
-    pyodide.FS.writeFile(`${dir}/${name}.py`, sources[name]);
-  }
-  pyodide.runPython(
-    `import sys\nif ${JSON.stringify(dir)} not in sys.path: sys.path.insert(0, ${JSON.stringify(dir)})`,
-  );
-  const module = pyodide.pyimport('drill_harness');
-  const call = (fn: string, request: unknown) =>
-    JSON.parse(module[fn](JSON.stringify(request)) as string) as unknown;
-
+  const call = installModules(pyodide, sources, 'drill_harness');
   return {
     instantiate: (spec, seed, scaffold) =>
       call('instantiate_json', { spec, seed, scaffold }) as InstantiateResult,

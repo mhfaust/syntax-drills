@@ -1,7 +1,7 @@
 import { HarnessWorker } from '@/languages/shared/HarnessWorker';
 
 /** The harnesses the Pyodide worker can host, one per language that runs in it. */
-export type PyodideHarness = 'python';
+export type PyodideHarness = 'python' | 'sql';
 
 /**
  * One Pyodide in a Web Worker, shared by every language that runs in it. The composition

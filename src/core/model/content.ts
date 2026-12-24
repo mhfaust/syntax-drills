@@ -47,6 +47,17 @@ export type ContentPack = {
   idioms: Idiom[];
 };
 
+/** One value in a table. The column's type says whether 12 is an integer or a decimal. */
+export type Cell = string | number | null;
+
+/** A database table the learner queries. */
+export type Table = {
+  name: string;
+  columns: readonly { name: string; type: 'integer' | 'real' | 'text' }[];
+  /** Each row has one cell per column, in the same order. */
+  rows: readonly (readonly Cell[])[];
+};
+
 /** A template turned into a concrete exercise with generated data, at one scaffold level. */
 export type Exercise = {
   templateId: TemplateId;
@@ -55,6 +66,8 @@ export type Exercise = {
   prompt: string;
   /** Read-only code shown above the editor (the data the learner works with). */
   setup: string;
+  /** Tables shown above the editor, for languages that query them. */
+  tables?: readonly Table[];
   /** Initial editor contents: empty for copy and compose, code with blanks for fill. */
   starterCode: string;
   /** The idiomatic solution, shown for copy, after a reveal, and next to non-idiomatic passes. */

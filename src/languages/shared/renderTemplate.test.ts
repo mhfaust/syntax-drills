@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { generate, GENERATOR_NAMES } from '@/languages/shared/generators';
+import {
+  generate,
+  GENERATOR_NAMES,
+  generateTables,
+  TABLE_GENERATOR_NAMES,
+} from '@/languages/shared/generators';
 import { createRng } from '@/languages/shared/random';
 import { renderTemplate } from '@/languages/shared/renderTemplate';
 import { decimal, decimalText, type Data } from '@/languages/shared/values';
@@ -78,6 +83,53 @@ describe('generators', () => {
     expect(rng.sample([1, 2, 3, 4], 4).sort()).toEqual([1, 2, 3, 4]);
     const rolls = Array.from({ length: 600 }, () => rng.int(1, 6));
     expect([...new Set(rolls)].sort()).toEqual([1, 2, 3, 4, 5, 6]);
+  });
+});
+
+describe('table generators', () => {
+  const seeds = Array.from({ length: 50 }, (_, seed) => seed);
+
+  it.each(TABLE_GENERATOR_NAMES)(
+    '%s gives the same tables for the same seed, and varies',
+    (name) => {
+      const at = (seed: number) => JSON.stringify(generateTables(name, createRng(seed)));
+      expect(at(7)).toBe(at(7));
+      expect(new Set(seeds.map(at)).size).toBeGreaterThan(1);
+    },
+  );
+
+  it.each(TABLE_GENERATOR_NAMES)('%s has rows that fit their columns', (name) => {
+    for (const seed of seeds) {
+      const { tables } = generateTables(name, createRng(seed));
+      expect(new Set(tables.map((t) => t.name)).size).toBe(tables.length);
+      expect(tables.some((t) => t.hiddenRows.length > 0)).toBe(true);
+      for (const { columns, rows, hiddenRows } of tables) {
+        expect(rows.length).toBeGreaterThan(0);
+        for (const row of [...rows, ...hiddenRows]) {
+          expect(row).toHaveLength(columns.length);
+          for (const [i, cell] of row.entries()) {
+            const { type } = columns[i]!;
+            const fits =
+              cell === null ||
+              (type === 'text' ? typeof cell === 'string'
+              : type === 'integer' ? Number.isSafeInteger(cell)
+              : Number.isFinite(cell));
+            expect(fits, `${JSON.stringify(cell)} in a ${type} column`).toBe(true);
+          }
+        }
+      }
+    }
+  });
+
+  it('customers-and-orders only hides the unmatched rows', () => {
+    for (const seed of seeds) {
+      const [customers, orders] = generateTables('customers-and-orders', createRng(seed)).tables;
+      const ids = customers!.rows.map((row) => row[0]);
+      const buyers = orders!.rows.map((row) => row[1]);
+      expect(new Set(buyers)).toEqual(new Set(ids));
+      expect(buyers).not.toContain(customers!.hiddenRows[0]![0]);
+      expect(orders!.hiddenRows[0]![1]).toBeNull();
+    }
   });
 });
 
