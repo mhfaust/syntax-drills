@@ -194,6 +194,26 @@
   overflow-x: auto;
 }
 
+/* Sample data for a card's examples, drawn like the tables in an exercise. */
+.markdown table {
+  margin: 4px 0 12px;
+  border-collapse: collapse;
+  font-family: var(--font-code);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.markdown :is(th, td) {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+}
+
+.markdown th {
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface-raised);
+}
+
 .code {
   margin: 10px 0;
   border: 1px solid var(--border);

@@ -1,0 +1,150 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- select
+
+- id: select-two-columns
+  skills: [select]
+  data: products
+  prompt: 'Show the `name` and `price` of every product.'
+  solution: |
+    SELECT «name, price»
+    FROM «products»
+  traps:
+    - SELECT * FROM products
+    - SELECT price, name FROM products
+
+- id: select-calculated
+  skills: [select]
+  level: 2
+  data: products
+  prompt: "Show each product's `name`, and its `price` times its `stock` in a column named `total`."
+  solution: |
+    SELECT name, «price * stock AS total»
+    FROM products
+  check: { columnNames: true }
+  traps:
+    - SELECT name, price * stock FROM products
+    - SELECT name, price + stock AS total FROM products
+
+- id: select-distinct
+  skills: [select]
+  data: contacts
+  prompt: 'Show every `city` in `contacts`, each one only once.'
+  solution: |
+    SELECT «DISTINCT city»
+    FROM contacts
+  traps:
+    - SELECT city FROM contacts
+    - SELECT DISTINCT city, name FROM contacts
+
+# ---------------------------------------------------------------- where
+
+- id: where-price-above
+  skills: [where]
+  data: products
+  prompt: 'Show the `name` of every product with a `price` above {{limit!r}}.'
+  solution: |
+    SELECT name
+    FROM products
+    WHERE «price > {{limit!r}}»
+  traps:
+    - SELECT name FROM products WHERE price >= {{limit!r}}
+    - SELECT name FROM products WHERE price < {{limit!r}}
+
+- id: where-category-and-stock
+  skills: [where]
+  level: 2
+  data: products
+  prompt: 'Show the `name` of every product in the `{{category!r}}` category with a `stock` below {{low}}.'
+  solution: |
+    SELECT name
+    FROM products
+    WHERE «category = {{category!r}} AND stock < {{low}}»
+  traps:
+    - SELECT name FROM products WHERE category = {{category!r}} OR stock < {{low}}
+    - SELECT name FROM products WHERE category = {{category!r}} AND stock <= {{low}}
+
+- id: where-in-cities
+  skills: [where]
+  data: contacts
+  prompt: 'Show the `name` of every contact in {{city}} or {{other}}. Use the `city` column.'
+  solution: |
+    SELECT name
+    FROM contacts
+    WHERE city «IN ({{city!r}}, {{other!r}})»
+  traps:
+    - SELECT name FROM contacts WHERE city = {{city!r}} OR {{other!r}}
+    - SELECT name FROM contacts WHERE city = {{city!r}} AND city = {{other!r}}
+
+- id: where-phone-missing
+  skills: [where]
+  data: contacts
+  prompt: 'Show the `name` of every contact without a `phone`.'
+  solution: |
+    SELECT name
+    FROM contacts
+    WHERE «phone IS NULL»
+  traps:
+    - SELECT name FROM contacts WHERE phone = NULL
+    - SELECT name FROM contacts WHERE phone = ''
+    - SELECT name FROM contacts WHERE phone IS NOT NULL
+
+- id: where-other-city-or-missing
+  skills: [where]
+  level: 3
+  data: contacts
+  prompt: "Show the `name` of every contact who isn't in {{city}}. Include contacts whose `city` is missing."
+  solution: |
+    SELECT name
+    FROM contacts
+    WHERE «city <> {{city!r}}» OR «city IS NULL»
+  traps:
+    - SELECT name FROM contacts WHERE city <> {{city!r}}
+    - SELECT name FROM contacts WHERE NOT city = {{city!r}}
+
+# ---------------------------------------------------------------- order-by
+
+- id: order-by-price
+  skills: [order-by]
+  data: products
+  prompt: 'Show the `name` and `price` of every product, from the highest price to the lowest.'
+  solution: |
+    SELECT name, price
+    FROM products
+    «ORDER BY price DESC»
+  check: { ordered: true }
+  traps:
+    - SELECT name, price FROM products
+    - SELECT name, price FROM products ORDER BY price
+    - SELECT name, price FROM products ORDER BY name DESC
+
+- id: order-by-score-then-name
+  skills: [order-by]
+  level: 2
+  data: player-scores
+  prompt: 'Show the `name` and `score` of every player, from the highest score to the lowest. Players with the same score go in alphabetical order.'
+  solution: |
+    SELECT name, score
+    FROM players
+    ORDER BY «score DESC, name»
+  check: { ordered: true }
+  traps:
+    - SELECT name, score FROM players ORDER BY score DESC
+    - SELECT name, score FROM players ORDER BY score, name
+    - SELECT name, score FROM players ORDER BY score DESC, name DESC
+
+- id: order-by-limit
+  skills: [order-by]
+  level: 2
+  data: products
+  prompt: 'Show the `name` of the {{count}} cheapest products, starting with the cheapest.'
+  solution: |
+    SELECT name
+    FROM products
+    «ORDER BY price»
+    «LIMIT {{count}}»
+  check: { ordered: true }
+  traps:
+    - SELECT name FROM products LIMIT {{count}}
+    - SELECT name FROM products ORDER BY price
+    - SELECT name FROM products ORDER BY price DESC LIMIT {{count}}

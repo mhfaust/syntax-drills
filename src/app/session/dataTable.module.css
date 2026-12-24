@@ -1,0 +1,44 @@
+.scroll {
+  max-width: 100%;
+  max-height: 340px;
+  overflow: auto;
+}
+
+.table {
+  border-collapse: collapse;
+  font-family: var(--font-code);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+}
+
+.table caption {
+  padding-bottom: 6px;
+  text-align: left;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.table th,
+.table td {
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  text-align: left;
+  /* Spaces in a value matter when comparing it. */
+  white-space: pre;
+}
+
+.table th {
+  font-weight: 500;
+  color: var(--text-muted);
+  background: var(--surface-raised);
+}
+
+.table .number {
+  text-align: right;
+}
+
+.table .missing {
+  color: var(--text-faint);
+  font-style: italic;
+}

@@ -29,6 +29,10 @@ export async function createServices(): Promise<SharedServices> {
         name: 'Java',
         load: async () => (await import('@/languages/java/javaLanguage')).createJava(),
       },
+      sql: {
+        name: 'SQL',
+        load: async () => (await import('@/languages/sql/sqlLanguage')).createSql(pyodide),
+      },
     }),
   };
 }

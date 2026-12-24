@@ -13,6 +13,7 @@ import {
 } from '@/app/labels';
 import { Prose } from '@/app/Prose';
 import { useServices } from '@/app/services';
+import { DataTable } from '@/app/session/DataTable';
 import styles from '@/app/session/session.module.css';
 import { SkillDrawer } from '@/app/session/SkillDrawer';
 import { MAX_SUBMISSIONS, useDrillSession, type SessionMode } from '@/app/session/useDrillSession';
@@ -201,6 +202,22 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
               className={`${styles.panel} ${failed ? styles.panelError : ''}`}
               aria-label="Code"
             >
+              {current.exercise.tables && (
+                <div className={styles.given}>
+                  <span className={styles.label}>Tables</span>
+                  <div className={styles.tables}>
+                    {current.exercise.tables.map(({ name, columns, rows }) => (
+                      <DataTable
+                        key={name}
+                        caption={name}
+                        columns={columns.map((column) => column.name)}
+                        rows={rows}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {current.exercise.setup && (
                 <div className={styles.given}>
                   <span className={styles.label}>Given (already included)</span>
@@ -269,6 +286,18 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
                   )}
                 </div>
                 {result.message && <pre className={styles.message}>{result.message}</pre>}
+                {result.comparison && (
+                  <div className={styles.comparison}>
+                    <DataTable
+                      caption="Expected"
+                      {...result.comparison.expected}
+                    />
+                    <DataTable
+                      caption="Yours"
+                      {...result.comparison.actual}
+                    />
+                  </div>
+                )}
               </section>
             )}
 

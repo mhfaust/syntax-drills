@@ -77,8 +77,35 @@ tuples, text next to a decimal, and a missing value.
 3. **Maps in Java** are written as `Map.of(...)`, which has no fixed order and at most 10
    entries. Use it for lookups. An exercise that loops over a map builds a `LinkedHashMap` or
    sorts.
-4. **SQL tables** aren't designed yet. Rows fit as a list of tuples, but column names and types
-   would need a new kind of value.
+4. **SQL tables** are a type of their own (`Table` in `src/core/model/content.ts`), not another
+   kind of value, which Python and Java would each need a way to write. See [Tables](#tables).
+
+## Tables
+
+For languages that query tables, which is only SQL so far.
+
+- **Generators** for tables are listed apart from the others in `generators.ts`, so a Python or
+  Java template can't name one. `generateTables` returns the `tables`, and `data` for the
+  template's placeholders.
+- **Columns have a type**: `integer`, `real` or `text`. It says whether `12` means `12.0`, so
+  cells are plain values and don't need `decimal()`. A missing value is `null`.
+- **`hiddenRows`** are rows the learner doesn't see, for grading an answer a second time. Put the
+  cases there that a wrong query gets away with on the visible rows: missing values, ties, keys
+  with no match.
+- **`Exercise.tables`** holds the tables to show, with their visible rows only.
+
+## SQL templates
+
+The schema is in `src/languages/sql/sqlTemplate.ts`. A template is one query, with no `setup`:
+
+- `data` is required and names a table generator.
+- Blanks are `«...»`, as in Java.
+- `check.ordered` compares the order of the rows too, and `check.columnNames` the column names.
+  Set them only if the prompt asks for an order or gives the names.
+- `traps` lists wrong queries a learner might write. `npm run validate-content` fails if one
+  passes on any seed, or can't run at all, since that would test nothing.
+- The solution's answer can't depend on the order rows are stored in, or grading stops with an
+  error. An `ordered` exercise needs a sort key without ties, or a tiebreaker in the prompt.
 
 ## Java templates
 

@@ -1,3 +1,4 @@
+import type { Cell, Table } from '@/core/model/content';
 import type { Rng } from '@/languages/shared/random';
 import { decimal, map, tuple, type Data, type Value } from '@/languages/shared/values';
 
@@ -219,4 +220,225 @@ export const GENERATOR_NAMES = Object.keys(generators) as GeneratorName[];
 
 export function generate(name: GeneratorName, rng: Rng): Data {
   return generators[name](rng);
+}
+
+/**
+ * A table with extra rows the learner doesn't see. An answer is graded without them and then
+ * with them, so they hold the cases a wrong query gets away with on the visible rows, such as
+ * missing values, ties and keys with no match.
+ */
+export type GeneratedTable = Table & { hiddenRows: readonly (readonly Cell[])[] };
+
+/** Tables, and the {{placeholders}} that go with them. */
+export type TableData = { tables: readonly GeneratedTable[]; data: Data };
+
+/* Apart from the generators above, so only a language that queries tables can name one. */
+const tableGenerators = {
+  /**
+   * Customers and their orders, and the name of one customer. Every visible customer has an
+   * order. The hidden rows add a customer with none, and an order with no customer.
+   */
+  'customers-and-orders': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 4);
+    const visible = names.slice(0, 3);
+    const customerIds = rng.sample([1, 2, 3, rng.int(1, 3), rng.int(1, 3)], 5);
+    const whole = Array.from({ length: 56 }, (_, i) => i + 5);
+    /* Different whole parts, so no two totals tie. */
+    const totals = rng.sample(whole, 6).map((n) => n + rng.pick([0, 0.25, 0.5]));
+    return {
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+          ],
+          rows: visible.map((name, i) => [i + 1, name]),
+          hiddenRows: [[4, names[3]!]],
+        },
+        {
+          name: 'orders',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'customer_id', type: 'integer' },
+            { name: 'total', type: 'real' },
+          ],
+          rows: customerIds.map((customerId, i) => [i + 1, customerId, totals[i]!]),
+          hiddenRows: [[6, null, totals[5]!]],
+        },
+      ],
+      data: { name: rng.pick(visible) },
+    };
+  },
+
+  /**
+   * Teams and their players. One team has no players and one player has no team, in the
+   * visible rows and again in the hidden ones.
+   */
+  'teams-and-players': (rng) => {
+    const teams = rng.sample(LABELS.city.pool, 4);
+    const names = rng.sample(FIRST_NAMES, 6);
+    const [a, b] = rng.sample([1, 2, 3], 2) as [number, number];
+    const teamIds = rng.sample([a, a, b, b, null], 5);
+    return {
+      tables: [
+        {
+          name: 'teams',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+          ],
+          rows: teams.slice(0, 3).map((team, i) => [i + 1, team]),
+          hiddenRows: [[4, teams[3]!]],
+        },
+        {
+          name: 'players',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'team_id', type: 'integer' },
+          ],
+          rows: teamIds.map((teamId, i) => [i + 1, names[i]!, teamId]),
+          hiddenRows: [[6, names[5]!, null]],
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /**
+   * Products in three categories, with three, two and one of them. No two prices are the same.
+   * `category` is the largest, and has products with less stock than `low` and with more. Some
+   * prices are above `limit` and some below. The hidden rows add a product at exactly `limit`
+   * and `low`, and one whose stock is missing.
+   */
+  products: (rng) => {
+    const pools = { fruit: LABELS.fruit.pool, tool: LABELS.tool.pool, paint: LABELS.color.pool };
+    const [big, middle, small] = rng.sample(['fruit', 'tool', 'paint'] as const, 3) as [
+      keyof typeof pools,
+      keyof typeof pools,
+      keyof typeof pools,
+    ];
+    const bigNames = rng.sample(pools[big], 4);
+    const middleNames = rng.sample(pools[middle], 3);
+    const whole = Array.from({ length: 39 }, (_, i) => i + 2);
+    const prices = rng
+      .sample(whole, 8)
+      .map((n) => n + rng.pick([0, 0.25, 0.5]))
+      .sort((x, y) => x - y);
+    const [limit] = prices.splice(3, 1) as [number];
+    const shuffled = rng.sample(prices, 7);
+    const low = rng.int(8, 12);
+    const less = () => rng.int(1, low - 1);
+    const more = () => rng.int(low + 1, 30);
+    const visible = rng.sample(
+      [
+        [bigNames[0]!, big, less()],
+        [bigNames[1]!, big, more()],
+        [bigNames[2]!, big, rng.pick([less, more])()],
+        [middleNames[0]!, middle, less()],
+        [middleNames[1]!, middle, more()],
+        [rng.pick(pools[small]), small, less()],
+      ] as const,
+      6,
+    );
+    return {
+      tables: [
+        {
+          name: 'products',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'category', type: 'text' },
+            { name: 'price', type: 'real' },
+            { name: 'stock', type: 'integer' },
+          ],
+          rows: visible.map(([name, category, stock], i) => [
+            i + 1,
+            name,
+            category,
+            shuffled[i]!,
+            stock,
+          ]),
+          hiddenRows: [
+            [7, bigNames[3]!, big, limit, low],
+            [8, middleNames[2]!, middle, shuffled[6]!, null],
+          ],
+        },
+      ],
+      data: { category: big, limit: decimal(limit), low, count: rng.int(2, 3) },
+    };
+  },
+
+  /**
+   * People with a city and a phone number, which some don't have. Two live in `city` and two in
+   * `other`. The hidden rows add someone whose city is missing.
+   */
+  contacts: (rng) => {
+    const names = rng.sample(FIRST_NAMES, 8);
+    const [city, other, third, fourth] = rng.sample(LABELS.city.pool, 4) as [
+      string,
+      string,
+      string,
+      string,
+    ];
+    const cities = rng.sample([city, city, other, other, third, fourth], 6);
+    const phones = rng.sample(
+      Array.from({ length: 90 }, (_, i) => `555-01${i + 10}`),
+      6,
+    );
+    const visiblePhones = rng.sample([null, null, ...phones.slice(0, 4)], 6);
+    return {
+      tables: [
+        {
+          name: 'contacts',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'city', type: 'text' },
+            { name: 'phone', type: 'text' },
+          ],
+          rows: cities.map((where, i) => [i + 1, names[i]!, where, visiblePhones[i]!]),
+          hiddenRows: [
+            [7, names[6]!, null, phones[4]!],
+            [8, names[7]!, city, null],
+          ],
+        },
+      ],
+      data: { city, other },
+    };
+  },
+
+  /** Players on two teams, each with at least two. Several have the same score as another. */
+  'player-scores': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 7);
+    const [first, second] = rng.sample(LABELS.city.pool, 2) as [string, string];
+    const teams = rng.sample([first, first, first, second, second, rng.pick([first, second])], 6);
+    const scores = Array.from({ length: 19 }, (_, i) => i + 2);
+    const [a, b, c, d] = rng.sample(scores, 4) as [number, number, number, number];
+    const visible = rng.sample([a, a, b, b, c, d], 6);
+    return {
+      tables: [
+        {
+          name: 'players',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'team', type: 'text' },
+            { name: 'score', type: 'integer' },
+          ],
+          rows: visible.map((score, i) => [i + 1, names[i]!, teams[i]!, score]),
+          hiddenRows: [[7, names[6]!, first, c]],
+        },
+      ],
+      data: {},
+    };
+  },
+} satisfies Record<string, (rng: Rng) => TableData>;
+
+export type TableGeneratorName = keyof typeof tableGenerators;
+export const TABLE_GENERATOR_NAMES = Object.keys(tableGenerators) as TableGeneratorName[];
+
+export function generateTables(name: TableGeneratorName, rng: Rng): TableData {
+  return tableGenerators[name](rng);
 }

@@ -21,6 +21,8 @@ const PYODIDE_URL = '/pyodide/';
 const installers: Record<PyodideHarness, (pyodide: PyodideAPI) => Promise<HarnessMethods>> = {
   python: async (pyodide) =>
     (await import('@/languages/python/workerHarness')).installPythonHarness(pyodide),
+  sql: async (pyodide) =>
+    (await import('@/languages/sql/workerHarness')).installSqlWorkerHarness(pyodide),
 };
 
 const ready: Promise<PyodideAPI> = (async () => {

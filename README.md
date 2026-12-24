@@ -2,7 +2,7 @@
 
 Adaptive, keyboard-first drills for getting a language's syntax into your fingers.
 Short, literal exercises ("map these months to their totals"), timed, with no autocomplete.
-Python and Java.
+Python, Java and SQL.
 
 <table>
   <tr>
@@ -26,8 +26,8 @@ npm install
 npm run dev        # http://localhost:5199
 ```
 
-Everything runs in the browser: Python via Pyodide, Java via CheerpJ (loaded from its own
-servers), history in IndexedDB. Use
+Everything runs in the browser: Python via Pyodide, SQL via the SQLite inside Pyodide, Java via
+CheerpJ (loaded from its own servers), history in IndexedDB. Use
 **Export history** on the home screen to back up your progress.
 
 ## Checks
@@ -57,8 +57,8 @@ npm run check      # typecheck + tests + module boundaries + content validation
 
 ## Adding exercises
 
-Add a template to a file in `content/<language>/core/templates/` (the header of
-`collections.yaml` explains the format), then run `npm run validate-content`. A new skill
+Add a template to a file in `content/<language>/core/templates/`
+([exercise-format.md](docs/exercise-format.md) explains the format), then run `npm run validate-content`. A new skill
 also needs an overview card in `content/<language>/core/overviews/<skill-id>.md`.
 
 ## Learn more

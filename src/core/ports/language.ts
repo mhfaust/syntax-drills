@@ -1,4 +1,4 @@
-import type { ContentPack, Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content';
+import type { Cell, ContentPack, Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content';
 import type { LanguageId } from '@/core/model/ids';
 
 export type GradeOutcome =
@@ -10,6 +10,9 @@ export type GradeOutcome =
   | 'runtime-error'
   | 'timeout';
 
+/** The rows a query returned. */
+export type ResultTable = { columns: string[]; rows: Cell[][] };
+
 export type GradeResult = {
   outcome: GradeOutcome;
   /** Opaque, language-namespaced label such as 'py.missing-colon'. */
@@ -17,6 +20,8 @@ export type GradeResult = {
   /** 1-based line in the learner's code. */
   line?: number;
   message?: string;
+  /** For a query with the wrong answer: the rows it should return, and the rows it did. */
+  comparison?: { expected: ResultTable; actual: ResultTable };
   /** Opaque, language-namespaced labels such as 'py.range-len-index'. */
   idiomFlags: string[];
 };

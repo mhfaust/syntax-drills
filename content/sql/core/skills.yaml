@@ -1,0 +1,35 @@
+# SQL core skills, in the order new skills are introduced.
+# `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
+# Teach standard SQL. SQLite runs it, but accepts some things other databases don't.
+pack: sql/core
+version: 1
+
+skills:
+  - id: select
+    name: SELECT
+    group: Querying
+    summary: Choose columns, calculate and name new ones, and drop repeats with DISTINCT.
+
+  - id: where
+    name: WHERE
+    group: Querying
+    summary: Keep the rows you want with comparisons, AND, OR, IN and IS NULL.
+    requires: [select]
+
+  - id: order-by
+    name: ORDER BY
+    group: Querying
+    summary: Sort by one or more columns, and keep the first few rows with LIMIT.
+    requires: [select]
+
+  - id: group-by
+    name: GROUP BY
+    group: Combining rows
+    summary: Count, add up and average rows in groups, and filter the groups with HAVING.
+    requires: [where]
+
+  - id: join
+    name: JOIN
+    group: Combining rows
+    summary: Match rows from two tables with JOIN and LEFT JOIN.
+    requires: [where]
