@@ -21,7 +21,14 @@ export async function createServices(): Promise<SharedServices> {
     clock: systemClock,
     /* Imported dynamically, so opening one language doesn't download the others. */
     languages: createLanguages({
-      python: async () => (await import('@/languages/python/pythonLanguage')).createPython(pyodide),
+      python: {
+        name: 'Python',
+        load: async () => (await import('@/languages/python/pythonLanguage')).createPython(pyodide),
+      },
+      java: {
+        name: 'Java',
+        load: async () => (await import('@/languages/java/javaLanguage')).createJava(),
+      },
     }),
   };
 }

@@ -8,12 +8,14 @@ export type LanguageServices = LanguageModule & { engine: Engine };
 export type Languages = {
   /** Every available language; the first is the default. */
   ids: readonly LanguageId[];
+  /** The same languages with their names, for choosing one without loading it. */
+  available: readonly { id: LanguageId; name: string }[];
   /** Loads a language the first time it's asked for, and starts its runtime. */
   load(id: LanguageId): Promise<LanguageServices>;
 };
 
 export function createLanguages(
-  modules: Record<LanguageId, () => Promise<LanguageModule>>,
+  modules: Record<LanguageId, { name: string; load: () => Promise<LanguageModule> }>,
 ): Languages {
   const loaded = new Map<LanguageId, Promise<LanguageServices>>();
 
@@ -22,7 +24,7 @@ export function createLanguages(
     if (!module) {
       throw new Error(`Unknown language ${id}`);
     }
-    const { content, runtime } = await module();
+    const { content, runtime } = await module.load();
     /* Start the runtime downloading right away; the first exercise needs it. */
     void runtime.load();
     return { content, runtime, engine: await createEngine(content) };
@@ -30,6 +32,7 @@ export function createLanguages(
 
   return {
     ids: Object.keys(modules),
+    available: Object.entries(modules).map(([id, { name }]) => ({ id, name })),
     load(id) {
       let services = loaded.get(id);
       if (!services) {

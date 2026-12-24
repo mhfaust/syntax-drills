@@ -28,8 +28,15 @@ describe('createLanguages', () => {
   it('loads only the language asked for, once, and starts its runtime', async () => {
     const a = fakeModule('a');
     const b = fakeModule('b');
-    const languages = createLanguages({ a: a.create, b: b.create });
+    const languages = createLanguages({
+      a: { name: 'A', load: a.create },
+      b: { name: 'B', load: b.create },
+    });
     expect(languages.ids).toEqual(['a', 'b']);
+    expect(languages.available).toEqual([
+      { id: 'a', name: 'A' },
+      { id: 'b', name: 'B' },
+    ]);
 
     const first = await languages.load('a');
     expect(first.content.languageId).toBe('a');
@@ -42,7 +49,7 @@ describe('createLanguages', () => {
   it('retries a language that failed to load', async () => {
     const a = fakeModule('a');
     a.create.mockRejectedValueOnce(new Error('offline'));
-    const languages = createLanguages({ a: a.create });
+    const languages = createLanguages({ a: { name: 'A', load: a.create } });
     await expect(languages.load('a')).rejects.toThrow('offline');
     expect((await languages.load('a')).content.languageId).toBe('a');
   });

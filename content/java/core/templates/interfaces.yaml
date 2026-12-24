@@ -1,0 +1,89 @@
+# ---------------------------------------------------------------- interfaces
+
+- id: interface-declare
+  skills: [interfaces]
+  data: type-and-kind
+  prompt: 'Write an interface `{{idea.type}}` with one method, `{{idea.number}}`, that takes nothing and returns an `int`.'
+  place: members
+  setup: |
+    class {{idea.kind}} implements {{idea.type}} {
+        public int {{idea.number}}() { return {{value}}; }
+    }
+
+    int ask({{idea.type}} item) {
+        return item.{{idea.number}}();
+    }
+  solution: |
+    «interface {{idea.type}}» {
+        «int {{idea.number}}()»;
+    }
+  check: { calls: ['ask(new {{idea.kind}}())'] }
+  require: ['node:INTERFACE']
+
+- id: interface-implement
+  skills: [interfaces]
+  data: type-and-kind
+  prompt: 'Write a class `{{idea.kind}}` that implements `{{idea.type}}`. Its `{{idea.number}}` method returns {{value}}.'
+  place: members
+  setup: |
+    interface {{idea.type}} {
+        int {{idea.number}}();
+    }
+
+    int ask({{idea.type}} item) {
+        return item.{{idea.number}}();
+    }
+  solution: |
+    class {{idea.kind}} «implements {{idea.type}}» {
+        @Override
+        «public int {{idea.number}}()» {
+            return {{value}};
+        }
+    }
+  check: { calls: ['ask(new {{idea.kind}}())'] }
+
+- id: interface-default-method
+  skills: [interfaces]
+  level: 2
+  data: name-and-count
+  prompt: 'Write an interface `Named` with a method `name` that returns a `String`, and a default method `greet` that returns `"Hi, "` followed by the name.'
+  place: members
+  setup: |
+    class Guest implements Named {
+        public String name() { return {{name!r}}; }
+    }
+  solution: |
+    interface Named {
+        «String name()»;
+
+        «default String greet()» {
+            return "Hi, " + name();
+        }
+    }
+  check: { calls: ['new Guest().greet()'] }
+  require: ['node:INTERFACE', 'modifier:default']
+
+- id: interface-as-parameter
+  skills: [interfaces, for-each]
+  level: 2
+  data: type-and-kind
+  prompt: 'Write a method `total` that takes a `List<{{idea.type}}>` named `items` and returns the sum of their `{{idea.number}}` as an `int`.'
+  place: members
+  setup: |
+    interface {{idea.type}} {
+        int {{idea.number}}();
+    }
+
+    class {{idea.kind}} implements {{idea.type}} {
+        public int {{idea.number}}() { return {{value}}; }
+    }
+  solution: |
+    int total(List<{{idea.type}}> items) {
+        int sum = 0;
+        for ({{idea.type}} item : items) {
+            sum += item.{{idea.number}}();
+        }
+        return sum;
+    }
+  check:
+    calls: ['total(List.of(new {{idea.kind}}(), new {{idea.kind}}(), () -> 1))', 'total(List.of())']

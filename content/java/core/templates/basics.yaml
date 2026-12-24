@@ -1,0 +1,173 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- variables
+
+- id: declare-int-and-string
+  skills: [variables]
+  data: name-and-count
+  prompt: 'Declare an `int` named `count` set to {{count}}, and a `String` named `name` set to `{{name!r}}`.'
+  solution: |
+    «int» count = {{count}};
+    «String» name = {{name!r}};
+  check: { vars: [count, name] }
+
+- id: declare-double-and-boolean
+  skills: [variables]
+  data: priced-item
+  prompt: 'Declare a `double` named `price` set to `{{price!r}}`, and a `boolean` named `inStock` set to `true`.'
+  solution: |
+    «double» price = {{price!r}};
+    «boolean» inStock = true;
+  check: { vars: [price, inStock] }
+
+- id: exact-average
+  skills: [variables]
+  level: 2
+  data: total-and-count
+  prompt: 'Declare a `double` named `average` set to `total` divided by `count`, keeping the decimals.'
+  setup: |
+    int total = {{total}};
+    int count = {{count}};
+  solution: |
+    double average = «(double) total» / count;
+  check: { vars: [average] }
+
+- id: parse-int
+  skills: [variables]
+  level: 2
+  data: name-and-count
+  prompt: 'Turn the text in `text` into an `int` named `count`.'
+  setup: |
+    String text = "{{count}}";
+  solution: |
+    int count = «Integer.parseInt(text)»;
+  check: { vars: [count] }
+  require: ['method:parseInt']
+
+# ---------------------------------------------------------------- strings
+
+- id: string-trim-upper
+  skills: [strings]
+  data: two-words
+  prompt: 'Declare a `String` named `clean`: `raw` without the spaces around it, in upper case.'
+  setup: |
+    String raw = "  {{word}} ";
+  solution: |
+    String clean = raw.«trim().toUpperCase()»;
+  check: { vars: [clean] }
+
+- id: string-equals
+  skills: [strings]
+  data: two-words
+  prompt: 'Declare a `boolean` named `same` that says whether `actual` and `expected` hold the same text.'
+  setup: |
+    String expected = {{word!r}};
+    String actual = " {{word}} ".trim();
+  solution: |
+    boolean same = actual.«equals(expected)»;
+  check: { vars: [same] }
+  require: ['method:equals']
+
+- id: string-contains
+  skills: [strings]
+  data: two-words
+  prompt: 'Declare a `boolean` named `found` that says whether `title` contains `{{other!r}}`.'
+  setup: |
+    String title = "{{word}} and {{other}}";
+  solution: |
+    boolean found = title.«contains({{other!r}})»;
+  check: { vars: [found] }
+  require: ['method:contains']
+
+- id: string-substring
+  skills: [strings]
+  level: 2
+  data: two-words
+  prompt: 'Declare a `String` named `start` holding the first three letters of `word`.'
+  setup: |
+    String word = {{word!r}};
+  solution: |
+    String start = word.«substring(0, 3)»;
+  check: { vars: [start] }
+  require: ['method:substring']
+
+- id: string-format-price
+  skills: [strings]
+  level: 3
+  data: priced-item
+  prompt: 'Use `String.format` to build a `String` named `line` that reads `{{item}}: ${{shown}}`. Take the values from `item` and `price`, with two decimals.'
+  setup: |
+    String item = {{item!r}};
+    double price = {{price!r}};
+  solution: |
+    String line = «String.format("%s: $%.2f", item, price)»;
+  check: { vars: [line] }
+  require: ['method:format']
+
+# ---------------------------------------------------------------- if-else
+
+- id: if-else-pass
+  skills: [if-else]
+  data: name-and-count
+  prompt: 'Declare a `String` named `result`. With `if` and `else`, set it to `"pass"` when `score` is at least 10, and to `"fail"` otherwise.'
+  setup: |
+    int score = {{count}};
+  solution: |
+    String result;
+    «if (score >= 10)» {
+        result = "pass";
+    } «else» {
+        result = "fail";
+    }
+  check: { vars: [result] }
+  require: ['node:IF']
+
+- id: if-else-if-size
+  skills: [if-else]
+  level: 2
+  data: name-and-count
+  prompt: 'Declare a `String` named `size`. With `if`, `else if` and `else`, set it to `"small"` when `count` is under 6, `"medium"` when it is under 12, and `"large"` otherwise.'
+  setup: |
+    int count = {{count}};
+  solution: |
+    String size;
+    if (count < 6) {
+        size = "small";
+    } «else if (count < 12)» {
+        size = "medium";
+    } else {
+        size = "large";
+    }
+  check: { vars: [size] }
+  require: ['node:IF']
+
+- id: if-in-range
+  skills: [if-else]
+  data: name-and-count
+  prompt: 'With one `if` and `&&`, set `inRange` to `true` when `count` is more than 5 and less than 15.'
+  setup: |
+    int count = {{count}};
+    boolean inRange = false;
+  solution: |
+    if («count > 5 && count < 15») {
+        inRange = true;
+    }
+  check: { vars: [inRange] }
+  require: ['node:IF', 'node:CONDITIONAL_AND']
+
+- id: if-null-or-empty
+  skills: [if-else, strings]
+  level: 2
+  data: maybe-word
+  prompt: 'Declare a `String` named `shown`. With `if` and `else`, set it to `text`, or to `"none"` when `text` is `null` or empty.'
+  setup: |
+    String text = {{value!r}};
+  solution: |
+    String shown;
+    if (text == null || text.isEmpty()) {
+        shown = "none";
+    } else {
+        shown = text;
+    }
+  check: { vars: [shown] }
+  require: ['node:IF']

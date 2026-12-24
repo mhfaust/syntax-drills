@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { javaValidator } from './validation/java';
 import { pythonValidator } from './validation/python';
 import {
   checkOverviews,
@@ -23,6 +24,7 @@ type CreateValidator = (root: string, files: ContentFile[]) => Promise<LanguageV
 
 const packs: { dir: string; create: CreateValidator }[] = [
   { dir: 'content/python/core', create: pythonValidator },
+  { dir: 'content/java/core', create: javaValidator },
 ];
 
 function readTree(dir: string): ContentFile[] {

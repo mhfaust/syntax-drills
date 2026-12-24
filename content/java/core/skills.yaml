@@ -1,0 +1,83 @@
+# Java core skills, in the order new skills are introduced.
+# `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
+# Everything here works on Java 11, so it suits projects on older versions too.
+pack: java/core
+version: 1
+
+skills:
+  - id: variables
+    name: Variables and types
+    group: Basics
+    summary: Declare int, double, boolean and String variables, and convert between types.
+
+  - id: strings
+    name: Strings
+    group: Basics
+    summary: Compare with equals, and use trim, contains, substring and String.format.
+    requires: [variables]
+
+  - id: if-else
+    name: if / else
+    group: Control flow
+    summary: Branch on conditions, and combine them with && and ||.
+    requires: [variables]
+
+  - id: lists
+    name: List and ArrayList
+    group: Collections
+    summary: Create a list, then add, get, size and contains.
+    requires: [variables]
+
+  - id: for-each
+    name: for-each
+    group: Control flow
+    summary: Loop over the items of a collection.
+    requires: [lists]
+
+  - id: methods
+    name: Methods
+    group: Classes
+    summary: Declare a method with parameters and a return type.
+    requires: [variables]
+
+  - id: maps
+    name: Map and HashMap
+    group: Collections
+    summary: Look things up by key with put, get, getOrDefault and containsKey.
+    requires: [lists]
+
+  - id: classes
+    name: Classes
+    group: Classes
+    summary: Fields, a constructor and methods.
+    requires: [methods]
+
+  - id: interfaces
+    name: Interfaces
+    group: Classes
+    summary: Declare an interface, implement it, and use it as a type.
+    requires: [classes]
+
+  - id: try-catch
+    name: try / catch
+    group: Control flow
+    summary: Catch and throw exceptions, and clean up with finally or try-with-resources.
+    requires: [if-else, methods]
+
+  - id: lambdas
+    name: Lambdas
+    group: Functional
+    summary: Pass code as a value with x -> ... and Type::method.
+    requires: [methods, lists]
+
+  - id: streams
+    name: Streams, filter and map
+    group: Functional
+    summary: Turn one list into another with filter, map, sorted and collect.
+    requires: [lambdas]
+
+  - id: stream-results
+    name: Stream results
+    group: Functional
+    summary: Get one answer from a stream with count, sum, anyMatch, joining and findFirst.
+    requires: [streams]

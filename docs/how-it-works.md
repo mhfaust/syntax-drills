@@ -22,8 +22,8 @@ The app asks four separate questions about each skill, and keeps a separate answ
 
 ## Skills and exercises
 
-There are 33 Python skills, such as `enumerate()` or dict comprehensions. Some depend on
-others: `range()` needs `for … in`, which needs lists. A new skill unlocks once you can
+Each language has its own skills, and your progress in one doesn't affect another. Some skills
+depend on others: in Python, `range()` needs `for … in`, which needs lists. A new skill unlocks once you can
 practice everything it depends on at the Write level.
 
 Exercises are written as templates that fill in fresh names and numbers each time, so you
@@ -54,10 +54,13 @@ variables, function results or printed output the exercise asks for. Your code d
 to match the reference, but if the exercise asks for a particular construct, such as a list
 comprehension, you do have to use it. Code that runs for more than 2 seconds is stopped.
 
-**Working but clunky code still passes.** If you write `for i in range(len(xs))`, you get
+Java is built with CheerpJ, which downloads the first time you open Java. The first check can
+take about 10 seconds.
+
+**Working but clunky code still passes.** In Python, if you write `for i in range(len(xs))`, you get
 credit plus a note about `enumerate()`. The app also acts on it: the skill that teaches the
 better form becomes due now, or goes to the front of the new skills if you haven't started
-it. Nine patterns like this are recognized.
+it. Nine Python patterns like this are recognized, and none in Java yet.
 
 ## Scoring: fluent, correct or slow
 

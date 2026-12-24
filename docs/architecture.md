@@ -1,7 +1,7 @@
 # Architecture
 
-A local-first browser app. Python runs in the browser (Pyodide in a Web Worker); practice
-history lives in IndexedDB. There is no backend.
+A local-first browser app. Python (Pyodide) and Java (CheerpJ) run in Web Workers;
+practice history lives in IndexedDB. There is no backend.
 
 ## Module map
 
@@ -13,12 +13,14 @@ src/
     ports/              interfaces: LanguageRuntime, AttemptStore, IdentityProvider, Clock
     events.ts           domain events + a tiny bus
   languages/pyodide/    the Pyodide worker, shared by every language that runs in it
-  languages/python/     Python harness (generate + grade), runtime, content loader
+  languages/shared/     data generators, template rendering, pack loader and worker client
+  languages/java/       CheerpJ worker, Java harness (grade), runtime
+  languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, local identity
   app/                  React UI: home, session, summary, skills, reference, editor;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
-content/python/core/    skills.yaml + templates/*.yaml + overviews/<skill-id>.md
+content/<language>/core/ skills.yaml + templates/*.yaml + overviews/<skill-id>.md
 scripts/                validate-content.ts; validation/ has shared and per-language checks
 ```
 
@@ -60,6 +62,22 @@ engine and starts its runtime.
   passes it to each runtime that needs Pyodide; the worker installs a harness per language
   (`languages/pyodide/worker.ts`). When one language's code times out, the worker is
   replaced, and calls waiting from another language run again in the new one.
+
+### Java
+
+Java 25, though the content so far sticks to what Java 11 has.
+
+- **Harness** (`languages/java/harness/src`): Java that compiles the learner's code and the
+  reference solution with the real `javac`, runs both and compares the results. It's committed
+  as `harness.jar`; run `npm run build-java-harness` after changing it (needs JDK 25). A test fails if the jar is out of date.
+- **CheerpJ** runs it in a Web Worker, loaded from CheerpJ's servers (see
+  [ideas.md](ideas.md#running-and-grading-java-in-the-browser) for the license and limits).
+- **Loops** get a guard call that stops them after 2 seconds, so the JVM survives. What a guard
+  can't see, such as an endless stream, is stopped by replacing the worker after 4 seconds.
+- **Line numbers**: CheerpJ's stack traces have none, so the harness records each line as it
+  runs.
+- **Tests**: `gradingCases.ts` lists what the grader should say. The tests run it on a local
+  JDK 25, found by `findJdk.ts` whatever `java` is on the PATH, and are skipped without one. CheerpJ needs a browser, so it isn't part of `npm run check`.
 
 ## How a session works
 
@@ -126,10 +144,13 @@ v0 simplifications worth knowing:
 
 Templates are YAML (`content/python/core/templates/`). Each has a seeded `generate` block,
 read-only `setup`, an idiomatic `solution` with `<<blanks>>` for the fill level, and
-`check`s compared against the solution. `npm run validate-content` runs every template
+`check`s compared against the solution. A
+template can name a shared TypeScript generator with `data` instead of writing a `generate`
+block; see [exercise-format.md](exercise-format.md). `npm run validate-content` runs every template
 over 20 seeds in Node's Pyodide and fails on anything that would mislead a learner. The
 checks every language goes through are in `scripts/validation/sharedChecks.ts`; each language
-supplies its grader, template markup and overview checks (`scripts/validation/python.ts`).
+supplies its grader, template markup and overview checks (`scripts/validation/<language>.ts`).
+Java's needs JDK 25, and its header says how ` ```java ` examples are checked.
 
 Each skill also has an overview card (`content/python/core/overviews/<skill-id>.md`): a
 short Markdown cheat sheet with the forms, a few examples and the common slips, shown on
@@ -141,9 +162,9 @@ only compiled. The validator fails if a skill has no card.
 
 ## Where the future ideas plug in
 
-| Idea             | Seam that already exists                                                                                                                      | What's left                                                                               |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| More languages   | `LanguageRuntime`, `createLanguages`, a shareable `PyodideWorker`, per-language content folders and validators, `app/editor/languageModes.ts` | a runtime, a content pack, a validator and an editor mode per language; a language picker |
-| Cloud deployment | static build (`npm run build`), code runs client-side                                                                                         | a host; a sync API for the attempt log once there are accounts                            |
-| Login            | `IdentityProvider`, `learnerId` on every attempt                                                                                              | an OAuth provider; claim `'local'` attempts on first sign-in                              |
-| Gamification     | `EventBus` with session, attempt and skill events; full history replayable                                                                    | listeners and UI; XP/streaks can be computed from existing history                        |
+| Idea             | Seam that already exists                                                                                                                      | What's left                                                            |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| More languages   | `LanguageRuntime`, `createLanguages`, a shareable `PyodideWorker`, per-language content folders and validators, `app/editor/languageModes.ts` | a runtime, a content pack, a validator and an editor mode per language |
+| Cloud deployment | static build (`npm run build`), code runs client-side                                                                                         | a host; a sync API for the attempt log once there are accounts         |
+| Login            | `IdentityProvider`, `learnerId` on every attempt                                                                                              | an OAuth provider; claim `'local'` attempts on first sign-in           |
+| Gamification     | `EventBus` with session, attempt and skill events; full history replayable                                                                    | listeners and UI; XP/streaks can be computed from existing history     |

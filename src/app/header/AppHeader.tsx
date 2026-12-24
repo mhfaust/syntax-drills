@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import styles from '@/app/header/header.module.css';
+import { LanguagePicker } from '@/app/header/LanguagePicker';
 import { useServices } from '@/app/services';
 import { nextThemeChoice, useTheme, type ThemeChoice } from '@/app/theme';
 
@@ -34,7 +35,7 @@ export function AppHeader({ children }: Props) {
           </span>
           syntax-drills
         </Link>
-        <span className={styles.language}>{content.languageName.toLowerCase()}</span>
+        <LanguagePicker />
         <nav
           className={styles.nav}
           aria-label="Main"

@@ -1,0 +1,100 @@
+# ---------------------------------------------------------------- try-catch
+
+- id: try-parse-or-default
+  skills: [try-catch]
+  data: maybe-number-text
+  prompt: 'Declare an `int` named `count`. Set it to the number in `text`, or to -1 when `Integer.parseInt` throws a `NumberFormatException`.'
+  setup: |
+    String text = {{text!r}};
+  solution: |
+    int count;
+    «try» {
+        count = Integer.parseInt(text);
+    } «catch (NumberFormatException e)» {
+        count = -1;
+    }
+  check: { vars: [count] }
+  require: ['node:TRY', 'method:parseInt']
+
+- id: try-catch-finally
+  skills: [try-catch]
+  level: 2
+  data: two-words
+  prompt: 'Call `door.use()`. Catch the `IllegalStateException` it throws and print its message. Call `door.close()` in a `finally` block.'
+  setup: |
+    class Door {
+        boolean open = true;
+        void use() { throw new IllegalStateException({{word!r}}); }
+        void close() { open = false; }
+    }
+    Door door = new Door();
+  solution: |
+    try {
+        door.use();
+    } «catch (IllegalStateException e)» {
+        System.out.println(«e.getMessage()»);
+    } «finally» {
+        door.close();
+    }
+  check: { calls: ['door.open'], stdout: true }
+  require: ['finally']
+
+- id: throw-illegal-argument
+  skills: [try-catch]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a method `check` that takes an `int` named `n` and returns it. When `n` is less than {{count}}, throw an `IllegalArgumentException` with the message `"too small"` instead.'
+  place: members
+  setup: |
+    String tryCheck(int n) {
+        try {
+            return "gave " + check(n);
+        } catch (IllegalArgumentException e) {
+            return "threw " + e.getMessage();
+        }
+    }
+  solution: |
+    int check(int n) {
+        if (n < {{count}}) {
+            «throw new IllegalArgumentException("too small")»;
+        }
+        return n;
+    }
+  check: { calls: ['tryCheck({{count}})', 'tryCheck({{count}} - 1)'] }
+  require: ['node:THROW']
+
+- id: try-with-resources
+  skills: [try-catch]
+  level: 3
+  data: two-words
+  prompt: 'With try-with-resources, open a `new Log()` named `log` and call `log.write({{word!r}})`. The log should close by itself.'
+  setup: |
+    class Log implements AutoCloseable {
+        void write(String text) { System.out.println(text); }
+        public void close() { System.out.println("closed"); }
+    }
+  solution: |
+    «try (Log log = new Log())» {
+        log.write({{word!r}});
+    }
+  check: { stdout: true }
+  require: ['try-with-resources']
+
+- id: total-of-parsed
+  skills: [try-catch, for-each]
+  level: 3
+  data: mixed-texts
+  prompt: 'Declare an `int` named `total`. With a for-each loop, add up the texts that `Integer.parseInt` can read, and skip those that throw a `NumberFormatException`.'
+  setup: |
+    List<String> texts = {{texts!r}};
+  solution: |
+    int total = 0;
+    for (String text : texts) {
+        try {
+            total += Integer.parseInt(text);
+        } catch (NumberFormatException e) {
+            continue;
+        }
+    }
+  check: { vars: [total] }
+  require: ['node:ENHANCED_FOR_LOOP', 'node:TRY']
