@@ -1,7 +1,14 @@
 import type { ContentPack, Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content';
 import type { LanguageId } from '@/core/model/ids';
 
-export type GradeOutcome = 'pass' | 'fail' | 'syntax-error' | 'runtime-error' | 'timeout';
+export type GradeOutcome =
+  | 'pass'
+  | 'fail'
+  | 'syntax-error'
+  /** Well-formed code a compiled language rejects, such as a type mismatch. */
+  | 'compile-error'
+  | 'runtime-error'
+  | 'timeout';
 
 export type GradeResult = {
   outcome: GradeOutcome;

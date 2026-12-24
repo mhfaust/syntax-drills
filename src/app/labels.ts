@@ -37,6 +37,7 @@ export const OUTCOME_LABEL: Record<GradeOutcome, string> = {
   pass: 'Correct',
   fail: 'Not quite',
   'syntax-error': 'Syntax error',
+  'compile-error': "Doesn't compile",
   'runtime-error': 'Error while running',
   timeout: 'Timed out',
 };

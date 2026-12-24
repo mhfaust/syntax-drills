@@ -1,18 +1,18 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { HarnessName, WorkerRequest, WorkerResponse } from '@/languages/pyodide/protocol';
-import { PyodideWorker, WorkerTimeout } from '@/languages/pyodide/PyodideWorker';
+import { HarnessWorker, WorkerTimeout } from '@/languages/shared/HarnessWorker';
+import type { WorkerRequest, WorkerResponse } from '@/languages/shared/workerProtocol';
 
-/* Stands in for a second language in the same worker; only Python exists so far. */
-const OTHER = 'other' as HarnessName;
+type Harness = 'python' | 'other';
 
 /** Answers calls with `<harness>:<method>`, except 'hang', which blocks it for good. */
 class FakeWorker {
   onmessage: ((event: { data: WorkerResponse }) => void) | null = null;
-  requests: WorkerRequest[] = [];
+  onerror: ((event: { message: string }) => void) | null = null;
+  requests: WorkerRequest<Harness>[] = [];
   terminated = false;
   private stuck = false;
 
-  postMessage(request: WorkerRequest) {
+  postMessage(request: WorkerRequest<Harness>) {
     this.requests.push(request);
     this.stuck ||= request.type === 'call' && request.method === 'hang';
     if (this.stuck) {
@@ -32,67 +32,75 @@ class FakeWorker {
 }
 
 let workers: FakeWorker[];
-let pyodide: PyodideWorker;
+let worker: HarnessWorker<Harness>;
 
 beforeEach(() => {
   vi.useFakeTimers();
   workers = [];
-  pyodide = new PyodideWorker(() => {
-    const worker = new FakeWorker();
-    workers.push(worker);
-    return worker as unknown as Worker;
+  worker = new HarnessWorker<Harness>(() => {
+    const fake = new FakeWorker();
+    workers.push(fake);
+    return fake as unknown as Worker;
   });
 });
 afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('PyodideWorker', () => {
+describe('HarnessWorker', () => {
   it('starts no worker until a harness is needed', () => {
     expect(workers).toHaveLength(0);
   });
 
   it('runs two languages in one worker, loading each once', async () => {
-    expect(await pyodide.call('python', 'grade', [], 100)).toBe('python:grade');
-    expect(await pyodide.call(OTHER, 'grade', [], 100)).toBe('other:grade');
-    await pyodide.load('python');
+    expect(await worker.call('python', 'grade', [], 100)).toBe('python:grade');
+    expect(await worker.call('other', 'grade', [], 100)).toBe('other:grade');
+    await worker.load('python');
     expect(workers).toHaveLength(1);
     const loads = workers[0]!.requests.filter((r) => r.type === 'load').map((r) => r.harness);
-    expect(loads).toEqual(['python', OTHER]);
+    expect(loads).toEqual(['python', 'other']);
   });
 
   it('times out a stuck call, and restarts with every harness that was loaded', async () => {
-    await pyodide.load('python');
-    await pyodide.load(OTHER);
-    const stuck = expect(pyodide.call('python', 'hang', [], 100)).rejects.toThrow(WorkerTimeout);
+    await worker.load('python');
+    await worker.load('other');
+    const stuck = expect(worker.call('python', 'hang', [], 100)).rejects.toThrow(WorkerTimeout);
     await vi.advanceTimersByTimeAsync(100);
     await stuck;
-    pyodide.restart();
+    worker.restart();
     expect(workers[0]!.terminated).toBe(true);
-    expect(workers[1]!.requests.map((r) => r.harness)).toEqual(['python', OTHER]);
-    expect(await pyodide.call('python', 'grade', [], 100)).toBe('python:grade');
+    expect(workers[1]!.requests.map((r) => r.harness)).toEqual(['python', 'other']);
+    expect(await worker.call('python', 'grade', [], 100)).toBe('python:grade');
   });
 
   it('reruns another language’s waiting call after a restart, with a fresh time limit', async () => {
-    await pyodide.load('python');
-    await pyodide.load(OTHER);
-    const stuck = expect(pyodide.call('python', 'hang', [], 100)).rejects.toThrow(WorkerTimeout);
+    await worker.load('python');
+    await worker.load('other');
+    const stuck = expect(worker.call('python', 'hang', [], 100)).rejects.toThrow(WorkerTimeout);
     await vi.advanceTimersByTimeAsync(50);
-    const waiting = pyodide.call(OTHER, 'instantiate', [], 100);
+    const waiting = worker.call('other', 'instantiate', [], 100);
     await vi.advanceTimersByTimeAsync(50);
     await stuck;
-    pyodide.restart();
+    worker.restart();
     expect(await waiting).toBe('other:instantiate');
   });
 
   it('finishes a load that was waiting when the worker was replaced', async () => {
-    await pyodide.load('python');
-    const stuck = expect(pyodide.call('python', 'hang', [], 100)).rejects.toThrow(WorkerTimeout);
+    await worker.load('python');
+    const stuck = expect(worker.call('python', 'hang', [], 100)).rejects.toThrow(WorkerTimeout);
     await vi.advanceTimersByTimeAsync(0);
-    const loading = pyodide.load(OTHER);
+    const loading = worker.load('other');
     await vi.advanceTimersByTimeAsync(100);
     await stuck;
-    pyodide.restart();
+    worker.restart();
     await expect(loading).resolves.toBeUndefined();
+  });
+
+  it('fails waiting calls when the worker breaks', async () => {
+    await worker.load('python');
+    const waiting = expect(worker.call('python', 'hang', [], null)).rejects.toThrow('no such file');
+    await vi.advanceTimersByTimeAsync(0);
+    workers[0]!.onerror!({ message: 'no such file' });
+    await waiting;
   });
 });

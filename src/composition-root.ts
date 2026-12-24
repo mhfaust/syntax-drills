@@ -8,11 +8,11 @@ import { createLanguages } from '@/app/languages';
 import type { SharedServices } from '@/app/services';
 import { createEventBus } from '@/core/events';
 import { systemClock } from '@/core/ports/clock';
-import { PyodideWorker } from '@/languages/pyodide/PyodideWorker';
+import { createPyodideWorker } from '@/languages/pyodide/PyodideWorker';
 
 export async function createServices(): Promise<SharedServices> {
   /* Shared by every language that runs in Pyodide. It starts when one of them loads. */
-  const pyodide = new PyodideWorker();
+  const pyodide = createPyodideWorker();
 
   return {
     learner: await new LocalIdentity().current(),

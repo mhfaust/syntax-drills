@@ -1,9 +1,10 @@
 import type { Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content';
 import type { GradeResult, LanguageRuntime } from '@/core/ports/language';
-import { WorkerTimeout, type PyodideWorker } from '@/languages/pyodide/PyodideWorker';
+import type { PyodideWorker } from '@/languages/pyodide/PyodideWorker';
 import type { InstantiateResult } from '@/languages/python/harness';
 import { instantiatePython } from '@/languages/python/instantiatePython';
 import { PYTHON } from '@/languages/python/pythonContent';
+import { WorkerTimeout } from '@/languages/shared/HarnessWorker';
 
 /** Learner code gets this long per submission before the worker is replaced. */
 const GRADE_TIMEOUT_MS = 2000;

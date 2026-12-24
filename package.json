@@ -13,6 +13,7 @@
     "test:watch": "vitest",
     "boundaries": "depcruise src --config .dependency-cruiser.cjs",
     "validate-content": "tsx scripts/validate-content.ts",
+    "build-java-harness": "tsx scripts/build-java-harness.ts",
     "format": "prettier --write .",
     "check": "npm run typecheck && npm run lint && npm run test && npm run boundaries && npm run validate-content",
     "lint": "oxlint",
