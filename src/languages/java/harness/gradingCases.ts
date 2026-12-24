@@ -190,6 +190,15 @@ export const GRADING_CASES: GradingCase[] = [
     'String size = switch (n) { case 3 -> "medium" /* ; */; default -> "x"; };',
   ),
   pass('text block', text),
+  pass(
+    'generic class',
+    payload({
+      place: 'members',
+      solution:
+        'class Box<T> {\n  T value;\n  Box(T value) { this.value = value; }\n  T get() { return value; }\n}',
+      calls: ['new Box<>(3).get() + 1', 'new Box<>("a").get()'],
+    }),
+  ),
   pass('pattern matching', shapes),
   pass(
     'instanceof pattern used after an early return',

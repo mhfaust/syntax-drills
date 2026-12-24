@@ -30,6 +30,16 @@ describe.skipIf(jdk === null)(`the Java grader (JDK ${JAVA_VERSION})`, () => {
     }
   });
 
+  it('gives the same grade every time, though the compiler is reused', async () => {
+    for (const { payload, code, expected } of GRADING_CASES) {
+      if (expected.outcome !== 'timeout') {
+        const first = await java.grade(payload, code);
+        expect(await java.grade(payload, code)).toEqual(first);
+        expect(await java.grade(payload, code)).toEqual(first);
+      }
+    }
+  });
+
   it('reports a broken exercise instead of blaming the learner', async () => {
     const { payload } = GRADING_CASES[0]!;
     await expect(java.grade({ ...payload, solution: 'int total = ;' }, '')).rejects.toThrow(

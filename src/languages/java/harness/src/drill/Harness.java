@@ -38,14 +38,21 @@ public final class Harness {
   }
 
   private static final long LOOP_LIMIT_MS = 2000;
+  /**
+   * Prefixes of the wrapper classes' names. Each exercise adds a new number, because the reused
+   * compiler can remember classes nested in an earlier wrapper. With the same full name, a
+   * generic `Box<T>` compiled every other time.
+   */
   static final String LEARNER = "Drill";
   private static final String REFERENCE = "Reference";
+  private static int exercises = 0;
 
   private static Compiler compiler;
 
   /* What `compile` leaves for `run`. */
   private static Compiler.Loader loader;
   private static Program learner;
+  private static Program reference;
   private static Instrument instrumented;
   private static List<String> variables;
   private static List<String> checks;
@@ -88,13 +95,14 @@ public final class Harness {
     required = lines(require);
     comparePrinted = stdout.equals("true");
     boolean members = place.equals("members");
-    learner = new Program(LEARNER, members, setup, code, checks);
+    exercises++;
+    learner = new Program(LEARNER + exercises, members, setup, code, checks);
 
     List<Diagnostic<? extends JavaFileObject>> errors = new ArrayList<>();
     Program program = learner;
     instrumented =
         compiler.with(
-            List.of(new Compiler.Source(LEARNER, learner.source)),
+            List.of(new Compiler.Source(learner.className, learner.source)),
             errors,
             (task) -> {
               try {
@@ -109,18 +117,18 @@ public final class Harness {
       return syntaxError(errors.get(0));
     }
 
-    Program reference = new Program(REFERENCE, members, setup, solution, checks);
+    reference = new Program(REFERENCE + exercises, members, setup, solution, checks);
     loader =
         compiler.compile(
             List.of(
-                new Compiler.Source(LEARNER, instrumented.source),
-                new Compiler.Source(REFERENCE, reference.source)),
+                new Compiler.Source(learner.className, instrumented.source),
+                new Compiler.Source(reference.className, reference.source)),
             errors);
     if (loader != null) {
       return "";
     }
     for (Diagnostic<? extends JavaFileObject> error : errors) {
-      if (((Compiler.Source) error.getSource()).className.equals(LEARNER)) {
+      if (((Compiler.Source) error.getSource()).className.equals(learner.className)) {
         return compileError(error);
       }
     }
@@ -130,12 +138,12 @@ public final class Harness {
 
   /** Runs what `compile` compiled. */
   public static String run() throws Exception {
-    Run expected = execute(REFERENCE);
+    Run expected = execute(reference.className);
     if (expected.error != null) {
       throw new IllegalStateException("The reference solution failed", expected.error);
     }
     Guard$.start(LOOP_LIMIT_MS, instrumented.slots.size());
-    Run actual = execute(LEARNER);
+    Run actual = execute(learner.className);
     if (Guard$.tripped) {
       return grade(
           "timeout",
@@ -288,6 +296,8 @@ public final class Harness {
 
   private static String describe(String construct) {
     switch (construct) {
+      case "node:ENUM":
+        return "an enum";
       case "node:INTERFACE":
         return "an interface";
       case "node:THROW":

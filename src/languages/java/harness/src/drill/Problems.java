@@ -100,7 +100,7 @@ final class Problems {
 
   /** Hides the class and method around the code, and shortens `java.lang.String`. */
   private static String withoutWrapper(String message) {
-    String wrapper = Pattern.quote(Harness.LEARNER);
+    String wrapper = Harness.LEARNER + "\\d+";
     return message
         .replaceAll("\\bjava\\.(?:[a-z]+\\.)+(?=[A-Z])", "")
         .replaceAll("\\b" + wrapper + "\\.(?=\\w)", "")
