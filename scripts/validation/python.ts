@@ -3,6 +3,7 @@ import path from 'node:path';
 import { loadPyodide } from 'pyodide';
 import type { ContentFile, LanguageValidator } from './validator';
 import { HARNESS_MODULES, installHarness, type HarnessSources } from '@/languages/python/harness';
+import { instantiatePython } from '@/languages/python/instantiatePython';
 import { loadPythonPack, type PythonTemplateSpec } from '@/languages/python/pythonContent';
 
 /*
@@ -67,17 +68,19 @@ export async function pythonValidator(
   return {
     content: loadPythonPack(files),
     runtime: {
-      instantiate: async (template, seed, scaffold) => ({
-        templateId: template.id,
-        seed,
-        ...harness.instantiate(template.spec as PythonTemplateSpec, seed, scaffold),
-      }),
+      instantiate: (template, seed, scaffold) =>
+        instantiatePython(template, seed, scaffold, async (...args) =>
+          harness.instantiate(...args),
+        ),
       grade: async (exercise, code) => harness.grade(exercise.payload, code),
     },
     leftoverMarkup: /\{\{|\}\}|<<|>>/,
-    isGenerated: (template) => (template.spec as PythonTemplateSpec).generate.trim() !== '',
+    isGenerated: (template) => {
+      const { data, generate } = template.spec as PythonTemplateSpec;
+      return data !== undefined || generate.trim() !== '';
+    },
     overviewFences: '```python or ```python form',
-    checkOverviewBlock(info, code) {
+    async checkOverviewBlock(info, code) {
       const [language, mode = 'run'] = info.split(/\s+/);
       return language === 'python' ? (JSON.parse(checkExample(code, mode)) as string[]) : null;
     },

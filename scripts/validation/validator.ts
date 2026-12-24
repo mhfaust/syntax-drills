@@ -1,7 +1,7 @@
 import type { ContentPack, ExerciseTemplate } from '@/core/model/content';
 import type { LanguageRuntime } from '@/core/ports/language';
 
-export type ContentFile = { path: string; text: string };
+export type { ContentFile } from '@/languages/shared/contentPack';
 
 /** What a language supplies so its content can go through the shared checks. */
 export type LanguageValidator = {
@@ -18,5 +18,7 @@ export type LanguageValidator = {
   /** The fence a code block must use, for the error when one doesn't. */
   overviewFences: string;
   /** Problems in one overview code block, or null if its fence isn't this language's. */
-  checkOverviewBlock(info: string, code: string): string[] | null;
+  checkOverviewBlock(info: string, code: string): Promise<string[] | null>;
+  /** Ends anything the validator started. */
+  stop?(): void;
 };

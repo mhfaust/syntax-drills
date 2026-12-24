@@ -66,8 +66,7 @@
 - id: truthy-is-none
   skills: [truthiness]
   prompt: 'Set `label` to "missing" if `value` is None, otherwise to `value` itself.'
-  generate: |
-    value = pick(rng, [None, pick(rng, WORDS)])
+  data: maybe-word
   setup: |
     value = {{value!r}}
   solution: |

@@ -119,7 +119,7 @@ export async function checkTemplates(
 
         const fill = await runtime.instantiate(template, seed, 'fill');
         if (template.skillIds.length === 1 && fill.scaffold !== 'fill') {
-          fail(seed, 'single-skill template has no <<blanks>> for the fill level');
+          fail(seed, 'single-skill template has no marked blanks for the fill level');
         }
         if (
           fill.scaffold === 'fill' &&
@@ -142,10 +142,10 @@ export async function checkTemplates(
 }
 
 /** Every code block in every overview works. Returns how many blocks were checked. */
-export function checkOverviews(
+export async function checkOverviews(
   { content, checkOverviewBlock, overviewFences }: LanguageValidator,
   { errors }: Report,
-): number {
+): Promise<number> {
   let examples = 0;
   for (const skill of content.skills) {
     for (const block of parseMarkdown(skill.overview ?? '')) {
@@ -154,7 +154,7 @@ export function checkOverviews(
       }
       const label = `${skill.id} overview, block "${block.code.split('\n')[0]}"`;
       try {
-        const problems = checkOverviewBlock(block.info, block.code);
+        const problems = await checkOverviewBlock(block.info, block.code);
         if (problems === null) {
           errors.push(`${skill.id} overview: code block must be ${overviewFences}`);
           continue;

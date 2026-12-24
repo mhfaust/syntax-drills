@@ -1,5 +1,8 @@
 # Template format (see src/languages/python/pythonContent.ts for the schema):
-#   generate  Python run with a seeded `rng`; assigned names become {{placeholders}}
+#   data      a generator in src/languages/shared/generators.ts, whose fields become
+#             {{placeholders}}: {{x}} is plain text, {{x!r}} is the value as Python code
+#   generate  the older way to do the same (use one or the other): Python run with a seeded
+#             `rng`; assigned names become {{placeholders}}, which may be expressions
 #   setup     read-only code shown above the editor
 #   solution  the idiomatic answer; <<...>> marks the blanks for the fill level
 #   check     vars / calls / stdout compared against the solution's
@@ -21,16 +24,13 @@
 
 - id: list-append
   skills: [list-basics]
-  prompt: 'Add {{extra!r}} to the end of `{{L.many}}`.'
-  generate: |
-    L = labels(rng, n=5)
-    extra = L.items[-1]
-    items = L.items[:-1]
+  prompt: 'Add {{extra!r}} to the end of `{{label.many}}`.'
+  data: list-and-extra
   setup: |
-    {{L.many}} = {{items!r}}
+    {{label.many}} = {{items!r}}
   solution: |
-    {{L.many}}.<<append>>({{extra!r}})
-  check: { vars: ['{{L.many}}'] }
+    {{label.many}}.<<append>>({{extra!r}})
+  check: { vars: ['{{label.many}}'] }
 
 - id: list-len-and-first
   skills: [list-basics]
@@ -50,12 +50,9 @@
 - id: dict-lookup
   skills: [dict-basics]
   prompt: 'Store the price of {{key!r}} from `prices` in `price`.'
-  generate: |
-    L = labels(rng, n=4, kinds=['fruit', 'tool'])
-    table = dict(zip(L.items, prices(rng, 4)))
-    key = pick(rng, L.items)
+  data: price-table
   setup: |
-    prices = {{table!r}}
+    prices = {{prices!r}}
   solution: |
     price = prices<<[{{key!r}}]>>
   check: { vars: [price] }
@@ -254,9 +251,7 @@
   skills: [tuple-unpacking]
   level: 2
   prompt: 'Each item in `pairs` is a (name, score) tuple. Print each one like `Ana scored 9` (pass the pieces to `print`), unpacking the pair in the for statement.'
-  generate: |
-    names = sample(rng, FIRST_NAMES, 3)
-    pairs = list(zip(names, ints(rng, 3, 1, 10)))
+  data: name-score-pairs
   setup: |
     pairs = {{pairs!r}}
   solution: |

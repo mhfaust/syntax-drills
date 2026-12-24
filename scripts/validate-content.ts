@@ -41,7 +41,8 @@ for (const { dir, create } of packs) {
   const report: Report = { errors: [], warnings: [] };
   checkStructure(validator, files, report);
   await checkTemplates(validator, report);
-  const examples = checkOverviews(validator, report);
+  const examples = await checkOverviews(validator, report);
+  validator.stop?.();
 
   for (const w of report.warnings) {
     console.warn(`warning: ${w}`);

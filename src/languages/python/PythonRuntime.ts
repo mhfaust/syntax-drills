@@ -2,6 +2,7 @@ import type { Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content'
 import type { GradeResult, LanguageRuntime } from '@/core/ports/language';
 import { WorkerTimeout, type PyodideWorker } from '@/languages/pyodide/PyodideWorker';
 import type { InstantiateResult } from '@/languages/python/harness';
+import { instantiatePython } from '@/languages/python/instantiatePython';
 import { PYTHON } from '@/languages/python/pythonContent';
 
 /** Learner code gets this long per submission before the worker is replaced. */
@@ -21,18 +22,19 @@ export class PythonRuntime implements LanguageRuntime {
     return this.pyodide.load('python');
   }
 
-  async instantiate(
-    template: ExerciseTemplate,
-    seed: number,
-    scaffold: Scaffold,
-  ): Promise<Exercise> {
-    const result = (await this.pyodide.call(
-      'python',
-      'instantiate',
-      [template.spec, seed, scaffold],
-      INSTANTIATE_TIMEOUT_MS,
-    )) as InstantiateResult;
-    return { templateId: template.id, seed, ...result };
+  instantiate(template: ExerciseTemplate, seed: number, scaffold: Scaffold): Promise<Exercise> {
+    return instantiatePython(
+      template,
+      seed,
+      scaffold,
+      async (...args) =>
+        (await this.pyodide.call(
+          'python',
+          'instantiate',
+          args,
+          INSTANTIATE_TIMEOUT_MS,
+        )) as InstantiateResult,
+    );
   }
 
   async grade(exercise: Exercise, code: string): Promise<GradeResult> {
