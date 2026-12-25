@@ -1,6 +1,7 @@
 # Architecture
 
-A local-first browser app. Python and SQL (Pyodide) and Java (CheerpJ) run in Web Workers;
+A local-first browser app. Python and SQL (Pyodide), Java (CheerpJ) and Bash (just-bash) run in Web
+Workers;
 practice history lives in IndexedDB. There is no backend.
 
 ## Module map
@@ -16,6 +17,7 @@ src/
   languages/shared/     data generators, template rendering, pack loader and worker client
   languages/java/       CheerpJ worker, Java harness (grade), runtime
   languages/sql/        SQL harness (grade, in SQLite), runtime
+  languages/bash/       just-bash worker, Bash harness (grade), runtime
   languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, local identity
   app/                  React UI: landing (the home page), home (a language's Practice
@@ -101,6 +103,27 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   `-- → Ana | 20` comments after each query. A change followed by a query shows the table afterwards.
 - **Not caught**: SQL that SQLite accepts and other databases don't, such as a column alias in
   `WHERE`, or an ungrouped column that has one value per group.
+
+### Bash
+
+- **[just-bash](https://github.com/vercel-labs/just-bash)**, a bash interpreter in TypeScript with
+  files in memory, in a Web Worker of its own. Its version is pinned, since an update could change
+  grades. `noZlib.ts` replaces the one Node module it needs, for gzip.
+- **Grading** (`languages/bash/harness.ts`) runs the answer and the solution in new shells, with the
+  data shown and then with each hidden case. It compares what the template's `check` names: output,
+  variables, files, or what calls to a function do. An error message the solution doesn't give
+  always fails.
+- **Syntax errors** are found before running anything, by parsing the code after an `exit`.
+- **Endless loops** stop at 5000 steps, which keeps the worker. `sleep` returns at once.
+- **Real bash**: `npm run validate-content` also runs every solution and overview example in the newest
+  bash on the computer (`scripts/validation/realBash.ts`), and they must do the same there. It warns
+  and skips this without one.
+- **bash 3.2**, which macOS comes with, runs everything so far. A skill that needs bash 4 or later,
+  such as associative arrays, needs a newer one installed to check it.
+- **Overview cards**: each ` ```bash ` block is a script run in an empty folder, and every line it
+  prints must be shown with `# → text`.
+- **Not caught**: a learner's valid answer that just-bash gets wrong. Known differences are in
+  [ideas.md](ideas.md#more-bash).
 
 ## How a session works
 

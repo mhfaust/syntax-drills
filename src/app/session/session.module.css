@@ -272,6 +272,39 @@
   padding: 10px 18px 16px;
 }
 
+.files {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 32px;
+  padding: 10px 18px 16px;
+  font-family: var(--font-code);
+  font-size: 13px;
+  color: var(--text-soft);
+}
+
+.files figure {
+  min-width: 0;
+  max-width: 100%;
+  margin: 0;
+}
+
+/* Spaces in a file's name matter as much as those in its text. */
+.files figcaption {
+  padding-bottom: 6px;
+  font-weight: 600;
+  color: var(--text);
+  white-space: pre-wrap;
+}
+
+.files pre {
+  margin: 0;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  font: inherit;
+  overflow-x: auto;
+}
+
 /* ---------------------------------------------------------------- feedback */
 
 .feedbackError,

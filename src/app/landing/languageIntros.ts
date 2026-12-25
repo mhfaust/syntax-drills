@@ -21,4 +21,8 @@ export const LANGUAGE_INTROS: Record<LanguageId, LanguageIntro> = {
     snippet: 'SELECT city, COUNT(*)\nFROM orders\nGROUP BY city;',
     range: 'from SELECT to recursive queries',
   },
+  bash: {
+    snippet: 'for file in *.txt; do\n  mv "$file" "${file%.txt}.md"\ndone',
+    range: 'from quotes to functions',
+  },
 };

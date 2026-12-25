@@ -33,6 +33,10 @@ export async function createServices(): Promise<SharedServices> {
         name: 'SQL',
         load: async () => (await import('@/languages/sql/sqlLanguage')).createSql(pyodide),
       },
+      bash: {
+        name: 'Bash',
+        load: async () => (await import('@/languages/bash/bashLanguage')).createBash(),
+      },
     }),
   };
 }

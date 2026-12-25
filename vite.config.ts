@@ -51,9 +51,15 @@ function servePyodide(): Plugin {
 export default defineConfig({
   plugins: [react(), servePyodide()],
   resolve: {
-    alias: { '@': path.join(root, 'src') },
+    alias: {
+      '@': path.join(root, 'src'),
+      /* just-bash's browser build imports it for gzip, which no drill uses. */
+      'node:zlib': path.join(root, 'src/languages/bash/noZlib.ts'),
+    },
   },
   worker: { format: 'es' },
+  /* Only a worker imports it, so the dev server would find it late and reload the page. */
+  optimizeDeps: { include: ['just-bash/browser'] },
   server: { port: 5199, strictPort: true },
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],

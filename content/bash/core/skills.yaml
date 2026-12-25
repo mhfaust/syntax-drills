@@ -1,0 +1,53 @@
+# Bash core skills, in the order new skills are introduced.
+# `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
+# So far everything also works in bash 3.2, the version macOS comes with.
+pack: bash/core
+version: 1
+
+skills:
+  - id: quotes
+    name: Variables and quotes
+    group: Basics
+    summary: Set a variable, and use its value without it being split or changed.
+
+  - id: substitution
+    name: Command output and arithmetic
+    group: Basics
+    summary: Use what a command prints with $(...), and calculate with $((...)).
+    requires: [quotes]
+
+  - id: if
+    name: if and tests
+    group: Control flow
+    summary: Test files, text and numbers with [[ ]] and (( )).
+    requires: [quotes]
+
+  - id: loops
+    name: Loops
+    group: Control flow
+    summary: Go through words, files, numbers and the lines of a file.
+    requires: [quotes]
+
+  - id: expansion
+    name: Parameter expansion
+    group: Values
+    summary: Give a default, cut off the start or end, and replace text with ${...}.
+    requires: [quotes]
+
+  - id: redirection
+    name: Redirection and pipes
+    group: Input and output
+    summary: Send output to a file, to standard error or to another command.
+    requires: [quotes]
+
+  - id: arrays
+    name: Arrays
+    group: Values
+    summary: Keep a list of values, add to it, count it and loop over it.
+    requires: [loops]
+
+  - id: functions
+    name: Functions
+    group: Functions
+    summary: Take arguments, keep variables local, and succeed or fail.
+    requires: [if]

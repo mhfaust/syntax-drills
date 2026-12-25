@@ -1,0 +1,77 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: greet-function
+  skills: [functions]
+  data: word
+  prompt: 'Write a function `greet` that prints `Hello, `, its first argument and `!`.'
+  solution: |
+    «greet() {»
+      echo "Hello, «$1»!"
+    «}»
+  check: { calls: ['greet {{word!r}}'] }
+  traps:
+    - 'greet() { echo "Hello, $0!"; }'
+    - 'greet() { echo "Hello, $name!"; }'
+
+- id: list-arguments
+  skills: [functions]
+  data: word
+  prompt: 'Write a function `show_all` that prints each of its arguments on a line of its own.'
+  solution: |
+    show_all() {
+      for item in «"$@"»; do
+        echo "$item"
+      done
+    }
+  check: { calls: ['show_all {{word!r}} "{{extra}} two" three'] }
+  traps:
+    - 'show_all() { for item in $@; do echo "$item"; done; }'
+    - 'show_all() { for item in "$*"; do echo "$item"; done; }'
+    - 'show_all() { echo "$@"; }'
+
+- id: is-even
+  skills: [functions]
+  level: 2
+  data: two-numbers
+  prompt: 'Write a function `is_even` that succeeds if its argument is an even number and fails if not. It prints nothing.'
+  solution: |
+    is_even() {
+      «(( $1 % 2 == 0 ))»
+    }
+  check: { calls: ['is_even {{a}}', 'is_even {{b}}', 'is_even 10', 'is_even 11'] }
+  traps:
+    - 'is_even() { echo $(( $1 % 2 == 0 )); }'
+    - 'is_even() { return $(( $1 % 2 == 0 )); }'
+
+- id: local-variable
+  skills: [functions]
+  level: 2
+  data: two-numbers
+  prompt: 'Write a function `double` that puts twice its argument in a local variable `result` and prints it. The `result` outside must stay the same.'
+  setup: |
+    result="keep me"
+  solution: |
+    double() {
+      «local» result=$(( «$1» * 2 ))
+      echo "$result"
+    }
+  check: { calls: ['double {{a}}', 'double {{b}} > /dev/null; echo "$result"'] }
+  traps:
+    - 'double() { result=$(( $1 * 2 )); echo "$result"; }'
+
+- id: check-file-function
+  skills: [functions, if]
+  level: 3
+  data: maybe-file
+  prompt: 'Write a function `need` that prints `missing: ` and its argument, and fails, if there is no file with that name. If there is one, it succeeds and prints nothing.'
+  solution: |
+    need() {
+      if «[[ ! -f $1 ]]»; then
+        echo "missing: $1"
+        «return 1»
+      fi
+    }
+  check: { calls: ['need {{file!r}}', 'need "not here.txt"'] }
+  traps:
+    - 'need() { if [[ ! -f $1 ]]; then echo "missing: $1"; fi; }'
+    - 'need() { if [[ -f $1 ]]; then echo "missing: $1"; return 1; fi; }'

@@ -218,6 +218,20 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
                 </div>
               )}
 
+              {current.exercise.files !== undefined && current.exercise.files.length > 0 && (
+                <div className={styles.given}>
+                  <span className={styles.label}>Files here</span>
+                  <div className={styles.files}>
+                    {current.exercise.files.map(({ name, text }) => (
+                      <figure key={name}>
+                        <figcaption>{name}</figcaption>
+                        <pre>{text}</pre>
+                      </figure>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {current.exercise.setup && (
                 <div className={styles.given}>
                   <span className={styles.label}>Given (already included)</span>

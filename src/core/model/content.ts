@@ -58,6 +58,9 @@ export type Table = {
   rows: readonly (readonly Cell[])[];
 };
 
+/** A text file the learner's code works with. */
+export type TextFile = { name: string; text: string };
+
 /** A template turned into a concrete exercise with generated data, at one scaffold level. */
 export type Exercise = {
   templateId: TemplateId;
@@ -68,6 +71,8 @@ export type Exercise = {
   setup: string;
   /** Tables shown above the editor, for languages that query them. */
   tables?: readonly Table[];
+  /** Files shown above the editor, for languages that work with them. */
+  files?: readonly TextFile[];
   /** Initial editor contents: empty for copy and compose, code with blanks for fill. */
   starterCode: string;
   /** The idiomatic solution, shown for copy, after a reveal, and next to non-idiomatic passes. */

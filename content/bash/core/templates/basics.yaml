@@ -1,0 +1,116 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- quotes
+
+- id: set-variable
+  skills: [quotes]
+  data: two-word-text
+  prompt: 'Set the variable `place` to `{{value}}`.'
+  solution: |
+    place=«{{value!r}}»
+  check: { vars: [place] }
+  traps:
+    - "place='{{value}} '"
+    - Place={{value!r}}
+
+- id: print-exactly
+  skills: [quotes]
+  data: spaced-text
+  prompt: 'Print the value of `title` exactly as it is, spaces included.'
+  setup: |
+    title={{value!r}}
+  solution: |
+    echo «"$title"»
+  check: { stdout: true }
+  traps:
+    - echo $title
+    - echo '$title'
+
+- id: name-next-to-text
+  skills: [quotes]
+  data: word
+  prompt: 'Print the value of `name` followed directly by `_old`.'
+  setup: |
+    name={{word!r}}
+  solution: |
+    echo "«${name}»_old"
+  check: { stdout: true }
+  traps:
+    - echo "$name_old"
+    - echo "$name _old"
+
+- id: quoted-file-name
+  skills: [quotes]
+  data: file-with-space
+  prompt: 'Print the contents of the file whose name is in `file`, with `cat`.'
+  setup: |
+    file={{file!r}}
+  solution: |
+    cat «"$file"»
+  check: { stdout: true }
+  traps:
+    - echo "$file"
+
+- id: literal-dollar
+  skills: [quotes]
+  level: 2
+  data: dollar-text
+  prompt: 'Print `{{item}}: ${{price}}`, dollar sign included.'
+  solution: |
+    echo «'{{item}}: ${{price}}'»
+  check: { stdout: true }
+  traps:
+    - 'echo "{{item}}: ${{price}}"'
+
+# ---------------------------------------------------------------- substitution
+
+- id: capture-first-line
+  skills: [substitution]
+  data: names-file
+  prompt: 'Set `first` to the first line of `names.txt`, which `head -n 1` prints.'
+  solution: |
+    first=«$(head -n 1 names.txt)»
+  check: { vars: [first] }
+  traps:
+    - first="head -n 1 names.txt"
+    - head -n 1 names.txt
+
+- id: output-in-text
+  skills: [substitution]
+  data: names-file
+  prompt: 'Print `Last: ` followed by the last line of `names.txt`, which `tail -n 1` prints.'
+  solution: |
+    echo "Last: «$(tail -n 1 names.txt)»"
+  check: { stdout: true }
+  traps:
+    - 'echo "Last: (tail -n 1 names.txt)"'
+    - "echo 'Last: $(tail -n 1 names.txt)'"
+
+- id: calculate-area
+  skills: [substitution]
+  data: two-numbers
+  prompt: 'Set `area` to `width` times `height`.'
+  setup: |
+    width={{a}}
+    height={{b}}
+  solution: |
+    area=«$((width * height))»
+  check: { vars: [area] }
+  traps:
+    - area=width*height
+    - area="$width * $height"
+    - area=$((width + height))
+
+- id: add-to-count
+  skills: [substitution]
+  data: count-and-step
+  prompt: 'Add {{step}} to the number in `count`.'
+  setup: |
+    count={{count}}
+  solution: |
+    «((count += {{step}}))»
+  check: { vars: [count] }
+  traps:
+    - count+={{step}}
+    - count=$count+{{step}}
+    - echo $((count + {{step}}))

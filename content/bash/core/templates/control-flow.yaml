@@ -1,0 +1,128 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- if
+
+- id: file-exists
+  skills: [if]
+  data: maybe-file
+  prompt: 'Print `found` if there is a file with the name in `file`, and `missing` if not.'
+  setup: |
+    file={{file!r}}
+  solution: |
+    if «[[ -f $file ]]»; then
+      echo found
+    «else»
+      echo missing
+    «fi»
+  check: { stdout: true }
+  traps:
+    - if [[ $file ]]; then echo found; else echo missing; fi
+    - if [[ -d $file ]]; then echo found; else echo missing; fi
+
+- id: above-limit
+  skills: [if]
+  data: count-and-limit
+  prompt: 'Print `many` if the number in `count` is more than {{limit}}, and nothing if not.'
+  setup: |
+    count={{count}}
+  solution: |
+    if «(( count > {{limit}} ))»; then
+      echo many
+    fi
+  check: { stdout: true }
+  traps:
+    - if [[ $count > {{limit}} ]]; then echo many; fi
+    - if (( count >= {{limit}} )); then echo many; fi
+
+- id: empty-answer
+  skills: [if]
+  data: maybe-answer
+  prompt: 'Print `no answer` if `answer` is empty, and its value if not.'
+  setup: |
+    answer={{answer!r}}
+  solution: |
+    if «[[ -z $answer ]]»; then
+      echo "no answer"
+    «else»
+      echo "$answer"
+    fi
+  check: { stdout: true }
+  traps:
+    - if [[ -n $answer ]]; then echo "no answer"; else echo "$answer"; fi
+
+- id: file-kind
+  skills: [if]
+  level: 2
+  data: file-kind
+  prompt: 'Print `image` if the name in `file` ends in `.png`, `text` if it ends in `.txt`, and `other` if neither.'
+  setup: |
+    file={{file!r}}
+  solution: |
+    if «[[ $file == *.png ]]»; then
+      echo image
+    «elif» [[ $file == *.txt ]]; then
+      echo text
+    else
+      echo other
+    fi
+  check: { stdout: true }
+  traps:
+    - if [[ $file == "*.png" ]]; then echo image; elif [[ $file == "*.txt" ]]; then echo text; else echo other; fi
+    - if [[ $file == *png* ]]; then echo image; elif [[ $file == *.txt ]]; then echo text; else echo other; fi
+
+# ---------------------------------------------------------------- loops
+
+- id: greet-names
+  skills: [loops]
+  data: three-names
+  prompt: 'Print `Hi, {{a}}!` on a line of its own, and the same for {{b}} and {{c}}. Use a loop.'
+  solution: |
+    «for name in» {{a}} {{b}} {{c}}; «do»
+      echo "Hi, $name!"
+    «done»
+  check: { stdout: true }
+  traps:
+    - for name in "{{a}} {{b}} {{c}}"; do echo "Hi, $name!"; done
+
+- id: loop-over-files
+  skills: [loops]
+  data: files-by-kind
+  prompt: 'Print `File: ` and the name of every file here that ends in `.{{ext}}`, one per line.'
+  solution: |
+    for file in «*.{{ext}}»; do
+      echo "File: «$file»"
+    done
+  check: { stdout: true }
+  traps:
+    - 'for file in $(ls *.{{ext}}); do echo "File: $file"; done'
+    - 'for file in *; do echo "File: $file"; done'
+    - 'for file in "*.{{ext}}"; do echo "File: $file"; done'
+
+- id: count-up
+  skills: [loops]
+  data: last-number
+  prompt: 'Print the numbers from 1 to the one in `last`, one per line.'
+  setup: |
+    last={{last}}
+  solution: |
+    for «(( i = 1; i <= last; i++ ))»; do
+      echo "$i"
+    done
+  check: { stdout: true }
+  traps:
+    - for i in {1..$last}; do echo "$i"; done
+    - for (( i = 1; i < last; i++ )); do echo "$i"; done
+
+- id: read-lines
+  skills: [loops]
+  level: 2
+  data: tasks-file
+  prompt: 'Print every line of `tasks.txt` between `[` and `]`, exactly as it is.'
+  solution: |
+    while «IFS= read -r line»; do
+      echo "[$line]"
+    done «< tasks.txt»
+  check: { stdout: true }
+  traps:
+    - for line in $(cat tasks.txt); do echo "[$line]"; done
+    - while read -r line; do echo "[$line]"; done < tasks.txt

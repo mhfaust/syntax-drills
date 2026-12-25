@@ -8,6 +8,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { bashValidator } from './validation/bash';
 import { javaValidator } from './validation/java';
 import { pythonValidator } from './validation/python';
 import { sqlValidator } from './validation/sql';
@@ -28,6 +29,7 @@ const packs: { dir: string; create: CreateValidator }[] = [
   { dir: 'content/python/core', create: pythonValidator },
   { dir: 'content/java/core', create: javaValidator },
   { dir: 'content/sql/core', create: sqlValidator },
+  { dir: 'content/bash/core', create: bashValidator },
 ];
 
 const only = process.argv[2];

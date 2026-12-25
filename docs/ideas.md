@@ -153,30 +153,29 @@ Possible improvements:
 - **PostgreSQL syntax.** SQLite can't run most of it, so it would need another database in the
   browser.
 
-## Shell modules (bash and zsh)
+## More Bash
 
-Both look feasible (checked December 2026). Bash first, since its runtime is easier to test;
-zsh after it.
+Bash has 8 skills so far (see [architecture.md](architecture.md#bash)). Next, roughly in order:
 
-### Running bash in the browser
+- `case`
+- `set -euo pipefail` and exit statuses, with `&&` and `||`
+- reading options and arguments in a script: `shift`, `getopts`, `"${1:?message}"`
+- here-documents and here-strings
+- associative arrays, `mapfile` and `${name^^}`, which need bash 4 or later to check
 
-**[just-bash](https://github.com/vercel-labs/just-bash)** (3.6.5, Apache-2.0) is a bash
-interpreter in TypeScript with an in-memory filesystem and its own `grep`, `sed`, `awk`, `sort`
-and so on. Tried in Node only, not yet in a browser:
+Start with the shell language rather than `grep`, `sed` and `awk`: their flags differ between macOS
+and Linux, and just-bash supports only some of them.
 
-- **Size**: it has a browser build, whose main file is about 370 KB gzipped.
-- **Speed**: about 2 ms for a small `awk | sort | sed` pipeline, including a new shell.
-- **Runaway loops**: `while true` stops after about 0.5 s, at a built-in command limit.
-- **Worked**: quoting and word splitting, parameter expansion, indexed and associative arrays,
-  `[[ =~ ]]`, `case`, functions, `pipefail`, here-strings, `mapfile`, process substitution.
-- **Didn't work**: `trap`, `select`, `xargs -I{}`, and `xargs -n1` (`-n 1` is fine). `&` runs
-  the command to completion before moving on. An unset variable under `set -u` exits with 1,
-  where real bash gives 127.
+What just-bash 3.6.5 does differently from real bash:
 
-The main risk is that it isn't real bash, so a learner's valid answer could be marked wrong.
-Leave out topics it lacks, and have the validator run every reference solution in real bash 5
-as well. macOS comes with bash 3.2, which has no associative arrays, `mapfile` or `${x^^}`, so
-bash 5 has to be installed.
+- **Missing**: `trap`, `select`, and `xargs -I{}`. `xargs -n1` fails, but `-n 1` is fine.
+- `&` runs the command to completion before moving on.
+- An unset variable under `set -u` exits with 1, where real bash gives 127.
+- `"${!name[@]}"` gives the value instead of 0 when `name` isn't an array.
+
+## A zsh module
+
+It would come after Bash, and could share its generators and grading.
 
 ### Running zsh in the browser
 
@@ -194,19 +193,8 @@ is from its README:
 
 Try it in a browser before writing any zsh content.
 
-### Grading
-
-- Compare output, exit code, chosen variables and the files left behind with the reference
-  solution's.
-- Run again on hidden data, such as filenames with spaces, empty values and no matches. That
-  catches missing quotes, which often work on the visible data.
-
 ### Content
 
-- First skills: quoting, parameter expansion, tests and `if`, loops, arrays, redirection and
-  pipes, functions.
-- Start with the shell language rather than `grep`, `sed` and `awk`: their flags differ between
-  macOS and Linux, and both runtimes support only some of them.
 - Zsh skills can concentrate on what differs from bash: unquoted variables aren't split into
   words, arrays start at 1, a glob with no match is an error, and glob qualifiers such as
   `*(.)`.

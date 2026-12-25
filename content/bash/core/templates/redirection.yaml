@@ -1,0 +1,63 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: write-file
+  skills: [redirection]
+  data: message-and-log
+  prompt: 'Write the value of `message` to `log.txt`, replacing what is there.'
+  setup: |
+    message={{message!r}}
+  solution: |
+    echo "$message" «> log.txt»
+  check: { files: true }
+  traps:
+    - echo "$message" >> log.txt
+    - echo "$message" | log.txt 2> /dev/null
+
+- id: append-to-file
+  skills: [redirection]
+  data: message-and-log
+  prompt: 'Add the value of `message` as a line at the end of `log.txt`.'
+  setup: |
+    message={{message!r}}
+  solution: |
+    echo "$message" «>> log.txt»
+  check: { files: true }
+  traps:
+    - echo "$message" > log.txt
+
+- id: sort-without-repeats
+  skills: [redirection]
+  data: names-file
+  prompt: 'Print the lines of `names.txt` in order, each only once. Use `sort` and `uniq`.'
+  solution: |
+    sort names.txt «| uniq»
+  check: { stdout: true }
+  traps:
+    - uniq names.txt
+    - uniq names.txt | sort
+
+- id: print-to-stderr
+  skills: [redirection]
+  data: message-and-log
+  prompt: 'Print the value of `message` to standard error.'
+  setup: |
+    message={{message!r}}
+  solution: |
+    echo "$message" «>&2»
+  check: { stdout: true, stderr: true }
+  traps:
+    - echo "$message"
+    - echo "$message" > 2
+
+- id: hide-errors
+  skills: [redirection]
+  level: 2
+  data: missing-file
+  prompt: 'Print the file whose name is in `file` with `cat`, but show no error message if there is no such file.'
+  setup: |
+    file={{file!r}}
+  solution: |
+    cat "$file" «2> /dev/null»
+  check: { stdout: true }
+  traps:
+    - cat "$file" > /dev/null 2>&1

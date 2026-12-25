@@ -9,9 +9,9 @@ import { decimal, map, tuple, type Data, type Value } from '@/languages/shared/v
 
 const list = (text: string): string[] => text.split(' ');
 
-const FIRST_NAMES = list('Ana Ben Chen Dev Eli Fay Gus Ivy Jo Kai Lena Max');
+export const FIRST_NAMES = list('Ana Ben Chen Dev Eli Fay Gus Ivy Jo Kai Lena Max');
 const MONTHS = list('Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec');
-const WORDS = [
+export const WORDS = [
   ...list('river stone cloud maple ember harbor lantern meadow orbit pepper'),
   ...list('quartz saddle thistle violet willow anchor basket candle dune falcon'),
 ];

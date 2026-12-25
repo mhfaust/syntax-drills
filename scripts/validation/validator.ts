@@ -1,5 +1,5 @@
 import type { MarkdownBlock } from '@/app/reference/parseMarkdown';
-import type { ContentPack, ExerciseTemplate } from '@/core/model/content';
+import type { ContentPack, Exercise, ExerciseTemplate } from '@/core/model/content';
 import type { LanguageRuntime } from '@/core/ports/language';
 
 export type { ContentFile } from '@/languages/shared/contentPack';
@@ -18,6 +18,8 @@ export type LanguageValidator = {
   isGenerated(template: ExerciseTemplate): boolean;
   /** Wrong answers the template lists for this seed's exercise, which must not pass. */
   traps?(template: ExerciseTemplate, seed: number): string[];
+  /** Problems with a generated exercise that only this language can have. */
+  checkExercise?(exercise: Exercise): Promise<string[]>;
   /** The fence a code block must use, for the error when one doesn't. */
   overviewFences: string;
   /**

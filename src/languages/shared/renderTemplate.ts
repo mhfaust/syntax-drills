@@ -22,7 +22,10 @@ export type TemplateSyntax = {
 
 export type TemplateText = { prompt: string; setup: string; solution: string };
 
-export type RenderedTemplate = Omit<Exercise, 'templateId' | 'seed' | 'tables' | 'payload'> & {
+export type RenderedTemplate = Omit<
+  Exercise,
+  'templateId' | 'seed' | 'tables' | 'files' | 'payload'
+> & {
   /** Fills in placeholders in other parts of the template, such as its checks. */
   render: (text: string) => string;
 };

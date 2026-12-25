@@ -1,0 +1,147 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- expansion
+
+- id: default-name
+  skills: [expansion]
+  data: maybe-name
+  prompt: 'Print `Hello, ` and the value of `name`. Use `{{fallback}}` instead if `name` is empty or not set.'
+  setup: |
+    {{line}}
+  solution: |
+    echo "Hello, «${name:-{{fallback}}}»"
+  check: { stdout: true }
+  traps:
+    - 'echo "Hello, ${name-{{fallback}}}"'
+    - 'echo "Hello, $name"'
+
+- id: remove-extension
+  skills: [expansion]
+  data: file-name
+  prompt: 'Set `base` to the value of `file` without `.{{ext}}` at the end.'
+  setup: |
+    file={{file!r}}
+  solution: |
+    base=«${file%.{{ext}}}»
+  check: { vars: [base] }
+  traps:
+    - base=${file#.{{ext}}}
+    - base=${file%%.*}
+
+- id: last-path-part
+  skills: [expansion]
+  data: path
+  prompt: 'Set `name` to the part of `path` after the last `/`.'
+  setup: |
+    path={{path!r}}
+  solution: |
+    name=«${path##*/}»
+  check: { vars: [name] }
+  traps:
+    - name=${path#*/}
+    - name=${path%/*}
+
+- id: replace-spaces
+  skills: [expansion]
+  data: three-words
+  prompt: 'Set `slug` to the value of `title` with every space replaced by `-`.'
+  setup: |
+    title={{text!r}}
+  solution: |
+    slug=«${title// /-}»
+  check: { vars: [slug] }
+  traps:
+    - slug=${title/ /-}
+
+- id: text-length
+  skills: [expansion]
+  data: word
+  prompt: 'Print how many characters the value of `word` has.'
+  setup: |
+    word={{word!r}}
+  solution: |
+    echo "«${#word}»"
+  check: { stdout: true }
+  traps:
+    - echo "$#word"
+
+- id: rename-files
+  skills: [loops, expansion]
+  level: 3
+  data: files-by-kind
+  prompt: 'Rename every file here that ends in `.{{ext}}` so it ends in `.bak` instead.'
+  solution: |
+    for file in «*.{{ext}}»; do
+      mv "$file" "«${file%.{{ext}}}».bak"
+    done
+  check: { files: true }
+  traps:
+    - for file in *.{{ext}}; do mv "$file" "$file.bak"; done
+    - for file in *.{{ext}}; do mv "$file" "${file%%.*}.bak"; done
+
+# ---------------------------------------------------------------- arrays
+
+- id: make-array
+  skills: [arrays]
+  data: things-and-extra
+  prompt: 'Make an array `things` with these items: `{{items!r}}`.'
+  solution: |
+    things=«{{items!r}}»
+  check: { vars: [things] }
+  traps:
+    - things='{{items!r}}'
+
+- id: append-to-array
+  skills: [arrays]
+  data: things-and-extra
+  prompt: 'Add `{{extra}}` as one item to the end of the array `things`.'
+  setup: |
+    things={{items!r}}
+  solution: |
+    things«+=({{extra!r}})»
+  check: { vars: [things] }
+  traps:
+    - things+={{extra!r}}
+    - things=({{extra!r}})
+    - things+=({{extra}})
+
+- id: loop-over-array
+  skills: [arrays]
+  data: things-and-extra
+  prompt: 'Print `- ` and the item for every item in the array `things`, one per line.'
+  setup: |
+    things={{items!r}}
+  solution: |
+    for thing in «"${things[@]}"»; do
+      echo "- $thing"
+    done
+  check: { stdout: true }
+  traps:
+    - for thing in ${things[@]}; do echo "- $thing"; done
+    - for thing in "$things"; do echo "- $thing"; done
+    - for thing in "${things[*]}"; do echo "- $thing"; done
+
+- id: count-items
+  skills: [arrays]
+  data: things-and-extra
+  prompt: 'Print how many items the array `things` has.'
+  setup: |
+    things={{items!r}}
+  solution: |
+    echo "«${#things[@]}»"
+  check: { stdout: true }
+  traps:
+    - echo "${#things}"
+    - echo "${things[@]}"
+
+- id: files-in-array
+  skills: [arrays]
+  level: 2
+  data: files-by-kind
+  prompt: 'Make an array `files` with the names of all the files here that end in `.{{ext}}`.'
+  solution: |
+    files=«(*.{{ext}})»
+  check: { vars: [files] }
+  traps:
+    - files=*.{{ext}}
+    - files=($(ls *.{{ext}}))

@@ -113,6 +113,24 @@ The schema is in `src/languages/sql/sqlTemplate.ts`. A template is one query, wi
 - The solution's answer can't depend on the order rows are stored in, or grading stops with an
   error. An `ordered` exercise needs a sort key without ties, or a tiebreaker in the prompt.
 
+## Bash templates
+
+The schema is in `src/languages/bash/bashTemplate.ts`.
+
+- `data` is required and names a generator in `src/languages/shared/shellGenerators.ts`. Those also
+  give the `files` in the working folder, and `hidden` cases: other values or files to grade the
+  answer with again. Put the cases there that a wrong answer gets away with on the visible data, such
+  as spaces, empty values and no matches.
+- **Only `setup` and `check.calls` change with the hidden data.** The prompt, the solution and the
+  learner's code stay the same, so don't put a value in the solution that a hidden case changes.
+- Blanks are `«...»`, as in Java.
+- `check` must name something to compare: `stdout`, `stderr`, `files`, `vars` or `calls`. Name only
+  what the prompt asks for. `calls` run after the answer, and what each prints and whether it succeeds
+  are compared, which is how functions are checked.
+- `traps` are wrong answers, as in SQL. A trap must run without an error message.
+- Avoid commands whose output differs between macOS and Linux, such as `wc -l`, which pads its
+  numbers on macOS.
+
 ## Java templates
 
 The schema is in `src/languages/java/javaTemplate.ts`. Besides the shared parts:

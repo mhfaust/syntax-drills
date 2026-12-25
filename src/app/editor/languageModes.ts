@@ -1,7 +1,8 @@
 import { java, javaLanguage } from '@codemirror/lang-java';
 import { python } from '@codemirror/lang-python';
 import { sql, SQLDialect } from '@codemirror/lang-sql';
-import { indentService } from '@codemirror/language';
+import { indentService, StreamLanguage } from '@codemirror/language';
+import { shell } from '@codemirror/legacy-modes/mode/shell';
 import type { Extension } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { LanguageId } from '@/core/model/ids';
@@ -23,6 +24,9 @@ const SQL_DIALECT = SQLDialect.define({
   ].join(' '),
 });
 
+/* The code font joins `<>` into a diamond, which hides what to type. */
+const NO_LIGATURES = EditorView.theme({ '.cm-content': { fontVariantLigatures: 'none' } });
+
 /* Editor syntax modes by language. Adding a language adds a line here. */
 const modes: Record<LanguageId, () => Extension> = {
   python: () => python(),
@@ -35,9 +39,10 @@ const modes: Record<LanguageId, () => Extension> = {
     sql({ dialect: SQL_DIALECT }),
     /* The mode indents every line after the first, but a clause starts at the margin. */
     indentService.of((context, pos) => context.lineIndent(pos, -1)),
-    /* The code font joins `<>` into a diamond, which hides what to type. */
-    EditorView.theme({ '.cm-content': { fontVariantLigatures: 'none' } }),
+    NO_LIGATURES,
   ],
+  /* The code font also joins `[[`, `||` and `>=`. */
+  bash: () => [StreamLanguage.define(shell), NO_LIGATURES],
 };
 
 export function languageMode(languageId: LanguageId): Extension {

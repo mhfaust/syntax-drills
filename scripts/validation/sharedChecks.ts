@@ -76,7 +76,7 @@ export function checkStructure(
  * and untouched blanks fail, listed traps fail too, and single-skill templates have blanks for the fill level.
  */
 export async function checkTemplates(
-  { content, runtime, leftoverMarkup, isGenerated, traps }: LanguageValidator,
+  { content, runtime, leftoverMarkup, isGenerated, traps, checkExercise }: LanguageValidator,
   { errors, warnings }: Report,
 ) {
   for (const template of content.templates) {
@@ -93,7 +93,7 @@ export async function checkTemplates(
         if (JSON.stringify(compose) !== JSON.stringify(again)) {
           fail(seed, 'generation is not deterministic');
         }
-        given.add(JSON.stringify([compose.prompt, compose.setup, compose.tables]));
+        given.add(JSON.stringify([compose.prompt, compose.setup, compose.tables, compose.files]));
 
         for (const [label, text] of Object.entries({
           prompt: compose.prompt,
@@ -110,6 +110,10 @@ export async function checkTemplates(
           fail(seed, `reference fails its own checks: ${own.message ?? own.outcome}`);
         } else if (own.idiomFlags.length > 0) {
           fail(seed, `reference is flagged: ${own.idiomFlags.join(', ')}`);
+        }
+
+        for (const problem of (await checkExercise?.(compose)) ?? []) {
+          fail(seed, problem);
         }
 
         const empty = await runtime.grade(compose, '');
