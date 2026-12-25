@@ -131,6 +131,19 @@ The schema is in `src/languages/bash/bashTemplate.ts`.
 - Avoid commands whose output differs between macOS and Linux, such as `wc -l`, which pads its
   numbers on macOS.
 
+## JavaScript templates
+
+The schema is in `src/languages/javascript/jsTemplate.ts`. Besides the shared parts:
+
+- Blanks are `«...»`, as in Java. A map is written as an object and a tuple as an array.
+- `check.vars` are variables declared at the top level, and `check.calls` are expressions. Calls that
+  return a promise need `await`, or the promises themselves are compared. Functions can't be compared,
+  so call them.
+- To check that something wasn't changed, list it in `check.vars` too.
+- `require` lists constructs, such as `method:map`, `new:Set`, `call:setTimeout`, `operator:??`, `const`,
+  `static`, `get` or `node:SpreadElement` (the names in the [ESTree](https://github.com/estree/estree) format).
+- `traps` are wrong answers, as in SQL. A trap must run without an error.
+
 ## Java templates
 
 The schema is in `src/languages/java/javaTemplate.ts`. Besides the shared parts:

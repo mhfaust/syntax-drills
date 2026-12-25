@@ -1,0 +1,166 @@
+# `load` and the like stand in for a real request, such as fetch.
+
+# ---------------------------------------------------------------- async-await
+
+- id: await-value
+  skills: [async-await]
+  data: person-record
+  prompt: '`loadCity()` returns a promise. Declare a constant `city` with the value it gives.'
+  setup: |
+    const loadCity = async () => {{city!r}};
+  solution: |
+    const city = «await loadCity()»;
+  check: { vars: [city] }
+  require: ['node:AwaitExpression']
+  traps:
+    - const city = loadCity();
+
+- id: async-function
+  skills: [async-await]
+  data: person-record
+  prompt: '`loadUser(id)` returns a promise for an object. Write an `async` function `nameOf(id)` that waits for it and returns its `name`.'
+  setup: |
+    const loadUser = async (id) => ({ id, name: {{name!r}} + id });
+  solution: |
+    «async function» nameOf(id) {
+      const user = «await loadUser(id)»;
+      return user.name;
+    }
+  check: { calls: [await nameOf(1), await nameOf(2)] }
+  require: ['node:AwaitExpression']
+  traps:
+    - |
+      async function nameOf(id) {
+        const user = loadUser(id);
+        return user.name;
+      }
+
+- id: async-arrow
+  skills: [async-await]
+  data: name-and-count
+  prompt: '`loadCount()` returns a promise for a number. Declare a constant `next`: an async arrow function without parameters that returns that number plus 1.'
+  setup: |
+    const loadCount = async () => {{count}};
+  solution: |
+    const next = «async () =>» («await loadCount()») + 1;
+  check: { calls: [await next()] }
+  require: ['node:AwaitExpression', 'node:ArrowFunctionExpression']
+
+- id: async-try-catch
+  skills: [async-await]
+  level: 2
+  data: name-and-count
+  prompt: '`load(id)` returns a promise, which fails for some ids. Write an `async` function `loadOr(id)` that returns its value, or `none` if it fails.'
+  setup: |
+    const load = async (id) => {
+      if (id > {{count}}) {
+        throw new Error('not found');
+      }
+      return 'item ' + id;
+    };
+  solution: |
+    async function loadOr(id) {
+      «try» {
+        return «await load(id)»;
+      } «catch» {
+        return 'none';
+      }
+    }
+  check: { calls: ['await loadOr({{count}})', 'await loadOr({{count}} + 1)'] }
+  require: ['node:AwaitExpression', 'node:CatchClause']
+
+- id: await-in-loop
+  skills: [async-await, for-of]
+  level: 2
+  data: list-and-extra
+  prompt: '`save(item)` returns a promise. With a `for...of` loop, save each item of `{{label.many}}`, waiting for each one before the next. Print `done` at the end.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+    const save = async (item) => {
+      console.log('saving ' + item);
+      await null;
+      console.log('saved ' + item);
+    };
+  solution: |
+    for (const {{label.one}} of {{label.many}}) {
+      await save({{label.one}});
+    }
+    console.log('done');
+  check: { stdout: true }
+  require: ['node:ForOfStatement', 'node:AwaitExpression']
+  traps:
+    - |
+      for (const {{label.one}} of {{label.many}}) {
+        save({{label.one}});
+      }
+      console.log('done');
+
+# ---------------------------------------------------------------- promises
+
+- id: promise-then
+  skills: [promises]
+  data: person-record
+  prompt: '`loadUser()` returns a promise for an object. With `then`, print its `name` once it is there.'
+  setup: |
+    const loadUser = async () => ({{person!r}});
+  solution: |
+    loadUser().«then((user) => console.log(user.name))»;
+  check: { stdout: true }
+  require: ['method:then']
+
+- id: promise-catch
+  skills: [promises]
+  data: two-words
+  prompt: '`load()` returns a promise that fails. With `catch`, print the message of the error.'
+  setup: |
+    const load = async () => {
+      throw new Error('no {{word}}');
+    };
+  solution: |
+    load().«catch((error) => console.log(error.message))»;
+  check: { stdout: true }
+  require: ['method:catch']
+
+- id: promise-all
+  skills: [promises]
+  level: 2
+  data: two-words
+  prompt: '`loadFirst()` and `loadSecond()` return promises. Wait for both at once with `Promise.all`, and declare the constants `first` and `second` with their values.'
+  setup: |
+    const loadFirst = async () => {{word!r}};
+    const loadSecond = async () => {{other!r}};
+  solution: |
+    const [first, second] = await «Promise.all([loadFirst(), loadSecond()])»;
+  check: { vars: [first, second] }
+  require: ['method:all']
+
+- id: promise-all-map
+  skills: [promises]
+  level: 3
+  data: numbers-and-limit
+  prompt: '`load(id)` returns a promise. With `Promise.all` and `map`, declare a constant `items`: an array of what it gives for each number in `ids`.'
+  setup: |
+    const ids = {{numbers!r}};
+    const load = async (id) => 'item ' + id;
+  solution: |
+    const items = await «Promise.all»(ids.«map((id) => load(id))»);
+  check: { vars: [items] }
+  require: ['method:all', 'method:map']
+
+- id: promise-wait
+  skills: [promises]
+  level: 3
+  prompt: 'Declare a constant `wait`: a function that takes `ms` and returns a promise that resolves after that many milliseconds. Use `setTimeout`.'
+  setup: |
+    const timed = async () => {
+      const steps = [];
+      setTimeout(() => steps.push('timer'), 5);
+      await wait(30);
+      return [...steps, 'waited'];
+    };
+  solution: |
+    const wait = (ms) => «new Promise((resolve) => setTimeout(resolve, ms))»;
+  check: { calls: [await timed()] }
+  require: ['new:Promise', 'call:setTimeout']
+  traps:
+    - const wait = async (ms) => { setTimeout(() => {}, ms); };

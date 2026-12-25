@@ -1,0 +1,211 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- variables
+
+- id: const-number
+  skills: [variables]
+  data: name-and-count
+  prompt: 'Declare a constant named `count` with the value {{count}}.'
+  solution: |
+    «const» count = {{count}};
+  check: { vars: [count] }
+  require: [const]
+
+- id: const-two
+  skills: [variables]
+  data: name-and-count
+  prompt: 'Declare two constants: `player` with the text `{{name}}`, and `ready` with the value true.'
+  solution: |
+    «const player» = {{name!r}};
+    «const ready» = true;
+  check: { vars: [player, ready] }
+  require: [const]
+  traps:
+    - |
+      const player = {{name!r}};
+      const ready = 'true';
+
+- id: let-then-change
+  skills: [variables]
+  data: name-and-count
+  prompt: 'Declare a variable `total` that starts at 0. On the next line, add {{count}} to it.'
+  solution: |
+    «let» total = 0;
+    total «+=» {{count}};
+  check: { vars: [total] }
+
+- id: text-to-number
+  skills: [variables]
+  level: 2
+  data: name-and-count
+  prompt: '`text` holds a number as text. Declare a constant `next`: that number plus 1.'
+  setup: |
+    const text = '{{count}}';
+  solution: |
+    const next = «Number(text)» + 1;
+  check: { vars: [next] }
+  traps:
+    - const next = text + 1;
+
+# ---------------------------------------------------------------- template-literals
+
+- id: template-greeting
+  skills: [template-literals]
+  data: name-and-count
+  prompt: 'Using a template literal, declare a constant `greeting` such as `Hello, {{name}}!` from `name`.'
+  setup: |
+    const name = {{name!r}};
+  solution: |
+    const greeting = «`Hello, ${name}!`»;
+  check: { vars: [greeting] }
+  require: ['node:TemplateLiteral']
+  traps:
+    - const greeting = 'Hello, ${name}!';
+
+- id: template-two-values
+  skills: [template-literals]
+  data: name-and-count
+  prompt: 'Using a template literal, declare a constant `line` such as `{{name}}: {{count}} points` from `name` and `points`.'
+  setup: |
+    const name = {{name!r}};
+    const points = {{count}};
+  solution: |
+    const line = `«${name}»: «${points}» points`;
+  check: { vars: [line] }
+  require: ['node:TemplateLiteral']
+
+- id: template-calculation
+  skills: [template-literals]
+  level: 2
+  data: name-and-count
+  prompt: 'Using a template literal, declare a constant `label` such as `Total: 12`, with `price` times `amount` as the number.'
+  setup: |
+    const price = 3;
+    const amount = {{count}};
+  solution: |
+    const label = `Total: «${price * amount}»`;
+  check: { vars: [label] }
+  require: ['node:TemplateLiteral']
+
+- id: template-price
+  skills: [template-literals]
+  level: 3
+  data: priced-item
+  prompt: 'Using a template literal, declare a constant `tag` such as `{{item}}: ${{shown}}` from `item` and `price`. Always show two decimals.'
+  setup: |
+    const item = {{item!r}};
+    const price = {{price!r}};
+  solution: |
+    const tag = `${item}: $«${price.toFixed(2)}»`;
+  check: { vars: [tag] }
+  require: ['node:TemplateLiteral']
+
+# ---------------------------------------------------------------- strings
+
+- id: string-upper-and-length
+  skills: [strings]
+  data: two-words
+  prompt: 'Declare two constants: `upper`, which is `word` in upper case, and `size`, its number of characters.'
+  setup: |
+    const word = {{word!r}};
+  solution: |
+    const upper = word.«toUpperCase()»;
+    const size = word.«length»;
+  check: { vars: [upper, size] }
+
+- id: string-trim-lower
+  skills: [strings]
+  data: name-and-count
+  prompt: 'Declare a constant `clean`: `input` without the spaces around it, in lower case.'
+  setup: |
+    const input = '  {{name}} ';
+  solution: |
+    const clean = input.«trim()».«toLowerCase()»;
+  check: { vars: [clean] }
+
+- id: string-includes-starts
+  skills: [strings]
+  data: two-words
+  prompt: 'Declare two constants, each true or false: `found`, whether `text` contains `{{other}}`, and `first`, whether it starts with `{{other}}`.'
+  setup: |
+    const text = '{{word}} and {{other}}';
+  solution: |
+    const found = text.«includes({{other!r}})»;
+    const first = text.«startsWith({{other!r}})»;
+  check: { vars: [found, first] }
+
+- id: string-slice
+  skills: [strings]
+  level: 2
+  data: two-words
+  prompt: 'Using `slice`, declare two constants: `start`, the first 3 characters of `word`, and `end`, the last 2.'
+  setup: |
+    const word = {{word!r}};
+  solution: |
+    const start = word.«slice(0, 3)»;
+    const end = word.«slice(-2)»;
+  check: { vars: [start, end] }
+  require: ['method:slice']
+
+- id: string-replace-all
+  skills: [strings]
+  level: 2
+  data: two-words
+  prompt: 'Declare a constant `slug`: `title` with every space replaced by a `-`.'
+  setup: |
+    const title = 'the {{word}} and {{other}}';
+  solution: |
+    const slug = title.«replaceAll(' ', '-')»;
+  check: { vars: [slug] }
+  traps:
+    - const slug = title.replace(' ', '-');
+
+# ---------------------------------------------------------------- json
+
+- id: json-stringify
+  skills: [json]
+  data: person-record
+  prompt: 'Declare a constant `text`: `person` as JSON.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    const text = «JSON.stringify(person)»;
+  check: { vars: [text] }
+  traps:
+    - const text = String(person);
+
+- id: json-parse
+  skills: [json]
+  data: person-record
+  prompt: '`text` holds an object as JSON. Declare a constant `city` with its `city`.'
+  setup: |
+    const text = '{"name":"{{name}}","city":"{{city}}"}';
+  solution: |
+    const city = «JSON.parse(text)».city;
+  check: { vars: [city] }
+  require: ['method:parse']
+
+- id: json-pretty
+  skills: [json]
+  level: 2
+  data: person-record
+  prompt: 'Print `person` as JSON over several lines, indented by 2 spaces.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    console.log(JSON.stringify(person, «null, 2»));
+  check: { stdout: true }
+  require: ['method:stringify']
+
+- id: json-deep-copy
+  skills: [json]
+  level: 2
+  data: list-and-extra
+  prompt: 'Turn `saved` back into an array, add `{{extra}}` to the end, and declare a constant `updated` with the result as JSON.'
+  setup: |
+    const saved = JSON.stringify({{items!r}});
+  solution: |
+    const {{label.many}} = «JSON.parse(saved)»;
+    {{label.many}}.push({{extra!r}});
+    const updated = «JSON.stringify({{label.many}})»;
+  check: { vars: [updated] }

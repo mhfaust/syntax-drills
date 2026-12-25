@@ -1,0 +1,111 @@
+# ---------------------------------------------------------------- functions
+
+- id: function-area
+  skills: [functions]
+  prompt: 'Write a function `area` that takes `width` and `height`, and returns their product.'
+  solution: |
+    «function area(width, height)» {
+      «return» width * height;
+    }
+  check: { calls: ['area(3, 5)', 'area(1, 7)'] }
+
+- id: function-greet
+  skills: [functions]
+  data: name-and-count
+  prompt: 'Write a function `greet(name)` that returns a greeting, such as `Hello, {{name}}!`.'
+  solution: |
+    «function greet(name)» {
+      return 'Hello, ' + name + '!';
+    }
+  check: { calls: ['greet({{name!r}})', "greet('Zoe')"] }
+  traps:
+    - |
+      function greet(name) {
+        console.log('Hello, ' + name + '!');
+      }
+
+- id: function-default
+  skills: [functions]
+  data: name-and-count
+  prompt: 'Write a function `scale(n, factor)` that returns `n` times `factor`. When it is called without `factor`, use {{count}}.'
+  solution: |
+    function scale(n, «factor = {{count}}») {
+      return n * factor;
+    }
+  check: { calls: ['scale(3)', 'scale(3, 2)', 'scale(3, 0)'] }
+  require: ['node:AssignmentPattern']
+
+- id: function-total
+  skills: [functions, for-of]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'Write a function `total({{label.many}})` that returns the sum of an array of numbers.'
+  solution: |
+    function total({{label.many}}) {
+      let sum = 0;
+      for (const {{label.one}} of {{label.many}}) {
+        sum += {{label.one}};
+      }
+      return sum;
+    }
+  check: { calls: ['total({{numbers!r}})', 'total([])'] }
+
+# ---------------------------------------------------------------- arrow-functions
+
+- id: arrow-double
+  skills: [arrow-functions]
+  data: name-and-count
+  prompt: 'Declare a constant `times`: an arrow function that takes `n` and returns `n` times {{count}}.'
+  solution: |
+    const times = «(n) => n * {{count}}»;
+  check: { calls: ['times(1)', 'times(4)'] }
+  require: ['node:ArrowFunctionExpression']
+
+- id: arrow-two-parameters
+  skills: [arrow-functions]
+  prompt: 'Declare a constant `fullName`: an arrow function that takes `first` and `last`, and returns them with a space between.'
+  solution: |
+    const fullName = «(first, last) =>» first + ' ' + last;
+  check: { calls: ["fullName('Ana', 'Lee')", "fullName('Bo', 'Ray')"] }
+  require: ['node:ArrowFunctionExpression']
+
+- id: arrow-returns-object
+  skills: [arrow-functions]
+  level: 2
+  prompt: 'Declare a constant `point`: an arrow function that takes `x` and `y`, and returns an object with both. Do it without `return`.'
+  solution: |
+    const point = (x, y) => «({ x: x, y: y })»;
+  check: { calls: ['point(1, 2)', 'point(0, 9)'] }
+  require: ['node:ArrowFunctionExpression']
+
+- id: arrow-block
+  skills: [arrow-functions]
+  level: 2
+  data: name-and-count
+  prompt: 'Declare a constant `check`: an arrow function that takes `n`, prints it, and then returns whether it is more than {{count}}.'
+  solution: |
+    const check = (n) => «{»
+      console.log(n);
+      «return» n > {{count}};
+    };
+  check: { calls: ['check({{count}})', 'check({{count}} + 1)'], stdout: true }
+  require: ['node:ArrowFunctionExpression']
+
+- id: arrow-for-each
+  skills: [arrow-functions]
+  data: list-and-extra
+  prompt: 'Print each item of `{{label.many}}` by passing an arrow function to `forEach`.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    {{label.many}}.forEach(«({{label.one}}) => console.log({{label.one}})»);
+  check: { stdout: true }
+  require: ['method:forEach', 'node:ArrowFunctionExpression']
+
+- id: arrow-returns-function
+  skills: [arrow-functions]
+  level: 3
+  prompt: 'Declare a constant `adder`: a function that takes `a` and returns another function, which takes `b` and returns `a + b`. For example, `adder(2)(3)` gives 5.'
+  solution: |
+    const adder = «(a) => (b) =>» a + b;
+  check: { calls: ['adder(2)(3)', 'adder(10)(1)'] }

@@ -1,7 +1,7 @@
 # Architecture
 
-A local-first browser app. Python and SQL (Pyodide), Java (CheerpJ) and Bash (just-bash) run in Web
-Workers;
+A local-first browser app. Python and SQL (Pyodide), Java (CheerpJ), Bash (just-bash) and JavaScript
+(the browser itself) run in Web Workers;
 practice history lives in IndexedDB. There is no backend.
 
 ## Module map
@@ -18,6 +18,7 @@ src/
   languages/java/       CheerpJ worker, Java harness (grade), runtime
   languages/sql/        SQL harness (grade, in SQLite), runtime
   languages/bash/       just-bash worker, Bash harness (grade), runtime
+  languages/javascript/ JavaScript worker, harness (parse, run, grade), runtime
   languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, local identity
   app/                  React UI: landing (the home page), home (a language's Practice
@@ -124,6 +125,21 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   prints must be shown with `# → text`.
 - **Not caught**: a learner's valid answer that just-bash gets wrong. Known differences are in
   [ideas.md](ideas.md#more-bash).
+
+### JavaScript
+
+- **The browser's own engine** runs the code, in a Web Worker of its own. There is no runtime to
+  download, so stopping an endless loop by replacing the worker after 2 seconds is quick.
+- **[acorn](https://github.com/acornjs/acorn)** parses the code first (`syntax.ts`). That gives the same
+  syntax errors in every browser, finds the constructs a template requires, and spots idioms.
+- **Running** (`run.ts`): the setup, the code and the checks become one strict-mode async function, so
+  top-level `await` works and nothing is left behind. `console` and `setTimeout` are replaced, to
+  collect output and to wait for timers. A promise that never resolves is given up on after 1 second.
+- **Not a sandbox**: code can reach what a worker can, such as `fetch`, and could change
+  built-ins like `Array.prototype` until the page is reloaded. It only ever runs what the learner typed.
+- **Not caught**: `import` and `export` can't run this way, so an answer that uses them is refused.
+- **Overview cards**: each ` ```js ` block is a program. `// → text` after a statement shows its value or
+  what it prints, and every printed line must be shown (`scripts/validation/javascript.ts`).
 
 ## How a session works
 

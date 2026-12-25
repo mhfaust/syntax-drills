@@ -1,0 +1,442 @@
+# ---------------------------------------------------------------- objects
+
+- id: object-create
+  skills: [objects]
+  data: person-record
+  prompt: 'Declare a constant `person`: an object with a `name` of `{{name}}` and an `age` of {{age}}.'
+  solution: |
+    const person = «{ name: {{name!r}}, age: {{age}} }»;
+  check: { vars: [person] }
+
+- id: object-read-and-set
+  skills: [objects]
+  data: person-record
+  prompt: 'Declare a constant `home` with the `city` of `person`. Then change the `city` of `person` to `{{other}}`.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    const home = «person.city»;
+    «person.city» = {{other!r}};
+  check: { vars: [home, person] }
+
+- id: object-key-in-variable
+  skills: [objects]
+  level: 2
+  data: stock-counts
+  prompt: 'Declare a constant `count`: the value in `stock` for the key held in `item`.'
+  setup: |
+    const stock = {{counts!r}};
+    const item = {{key!r}};
+  solution: |
+    const count = stock«[item]»;
+  check: { vars: [count] }
+  traps:
+    - const count = stock.item;
+
+- id: object-has-and-delete
+  skills: [objects]
+  level: 2
+  data: stock-counts
+  prompt: 'Declare a constant `known`: whether `stock` has the key `{{missing}}`. Then remove the key `{{key}}` from `stock`.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    const known = «{{missing!r}} in stock»;
+    «delete stock.{{key}}»;
+  check: { vars: [known, stock] }
+  traps:
+    - |
+      const known = {{missing!r}} in stock;
+      stock.{{key}} = undefined;
+
+- id: object-shorthand
+  skills: [objects]
+  data: person-record
+  prompt: 'Declare a constant `person`: an object with the properties `name` and `age`, taken from the variables of the same name. Write each name only once.'
+  setup: |
+    const name = {{name!r}};
+    const age = {{age}};
+  solution: |
+    const person = «{ name, age }»;
+  check: { vars: [person] }
+
+- id: object-method
+  skills: [objects, functions]
+  level: 3
+  prompt: 'Declare a constant `counter`: an object with a `count` of 0 and a method `add(n)`, which adds `n` to `count` and returns the new `count`.'
+  solution: |
+    const counter = {
+      count: 0,
+      add(n) {
+        this.count += n;
+        return this.count;
+      },
+    };
+  check: { calls: [counter.add(2), counter.add(5), counter.count] }
+
+# ---------------------------------------------------------------- destructuring
+
+- id: destructure-object
+  skills: [destructuring]
+  data: person-record
+  prompt: 'With destructuring, declare the constants `name` and `city` from the properties of `person`.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    const «{ name, city }» = person;
+  check: { vars: [name, city] }
+  require: ['node:ObjectPattern']
+
+- id: destructure-array
+  skills: [destructuring]
+  data: list-and-extra
+  prompt: 'With destructuring, declare the constants `first` and `second` from the first two items of `{{label.many}}`.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const «[first, second]» = {{label.many}};
+  check: { vars: [first, second] }
+  require: ['node:ArrayPattern']
+
+- id: destructure-rename-default
+  skills: [destructuring]
+  level: 2
+  data: person-record
+  prompt: 'With destructuring, declare two constants from `person`: `home`, which is its `city`, and `role`, which is its `role` or `guest` if there is none.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    const { «city: home», «role = 'guest'» } = person;
+  check: { vars: [home, role] }
+  require: ['node:ObjectPattern']
+
+- id: destructure-parameter
+  skills: [destructuring]
+  level: 2
+  data: person-record
+  prompt: 'Write a function `describe` that takes an object like `person` and returns its name and city with a space between. Destructure the object in the parameter list.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    function describe(«{ name, city }») {
+      return name + ' ' + city;
+    }
+  check: { calls: [describe(person), "describe({ name: 'Zoe', city: 'Rome' })"] }
+  require: ['node:ObjectPattern']
+
+- id: destructure-swap
+  skills: [destructuring]
+  level: 3
+  data: two-words
+  prompt: 'Swap the values of `a` and `b` in one statement, with destructuring.'
+  setup: |
+    let a = {{word!r}};
+    let b = {{other!r}};
+  solution: |
+    «[a, b]» = «[b, a]»;
+  check: { vars: [a, b] }
+  require: ['node:ArrayPattern']
+
+# ---------------------------------------------------------------- spread-rest
+
+- id: spread-array-add
+  skills: [spread-rest]
+  data: list-and-extra
+  prompt: 'With spread, declare a constant `more`: a new array with the items of `{{label.many}}`, then `{{extra}}`. Leave `{{label.many}}` as it is.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const more = [«...{{label.many}}», {{extra!r}}];
+  check: { vars: [more, '{{label.many}}'] }
+  require: ['node:SpreadElement']
+
+- id: spread-object-change
+  skills: [spread-rest]
+  data: person-record
+  prompt: 'With spread, declare a constant `moved`: a copy of `person` with `{{other}}` as its `city`. Leave `person` as it is.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    const moved = { «...person, city: {{other!r}}» };
+  check: { vars: [moved, person] }
+  require: ['node:SpreadElement']
+  traps:
+    - 'const moved = { city: {{other!r}}, ...person };'
+
+- id: spread-max
+  skills: [spread-rest]
+  data: numbers-and-limit
+  prompt: 'With `Math.max`, declare a constant `highest`: the highest number in `{{label.many}}`.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    const highest = Math.max(«...{{label.many}}»);
+  check: { vars: [highest] }
+  require: ['method:max']
+  traps:
+    - const highest = Math.max({{label.many}});
+
+- id: rest-parameter
+  skills: [spread-rest]
+  level: 2
+  prompt: 'Write a function `count` that takes any number of arguments and returns how many it was given. Use a rest parameter.'
+  solution: |
+    function count(«...items») {
+      return items.length;
+    }
+  check: { calls: ['count()', "count('a')", 'count(1, 2, 3)'] }
+  require: ['node:RestElement']
+
+- id: rest-without-property
+  skills: [spread-rest]
+  level: 3
+  data: person-record
+  prompt: 'With destructuring and rest, declare the constants `city`, from `person`, and `others`, an object with all of its other properties.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    const { «city, ...others» } = person;
+  check: { vars: [city, others] }
+  require: ['node:RestElement']
+
+# ---------------------------------------------------------------- nullish
+
+- id: nullish-default
+  skills: [nullish]
+  prompt: 'Write a function `volume(setting)` that returns `setting`, or 5 if `setting` is `null` or `undefined`. A `setting` of 0 counts.'
+  solution: |
+    function volume(setting) {
+      return setting «?? 5»;
+    }
+  check: { calls: ['volume(8)', 'volume(0)', 'volume(null)', 'volume(undefined)'] }
+  require: ['operator:??']
+  traps:
+    - |
+      function volume(setting) {
+        return setting || 5;
+      }
+
+- id: optional-chain-property
+  skills: [nullish]
+  data: person-record
+  prompt: 'Some users have no `address`. With `?.`, write a function `cityOf(user)` that returns the `city` of the `address` of `user`, or `undefined` without one.'
+  setup: |
+    const user = { name: {{name!r}}, address: { city: {{city!r}} } };
+  solution: |
+    function cityOf(user) {
+      return user«.address?.city»;
+    }
+  check: { calls: [cityOf(user), "cityOf({ name: 'Zoe' })"] }
+  require: ['node:ChainExpression']
+
+- id: optional-chain-default
+  skills: [nullish]
+  level: 2
+  data: person-record
+  prompt: 'Declare a constant `city`: the `city` of the `address` of `user`, or `unknown` if either is missing. Use `?.` and `??`.'
+  setup: |
+    const user = { name: {{name!r}} };
+  solution: |
+    const city = «user.address?.city» «?? 'unknown'»;
+  check: { vars: [city] }
+  require: ['node:ChainExpression', 'operator:??']
+
+- id: nullish-assign
+  skills: [nullish]
+  level: 2
+  data: stock-counts
+  prompt: 'With `??=`, set `{{missing}}` in `stock` to 0, but only if it has no value yet. Do the same for `{{key}}`.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    stock.{{missing}} «??=» 0;
+    stock.{{key}} «??=» 0;
+  check: { vars: [stock] }
+  require: ['operator:??=']
+
+- id: optional-call
+  skills: [nullish]
+  level: 3
+  prompt: 'Write a function `notify(options)` that returns what `options.onDone()` returns, or `undefined` if `options` has no `onDone`. Use `?.`.'
+  solution: |
+    function notify(options) {
+      return options.«onDone?.()»;
+    }
+  check: { calls: ["notify({ onDone: () => 'done' })", 'notify({})'] }
+  require: ['node:ChainExpression']
+
+# ---------------------------------------------------------------- object-entries
+
+- id: object-keys-values
+  skills: [object-entries]
+  data: stock-counts
+  prompt: 'Declare two constants: `items`, an array of the keys of `stock`, and `counts`, an array of its values.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    const items = «Object.keys(stock)»;
+    const counts = «Object.values(stock)»;
+  check: { vars: [items, counts] }
+
+- id: object-entries-print
+  skills: [object-entries]
+  data: stock-counts
+  prompt: 'With a `for...of` loop over `Object.entries`, print each key and value of `stock`, such as `{{missing}} 3`.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    for (const «[item, count]» of «Object.entries(stock)») {
+      console.log(item, count);
+    }
+  check: { stdout: true }
+  require: ['node:ForOfStatement', 'method:entries']
+
+- id: object-values-total
+  skills: [object-entries]
+  level: 2
+  data: stock-counts
+  prompt: 'With a `for...of` loop, add up the values of `stock` in a variable named `total`.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    let total = 0;
+    for (const count of «Object.values(stock)») {
+      total += count;
+    }
+  check: { vars: [total] }
+  require: ['node:ForOfStatement']
+
+- id: object-from-entries
+  skills: [object-entries, map-filter]
+  level: 3
+  data: price-table
+  prompt: 'With `Object.entries` and `Object.fromEntries`, declare a constant `doubled`: an object like `prices`, with each value times 2.'
+  setup: |
+    const prices = {{prices!r}};
+  solution: |
+    const doubled = Object.fromEntries(
+      Object.entries(prices).map(([item, price]) => [item, price * 2]),
+    );
+  check: { vars: [doubled] }
+  require: ['method:fromEntries', 'method:entries']
+
+# ---------------------------------------------------------------- sets
+
+- id: set-create-add-has
+  skills: [sets]
+  data: repeated-words
+  prompt: 'Declare a constant `seen` with an empty `Set`, and add `{{extra}}` to it. Then declare a constant `known`: whether `seen` has `river`.'
+  solution: |
+    const seen = «new Set()»;
+    seen.«add({{extra!r}})»;
+    const known = seen.«has('river')»;
+  check: { vars: [seen, known] }
+  require: ['new:Set', 'method:add', 'method:has']
+
+- id: set-unique
+  skills: [sets]
+  data: repeated-words
+  prompt: 'With a `Set`, declare a constant `unique`: an array of the different words in `words`, in the order they first appear.'
+  setup: |
+    const words = {{words!r}};
+  solution: |
+    const unique = «[...new Set(words)]»;
+  check: { vars: [unique] }
+  require: ['new:Set']
+  traps:
+    - const unique = new Set(words);
+
+- id: set-count-different
+  skills: [sets]
+  data: repeated-words
+  prompt: 'With a `Set`, declare a constant `count`: how many different words there are in `words`.'
+  setup: |
+    const words = {{words!r}};
+  solution: |
+    const count = «new Set(words).size»;
+  check: { vars: [count] }
+  require: ['new:Set']
+
+- id: set-common-items
+  skills: [sets, map-filter]
+  level: 2
+  data: overlapping-lists
+  prompt: 'With a `Set` and `filter`, declare a constant `both`: the items of `first` that are also in `second`.'
+  setup: |
+    const first = {{first!r}};
+    const second = {{second!r}};
+  solution: |
+    const lookup = new Set(second);
+    const both = first.filter((item) => lookup.has(item));
+  check: { vars: [both] }
+  require: ['new:Set', 'method:filter']
+
+# ---------------------------------------------------------------- maps
+
+- id: map-set-get
+  skills: [maps]
+  data: name-and-count
+  prompt: 'Declare a constant `scores` with an empty `Map`, and give the key `{{name}}` the value {{count}}.'
+  solution: |
+    const scores = «new Map()»;
+    scores.«set({{name!r}}, {{count}})»;
+  check: { vars: [scores] }
+  require: ['new:Map', 'method:set']
+  traps:
+    - |
+      const scores = new Map();
+      scores[{{name!r}}] = {{count}};
+
+- id: map-get-or-default
+  skills: [maps]
+  data: stock-counts
+  prompt: '`stock` is a `Map`. Declare two constants: `count`, its value for `{{key}}`, and `other`, its value for `{{missing}}` or 0 if there is none.'
+  setup: |
+    const stock = new Map(Object.entries({{counts!r}}));
+  solution: |
+    const count = stock.«get({{key!r}})»;
+    const other = stock.get({{missing!r}}) «?? 0»;
+  check: { vars: [count, other] }
+  require: ['method:get']
+
+- id: map-from-pairs
+  skills: [maps]
+  level: 2
+  data: name-score-pairs
+  prompt: 'Declare two constants: `scores`, a `Map` made from the pairs in `pairs`, and `size`, how many entries it has.'
+  setup: |
+    const pairs = {{pairs!r}};
+  solution: |
+    const scores = «new Map(pairs)»;
+    const size = scores.«size»;
+  check: { vars: [scores, size] }
+  require: ['new:Map']
+
+- id: map-loop
+  skills: [maps]
+  level: 2
+  data: name-score-pairs
+  prompt: '`scores` is a `Map`. With a `for...of` loop, print each key and value, such as `Ana 7`.'
+  setup: |
+    const scores = new Map({{pairs!r}});
+  solution: |
+    for (const «[name, score]» of «scores») {
+      console.log(name, score);
+    }
+  check: { stdout: true }
+  require: ['node:ForOfStatement']
+
+- id: map-count-words
+  skills: [maps]
+  level: 3
+  data: repeated-words
+  prompt: 'With a `for...of` loop, fill a new `Map` named `counts` with how many times each word is in `words`.'
+  setup: |
+    const words = {{words!r}};
+  solution: |
+    const counts = new Map();
+    for (const word of words) {
+      counts.«set(word, (counts.get(word) ?? 0) + 1)»;
+    }
+  check: { vars: [counts] }
+  require: ['new:Map']

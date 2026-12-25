@@ -1,0 +1,336 @@
+# ---------------------------------------------------------------- arrays
+
+- id: array-create-and-push
+  skills: [arrays]
+  data: list-and-extra
+  prompt: 'Declare a constant `{{label.many}}` with an empty array. Then add `{{extra}}` to it with `push`.'
+  solution: |
+    const {{label.many}} = «[]»;
+    {{label.many}}.«push({{extra!r}})»;
+  check: { vars: ['{{label.many}}'] }
+  require: ['method:push']
+
+- id: array-first-and-last
+  skills: [arrays]
+  data: list-and-extra
+  prompt: 'Declare two constants, `first` and `last`, with the first and last items of `{{label.many}}`. It should work for any length.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const first = {{label.many}}«[0]»;
+    const last = {{label.many}}.«at(-1)»;
+  check: { vars: [first, last] }
+  traps:
+    - |
+      const first = {{label.many}}[0];
+      const last = {{label.many}}[-1];
+
+- id: array-length-includes
+  skills: [arrays]
+  data: list-and-extra
+  prompt: 'Declare two constants: `count`, the number of items in `{{label.many}}`, and `found`, whether `{{extra}}` is one of them.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const count = {{label.many}}.«length»;
+    const found = {{label.many}}.«includes({{extra!r}})»;
+  check: { vars: [count, found] }
+  require: ['method:includes']
+
+- id: array-replace-item
+  skills: [arrays]
+  data: list-and-extra
+  prompt: 'Change the second item of `{{label.many}}` to `{{extra}}`.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    {{label.many}}«[1]» = {{extra!r}};
+  check: { vars: ['{{label.many}}'] }
+
+- id: array-slice
+  skills: [arrays]
+  level: 2
+  data: list-and-extra
+  prompt: 'Declare a constant `middle`: a new array with the second and third items of `{{label.many}}`. Leave `{{label.many}}` as it is.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const middle = {{label.many}}.«slice(1, 3)»;
+  check: { vars: [middle, '{{label.many}}'] }
+  traps:
+    - const middle = {{label.many}}.splice(1, 2);
+
+# ---------------------------------------------------------------- map-filter
+
+- id: map-upper
+  skills: [map-filter]
+  data: list-and-extra
+  prompt: 'With `map`, declare a constant `upper`: the items of `{{label.many}}` in upper case.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const upper = {{label.many}}.«map(({{label.one}}) => {{label.one}}.toUpperCase())»;
+  check: { vars: [upper] }
+  require: ['method:map']
+
+- id: filter-above
+  skills: [map-filter]
+  data: numbers-and-limit
+  prompt: 'With `filter`, declare a constant `high`: the numbers in `{{label.many}}` above {{limit}}.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    const high = {{label.many}}.«filter(({{label.one}}) => {{label.one}} > {{limit}})»;
+  check: { vars: [high] }
+  require: ['method:filter']
+
+- id: map-property
+  skills: [map-filter]
+  level: 2
+  data: score-records
+  prompt: 'With `map`, declare a constant `names`: the `name` of each object in `players`.'
+  setup: |
+    const players = {{records!r}};
+  solution: |
+    const names = players.«map((player) => player.name)»;
+  check: { vars: [names] }
+  require: ['method:map']
+
+- id: filter-then-map
+  skills: [map-filter]
+  level: 2
+  data: score-records
+  prompt: 'With `filter` and `map`, declare a constant `winners`: the names of the `players` with a score above {{limit}}.'
+  setup: |
+    const players = {{records!r}};
+  solution: |
+    const winners = players
+      .«filter((player) => player.score > {{limit}})»
+      .«map((player) => player.name)»;
+  check: { vars: [winners] }
+  require: ['method:filter', 'method:map']
+
+- id: map-with-index
+  skills: [map-filter, template-literals]
+  level: 3
+  data: list-and-extra
+  prompt: 'With `map`, declare a constant `lines`: each item of `{{label.many}}` with its position in front, counting from 1, such as `1. {{extra}}`.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const lines = {{label.many}}.map(({{label.one}}, i) => `${i + 1}. ${{{label.one}}}`);
+  check: { vars: [lines] }
+  require: ['method:map']
+
+# ---------------------------------------------------------------- find-some-every
+
+- id: find-by-name
+  skills: [find-some-every]
+  data: score-records
+  prompt: 'Declare a constant `player`: the object in `players` whose name is `{{one}}`.'
+  setup: |
+    const players = {{records!r}};
+  solution: |
+    const player = players.«find((p) => p.name === {{one!r}})»;
+  check: { vars: [player] }
+  require: ['method:find']
+  traps:
+    - const player = players.filter((p) => p.name === {{one!r}});
+
+- id: some-above
+  skills: [find-some-every]
+  data: numbers-and-limit
+  prompt: 'With `some`, declare a constant `found`: whether any number in `{{label.many}}` is more than 18.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    const found = {{label.many}}.«some(({{label.one}}) => {{label.one}} > 18)»;
+  check: { vars: [found] }
+  require: ['method:some']
+
+- id: every-long
+  skills: [find-some-every]
+  data: list-and-extra
+  prompt: 'With `every`, declare a constant `allLong`: whether each item of `{{label.many}}` has at least 4 characters.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const allLong = {{label.many}}.«every(({{label.one}}) => {{label.one}}.length >= 4)»;
+  check: { vars: [allLong] }
+  require: ['method:every']
+
+- id: find-index
+  skills: [find-some-every]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'With `findIndex`, declare a constant `position`: the index of the first number in `{{label.many}}` above {{limit}}.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    const position = {{label.many}}.«findIndex(({{label.one}}) => {{label.one}} > {{limit}})»;
+  check: { vars: [position] }
+  require: ['method:findIndex']
+
+# ---------------------------------------------------------------- split-join
+
+- id: split-text
+  skills: [split-join]
+  data: separated-text
+  prompt: 'Declare a constant `{{label.many}}`: an array of the parts of `text` between each `{{separator}}`.'
+  setup: |
+    const text = {{text!r}};
+  solution: |
+    const {{label.many}} = text.«split({{separator!r}})»;
+  check: { vars: ['{{label.many}}'] }
+
+- id: join-items
+  skills: [split-join]
+  data: list-and-extra
+  prompt: 'Declare a constant `line`: the items of `{{label.many}}` as one text, with a comma and a space between them.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const line = {{label.many}}.«join(', ')»;
+  check: { vars: [line] }
+  traps:
+    - const line = {{label.many}}.join();
+
+- id: split-numbers
+  skills: [split-join, map-filter]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'Declare a constant `numbers`: the numbers in `text`, as an array of numbers rather than text.'
+  setup: |
+    const text = {{numbers!r}}.join(' ');
+  solution: |
+    const numbers = text.split(' ').map(Number);
+  check: { vars: [numbers] }
+  traps:
+    - const numbers = text.split(' ');
+
+- id: split-join-change
+  skills: [split-join]
+  level: 2
+  data: separated-text
+  prompt: 'With `split` and `join`, declare a constant `result`: `text` with ` - ` in place of each `{{separator}}`.'
+  setup: |
+    const text = {{text!r}};
+  solution: |
+    const result = text.«split({{separator!r}})».«join(' - ')»;
+  check: { vars: [result] }
+  require: ['method:split', 'method:join']
+
+- id: reverse-text
+  skills: [split-join]
+  level: 3
+  data: two-words
+  prompt: 'Declare a constant `backwards`: the characters of `word` in reverse order.'
+  setup: |
+    const word = {{word!r}};
+  solution: |
+    const backwards = word.«split('')».«reverse()».«join('')»;
+  check: { vars: [backwards] }
+
+# ---------------------------------------------------------------- sorting
+
+- id: sort-numbers
+  skills: [sorting]
+  data: mixed-length-numbers
+  prompt: 'Sort `{{label.many}}` from lowest to highest, in place.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    {{label.many}}.sort(«(a, b) => a - b»);
+  check: { vars: ['{{label.many}}'] }
+  require: ['method:sort']
+  traps:
+    - '{{label.many}}.sort();'
+
+- id: to-sorted-descending
+  skills: [sorting]
+  data: mixed-length-numbers
+  prompt: 'With `toSorted`, declare a constant `ranked`: the numbers in `{{label.many}}` from highest to lowest. Leave `{{label.many}}` as it is.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    const ranked = {{label.many}}.«toSorted((a, b) => b - a)»;
+  check: { vars: [ranked, '{{label.many}}'] }
+  require: ['method:toSorted']
+
+- id: sort-by-property
+  skills: [sorting]
+  level: 2
+  data: score-records
+  prompt: 'Sort `players` in place by `score`, highest first.'
+  setup: |
+    const players = {{records!r}};
+  solution: |
+    players.sort(«(a, b) => b.score - a.score»);
+  check: { vars: [players] }
+  require: ['method:sort']
+
+- id: sort-by-text
+  skills: [sorting]
+  level: 2
+  data: score-records
+  prompt: 'Sort `players` in place by `name`, from A to Z, using `localeCompare`.'
+  setup: |
+    const players = {{records!r}};
+  solution: |
+    players.sort((a, b) => «a.name.localeCompare(b.name)»);
+  check: { vars: [players] }
+  require: ['method:sort', 'method:localeCompare']
+
+# ---------------------------------------------------------------- reduce
+
+- id: reduce-sum
+  skills: [reduce]
+  data: numbers-and-limit
+  prompt: 'With `reduce`, declare a constant `total`: the sum of `{{label.many}}`.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    const total = {{label.many}}.reduce(«(sum, {{label.one}}) => sum + {{label.one}}, 0»);
+  check: { vars: [total] }
+  require: ['method:reduce']
+
+- id: reduce-property
+  skills: [reduce]
+  level: 2
+  data: score-records
+  prompt: 'With `reduce`, declare a constant `total`: the sum of the scores of all `players`.'
+  setup: |
+    const players = {{records!r}};
+  solution: |
+    const total = players.reduce(«(sum, player) => sum + player.score, 0»);
+  check: { vars: [total] }
+  require: ['method:reduce']
+  traps:
+    - const total = players.reduce((sum, player) => sum + player.score);
+
+- id: reduce-count-words
+  skills: [reduce]
+  level: 3
+  data: repeated-words
+  prompt: 'With `reduce`, declare a constant `counts`: an object with how many times each word is in `words`, such as `{ river: 2, stone: 1 }`.'
+  setup: |
+    const words = {{words!r}};
+  solution: |
+    const counts = words.reduce((result, word) => {
+      result[word] = «(result[word] ?? 0) + 1»;
+      «return result;»
+    }, «{}»);
+  check: { vars: [counts] }
+  require: ['method:reduce']
+
+- id: reduce-longest
+  skills: [reduce, ternary]
+  level: 3
+  data: repeated-words
+  prompt: 'With `reduce`, declare a constant `longest`: the longest text in `words`, or the first of them if several are as long. Start from an empty text.'
+  setup: |
+    const words = {{words!r}};
+  solution: |
+    const longest = words.reduce((best, word) => (word.length > best.length ? word : best), '');
+  check: { vars: [longest] }
+  require: ['method:reduce']

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bashValidator } from './validation/bash';
 import { javaValidator } from './validation/java';
+import { javascriptValidator } from './validation/javascript';
 import { pythonValidator } from './validation/python';
 import { sqlValidator } from './validation/sql';
 import {
@@ -30,6 +31,7 @@ const packs: { dir: string; create: CreateValidator }[] = [
   { dir: 'content/java/core', create: javaValidator },
   { dir: 'content/sql/core', create: sqlValidator },
   { dir: 'content/bash/core', create: bashValidator },
+  { dir: 'content/javascript/core', create: javascriptValidator },
 ];
 
 const only = process.argv[2];

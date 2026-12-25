@@ -1,0 +1,209 @@
+# ---------------------------------------------------------------- classes
+
+- id: class-constructor
+  skills: [classes]
+  data: thing-with-fields
+  prompt: 'Write a class `{{thing.type}}` whose constructor takes `{{thing.text}}` and `{{thing.number}}`, and stores each in a property of the same name.'
+  solution: |
+    «class {{thing.type}}» {
+      «constructor({{thing.text}}, {{thing.number}})» {
+        «this.{{thing.text}}» = {{thing.text}};
+        this.{{thing.number}} = {{thing.number}};
+      }
+    }
+  check: { calls: ['new {{thing.type}}({{text!r}}, {{number}})', "new {{thing.type}}('test', 1)"] }
+
+- id: class-create-object
+  skills: [classes]
+  data: thing-with-fields
+  prompt: 'Declare a constant `item`: a new `{{thing.type}}` made with `{{text}}` and {{number}}. Then add 1 to its `{{thing.number}}`.'
+  setup: |
+    class {{thing.type}} {
+      constructor({{thing.text}}, {{thing.number}}) {
+        this.{{thing.text}} = {{thing.text}};
+        this.{{thing.number}} = {{thing.number}};
+      }
+    }
+  solution: |
+    const item = «new {{thing.type}}({{text!r}}, {{number}})»;
+    «item.{{thing.number}}» += 1;
+  check: { vars: [item] }
+
+- id: class-method
+  skills: [classes]
+  prompt: 'Write a class `Box` whose constructor takes and stores `width` and `height`. Give it a method `area` that returns their product.'
+  solution: |
+    class Box {
+      constructor(width, height) {
+        this.width = width;
+        this.height = height;
+      }
+
+      «area()» {
+        return «this.width * this.height»;
+      }
+    }
+  check: { calls: ['new Box(3, 5).area()', 'new Box(1, 7).area()'] }
+
+- id: class-counter-field
+  skills: [classes]
+  level: 2
+  prompt: 'Write a class `Counter` with a field `count` that starts at 0, and a method `increment` that adds 1 to it. It needs no constructor.'
+  setup: |
+    const countTo = (n) => {
+      const counter = new Counter();
+      for (let i = 0; i < n; i++) {
+        counter.increment();
+      }
+      return counter.count;
+    };
+  solution: |
+    class Counter {
+      «count = 0;»
+
+      «increment()» {
+        «this.count» += 1;
+      }
+    }
+  check: { calls: [new Counter().count, countTo(4)] }
+
+# ---------------------------------------------------------------- class-features
+
+- id: class-getter
+  skills: [class-features]
+  prompt: 'Write a class `Square` whose constructor takes and stores `side`. Give it a getter `area`, so that `new Square(3).area` is 9.'
+  solution: |
+    class Square {
+      constructor(side) {
+        this.side = side;
+      }
+
+      «get area()» {
+        return this.side ** 2;
+      }
+    }
+  check: { calls: [new Square(3).area, new Square(5).area] }
+  require: [get]
+
+- id: class-static-method
+  skills: [class-features]
+  data: name-and-count
+  prompt: 'Write a class `Timer` whose constructor takes and stores `seconds`. Give it a static method `fromMinutes(n)` that returns a new `Timer` of `n` minutes.'
+  solution: |
+    class Timer {
+      constructor(seconds) {
+        this.seconds = seconds;
+      }
+
+      «static fromMinutes(n)» {
+        return «new Timer(n * 60)»;
+      }
+    }
+  check: { calls: ['Timer.fromMinutes({{count}})', 'new Timer(5)'] }
+  require: [static]
+
+- id: class-private-field
+  skills: [class-features]
+  level: 2
+  prompt: 'Write a class `Account` with a private field `#balance` that starts at 0, a method `deposit(amount)` that adds to it, and a getter `balance` that returns it.'
+  setup: |
+    const depositAll = (...amounts) => {
+      const account = new Account();
+      amounts.forEach((amount) => account.deposit(amount));
+      return [account.balance, Object.keys(account)];
+    };
+  solution: |
+    class Account {
+      «#balance = 0;»
+
+      deposit(amount) {
+        «this.#balance» += amount;
+      }
+
+      «get balance()» {
+        return this.#balance;
+      }
+    }
+  check: { calls: ['depositAll()', 'depositAll(5, 20)'] }
+  require: ['node:PrivateIdentifier', get]
+
+# ---------------------------------------------------------------- inheritance
+
+- id: extends-override
+  skills: [inheritance]
+  data: type-and-kind
+  prompt: 'Write a class `{{idea.kind}}` that extends `{{idea.type}}`. Its method `describe` returns `{{idea.kind}}`.'
+  setup: |
+    class {{idea.type}} {
+      describe() {
+        return {{idea.type!r}};
+      }
+    }
+  solution: |
+    class {{idea.kind}} «extends {{idea.type}}» {
+      «describe()» {
+        return {{idea.kind!r}};
+      }
+    }
+  check:
+    { calls: ['new {{idea.kind}}().describe()', 'new {{idea.kind}}() instanceof {{idea.type}}'] }
+
+- id: extends-super-constructor
+  skills: [inheritance]
+  data: type-and-kind
+  prompt: 'Write a class `{{idea.kind}}` that extends `{{idea.type}}`. Its constructor takes `{{idea.number}}` and `color`, passes `{{idea.number}}` on to `{{idea.type}}`, and stores `color`.'
+  setup: |
+    class {{idea.type}} {
+      constructor({{idea.number}}) {
+        this.{{idea.number}} = {{idea.number}};
+      }
+    }
+  solution: |
+    class {{idea.kind}} extends {{idea.type}} {
+      constructor({{idea.number}}, color) {
+        «super({{idea.number}})»;
+        this.color = color;
+      }
+    }
+  check:
+    calls:
+      - "new {{idea.kind}}({{value}}, 'red')"
+      - 'new {{idea.kind}}(1, "blue") instanceof {{idea.type}}'
+  require: ['node:Super']
+
+- id: extends-super-method
+  skills: [inheritance]
+  level: 2
+  data: type-and-kind
+  prompt: 'Write a class `{{idea.kind}}` that extends `{{idea.type}}`. Its method `describe` returns what the one in `{{idea.type}}` does, with ` ({{idea.kind}})` after it. Use `super`.'
+  setup: |
+    class {{idea.type}} {
+      describe() {
+        return '{{value}} {{idea.number}}';
+      }
+    }
+  solution: |
+    class {{idea.kind}} extends {{idea.type}} {
+      describe() {
+        return `${«super.describe()»} ({{idea.kind}})`;
+      }
+    }
+  check: { calls: ['new {{idea.kind}}().describe()'] }
+  require: ['node:Super']
+
+- id: extends-error
+  skills: [inheritance, try-catch]
+  level: 3
+  prompt: 'Write a class `NotFoundError` that extends `Error`. Its constructor takes `item`, and gives the error a message such as `No lamp`. It also stores `item`.'
+  solution: |
+    class NotFoundError extends Error {
+      constructor(item) {
+        super(`No ${item}`);
+        this.item = item;
+      }
+    }
+  check:
+    calls:
+      - "new NotFoundError('lamp').message"
+      - "new NotFoundError('mug').item"
+      - "new NotFoundError('mug') instanceof Error"

@@ -1,0 +1,131 @@
+import type { Program } from 'acorn';
+import type { GradeResult } from '@/core/ports/language';
+import type { JsPayload } from '@/languages/javascript/jsTemplate';
+import { brief, same } from '@/languages/javascript/jsValues';
+import {
+  explainError,
+  explainSyntaxError,
+  isParseError,
+  NEVER_SETTLES,
+  type Problem,
+} from '@/languages/javascript/problems';
+import { joinCode, linesBefore, runJs } from '@/languages/javascript/run';
+import {
+  constructs,
+  declaredNames,
+  describeConstruct,
+  findIdiomFlags,
+  parseJs,
+} from '@/languages/javascript/syntax';
+
+/*
+ * Grades JavaScript by running the learner's code and the solution, and comparing what they
+ * give. Runs in a Web Worker in the browser, and directly in Node.
+ */
+
+type Failure = Problem & Pick<GradeResult, 'outcome'>;
+
+const wrong = (errorClass: string, message: string): Failure => ({
+  outcome: 'fail',
+  errorClass: `js.${errorClass}`,
+  message,
+});
+
+export async function gradeJs(payload: JsPayload, code: string): Promise<GradeResult> {
+  if (/(?<![\w$])___(?![\w$])/.test(code)) {
+    return { ...wrong('blank-left', 'There is still a ___ to replace.'), idiomFlags: [] };
+  }
+  const parsed = parse(payload.setup, code);
+  if ('outcome' in parsed) {
+    return { ...parsed, idiomFlags: [] };
+  }
+  const problem = await findProblem(payload, code, parsed);
+  return problem === null ?
+      { outcome: 'pass', idiomFlags: findIdiomFlags(parsed.own) }
+    : { ...problem, idiomFlags: [] };
+}
+
+type Parsed = {
+  own: Program;
+  /** Everything declared by the setup or the learner. */
+  names: Set<string>;
+};
+
+function parse(setup: string, code: string): Parsed | Failure {
+  let own: Program | null = null;
+  try {
+    own = parseJs(code);
+    /* Together with the setup too, to find a name declared twice. */
+    const names = declaredNames(parseJs(joinCode(setup, code)));
+    if (own.body.some(({ type }) => /^(?:Im|Ex)port/.test(type))) {
+      return wrong('module', '`import` and `export` are not needed here, and do not work.');
+    }
+    return { own, names };
+  } catch (error) {
+    if (!isParseError(error)) {
+      throw error;
+    }
+    const [source, offset] = own ? [joinCode(setup, code), linesBefore(setup)] : [code, 0];
+    return { outcome: 'syntax-error', ...explainSyntaxError(error, source, offset) };
+  }
+}
+
+async function findProblem(
+  { setup, solution, vars, calls, stdout, require }: JsPayload,
+  code: string,
+  { own, names }: Parsed,
+): Promise<Failure | null> {
+  const checks = [...vars, ...calls];
+  const expected = await runJs(setup, solution, checks);
+  if (expected.error || expected.waiting) {
+    throw new Error(`The solution doesn't run: ${String(expected.error?.thrown ?? 'no end')}`);
+  }
+
+  /* Reading a name that isn't there would stop the calls after it. */
+  const missing = vars.find((name) => !names.has(name));
+  const actual = await runJs(setup, code, missing === undefined ? checks : []);
+  if (actual.waiting) {
+    return { outcome: 'timeout', ...NEVER_SETTLES };
+  }
+  if (actual.error) {
+    const { thrown, line } = actual.error;
+    const { message, ...problem } = explainError(thrown);
+    /* Only a call can throw once some values are in, or when there are no variables. */
+    const call = line === undefined ? checks[actual.values.length] : undefined;
+    return {
+      outcome: 'runtime-error',
+      ...problem,
+      message: call === undefined ? message : `While checking \`${call}\`: ${message}`,
+      ...(line === undefined ? {} : { line }),
+    };
+  }
+  if (missing !== undefined) {
+    return wrong('missing-variable', `Declare \`${missing}\`, and store your answer in it.`);
+  }
+
+  for (const [i, check] of checks.entries()) {
+    const [want, got] = [expected.values[i], actual.values[i]];
+    if (!same(want, got)) {
+      const verbs = i < vars.length ? ['be', 'is'] : ['give', 'gives'];
+      const hint =
+        got instanceof Promise && !(want instanceof Promise) ?
+          '\n\nPut `await` before a promise to get its value.'
+        : '';
+      return wrong(
+        'wrong-result',
+        `\`${check}\` should ${verbs[0]} ${brief(want)}, but it ${verbs[1]} ${brief(got)}.${hint}`,
+      );
+    }
+  }
+  if (stdout && expected.stdout !== actual.stdout) {
+    return wrong(
+      'wrong-output',
+      `Expected this output:\n${expected.stdout || '(nothing)'}\nYour code printed:\n${actual.stdout || '(nothing)'}`,
+    );
+  }
+  const used = constructs(own);
+  const unused = require.find((construct) => !used.has(construct));
+  return unused === undefined ? null : (
+      wrong('missing-construct', `This one asks you to use ${describeConstruct(unused)}.`)
+    );
+}

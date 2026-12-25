@@ -1,0 +1,366 @@
+# ---------------------------------------------------------------- if-else
+
+- id: if-else-limit
+  skills: [if-else]
+  data: name-and-count
+  prompt: 'Print `high` if `score` is more than 10, and `low` otherwise.'
+  setup: |
+    const score = {{count}};
+  solution: |
+    «if (score > 10)» {
+      console.log('high');
+    } «else» {
+      console.log('low');
+    }
+  check: { stdout: true }
+
+- id: if-else-chain
+  skills: [if-else]
+  level: 2
+  data: name-and-count
+  prompt: 'Print `cold` if `degrees` is under 8, `mild` if it is under 15, and `warm` otherwise.'
+  setup: |
+    const degrees = {{count}};
+  solution: |
+    if (degrees < 8) {
+      console.log('cold');
+    } «else if (degrees < 15)» {
+      console.log('mild');
+    } «else» {
+      console.log('warm');
+    }
+  check: { stdout: true }
+
+- id: if-equal
+  skills: [if-else]
+  data: weekday
+  prompt: 'Print `rest` if `day` is `Sat` or `Sun`, and `work` otherwise.'
+  setup: |
+    const day = {{day!r}};
+  solution: |
+    if («day === 'Sat' || day === 'Sun'») {
+      console.log('rest');
+    } else {
+      console.log('work');
+    }
+  check: { stdout: true }
+
+- id: if-and-not
+  skills: [if-else, functions]
+  level: 2
+  prompt: 'Write a function `canEnter(age, banned)`. If `age` is at least 18 and `banned` is false, return `yes`. Otherwise return `no`.'
+  solution: |
+    function canEnter(age, banned) {
+      if (age >= 18 && !banned) {
+        return 'yes';
+      }
+      return 'no';
+    }
+  check: { calls: ['canEnter(18, false)', 'canEnter(17, false)', 'canEnter(40, true)'] }
+
+# ---------------------------------------------------------------- ternary
+
+- id: ternary-label
+  skills: [ternary]
+  data: name-and-count
+  prompt: 'In one statement, declare a constant `size`: `big` if `count` is more than 10, and `small` otherwise.'
+  setup: |
+    const count = {{count}};
+  solution: |
+    const size = «count > 10 ? 'big' : 'small'»;
+  check: { vars: [size] }
+  require: ['node:ConditionalExpression']
+
+- id: ternary-plural
+  skills: [ternary, functions]
+  level: 2
+  prompt: 'Write a function `noun(n)` that returns `item` when `n` is 1, and `items` for any other number. Use `? :`.'
+  solution: |
+    function noun(n) {
+      return n === 1 ? 'item' : 'items';
+    }
+  check: { calls: ['noun(1)', 'noun(0)', 'noun(5)'] }
+  require: ['node:ConditionalExpression']
+
+- id: ternary-larger
+  skills: [ternary]
+  data: name-and-count
+  prompt: 'Using `? :`, declare a constant `larger` with the larger of `a` and `b`.'
+  setup: |
+    const a = {{count}};
+    const b = 11;
+  solution: |
+    const larger = «a > b ? a : b»;
+  check: { vars: [larger] }
+  require: ['node:ConditionalExpression']
+
+- id: ternary-in-template
+  skills: [ternary, template-literals]
+  level: 3
+  data: name-and-count
+  prompt: 'In one template literal, print `{{name}} passed` if `score` is at least 10, and `{{name}} failed` otherwise. Take the name from `name`.'
+  setup: |
+    const name = {{name!r}};
+    const score = {{count}};
+  solution: |
+    console.log(`${name} ${score >= 10 ? 'passed' : 'failed'}`);
+  check: { stdout: true }
+  require: ['node:ConditionalExpression', 'node:TemplateLiteral']
+
+# ---------------------------------------------------------------- for-of
+
+- id: for-of-print
+  skills: [for-of]
+  data: list-and-extra
+  prompt: 'With a `for...of` loop, print each item of `{{label.many}}`.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    for («const {{label.one}} of {{label.many}}») {
+      console.log({{label.one}});
+    }
+  check: { stdout: true }
+  require: ['node:ForOfStatement']
+
+- id: for-of-total
+  skills: [for-of]
+  data: numbers-and-limit
+  prompt: 'With a `for...of` loop, add up the numbers in `{{label.many}}` in a variable named `total`.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    let total = 0;
+    for («const {{label.one}} of {{label.many}}») {
+      total += {{label.one}};
+    }
+  check: { vars: [total] }
+  require: ['node:ForOfStatement']
+
+- id: for-of-count-above
+  skills: [for-of, if-else]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'With a `for...of` loop, count the numbers in `{{label.many}}` above {{limit}} in a variable named `count`.'
+  setup: |
+    const {{label.many}} = {{numbers!r}};
+  solution: |
+    let count = 0;
+    for (const {{label.one}} of {{label.many}}) {
+      if ({{label.one}} > {{limit}}) {
+        count += 1;
+      }
+    }
+  check: { vars: [count] }
+  require: ['node:ForOfStatement']
+
+- id: for-of-entries
+  skills: [for-of]
+  level: 2
+  data: list-and-extra
+  prompt: 'With a `for...of` loop over `entries()`, print the index and value of each item of `{{label.many}}`, such as `0 {{extra}}`.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    for (const «[i, {{label.one}}]» of {{label.many}}.«entries()») {
+      console.log(i, {{label.one}});
+    }
+  check: { stdout: true }
+  require: ['node:ForOfStatement', 'method:entries']
+
+# ---------------------------------------------------------------- for-loops
+
+- id: for-count-up
+  skills: [for-loops]
+  data: total-and-count
+  prompt: 'With a `for` loop, print the numbers from 1 to {{count}}, including {{count}}.'
+  solution: |
+    for («let i = 1; i <= {{count}}; i++») {
+      console.log(i);
+    }
+  check: { stdout: true }
+  require: ['node:ForStatement']
+
+- id: for-count-down
+  skills: [for-loops]
+  level: 2
+  data: total-and-count
+  prompt: 'With a `for` loop, count down from {{count}} to 1, printing each number.'
+  solution: |
+    for («let i = {{count}}; i > 0; i--») {
+      console.log(i);
+    }
+  check: { stdout: true }
+  require: ['node:ForStatement']
+
+- id: while-doubling
+  skills: [for-loops]
+  level: 2
+  data: name-and-count
+  prompt: 'With a `while` loop, double `n` until it is at least 100.'
+  setup: |
+    let n = {{count}};
+  solution: |
+    «while (n < 100)» {
+      n *= 2;
+    }
+  check: { vars: [n] }
+  require: ['node:WhileStatement']
+
+- id: loop-break
+  skills: [for-loops]
+  level: 2
+  data: list-with-stop
+  prompt: 'With a loop, print each item of `{{label.many}}` that comes before `{{stop}}`. Leave the loop with `break` when you reach it.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    for (const {{label.one}} of {{label.many}}) {
+      if ({{label.one}} === {{stop!r}}) {
+        «break;»
+      }
+      console.log({{label.one}});
+    }
+  check: { stdout: true }
+  require: ['node:BreakStatement']
+
+# ---------------------------------------------------------------- switch
+
+- id: switch-code-name
+  skills: [switch]
+  data: code-names
+  prompt: 'With `switch`, write a function `describe(code)` that returns `{{a.name}}` for `{{a.code}}`, `{{b.name}}` for `{{b.code}}`, and `unknown` for anything else.'
+  solution: |
+    function describe(code) {
+      «switch (code)» {
+        «case {{a.code!r}}:»
+          return {{a.name!r}};
+        case {{b.code!r}}:
+          return {{b.name!r}};
+        «default:»
+          return 'unknown';
+      }
+    }
+  check: { calls: ['describe({{a.code!r}})', 'describe({{b.code!r}})', "describe('?')"] }
+  require: ['node:SwitchStatement']
+
+- id: switch-break
+  skills: [switch]
+  data: code-names
+  prompt: 'With `switch` on `{{variable}}`, print `{{a.name}}` for `{{a.code}}`, `{{b.name}}` for `{{b.code}}` and `{{c.name}}` for `{{c.code}}`. For anything else, print `none`.'
+  setup: |
+    const {{variable}} = {{key!r}};
+  solution: |
+    switch ({{variable}}) {
+      case {{a.code!r}}:
+        console.log({{a.name!r}});
+        «break;»
+      case {{b.code!r}}:
+        console.log({{b.name!r}});
+        «break;»
+      case {{c.code!r}}:
+        console.log({{c.name!r}});
+        break;
+      «default:»
+        console.log('none');
+    }
+  check: { stdout: true }
+  require: ['node:SwitchStatement']
+
+- id: switch-shared-case
+  skills: [switch]
+  level: 2
+  prompt: 'With `switch`, write a function `kind(day)` that returns `rest` for `Sat` and `Sun`, and `work` for any other day. Let the two days share one `return`.'
+  solution: |
+    function kind(day) {
+      switch (day) {
+        «case 'Sat':»
+        «case 'Sun':»
+          return 'rest';
+        default:
+          return 'work';
+      }
+    }
+  check: { calls: ["kind('Sat')", "kind('Sun')", "kind('Mon')"] }
+  require: ['node:SwitchStatement']
+
+# ---------------------------------------------------------------- try-catch
+
+- id: throw-error
+  skills: [try-catch]
+  prompt: 'Write a function `half(n)` that returns `n` divided by 2. If `n` is negative, throw an `Error` with the message `negative` instead.'
+  setup: |
+    const attempt = (run) => {
+      try {
+        return run();
+      } catch (error) {
+        return error;
+      }
+    };
+  solution: |
+    function half(n) {
+      if (n < 0) {
+        «throw new Error('negative')»;
+      }
+      return n / 2;
+    }
+  check: { calls: ['attempt(() => half(8))', 'attempt(() => half(-1))'] }
+  traps:
+    - |
+      function half(n) {
+        return n < 0 ? 'negative' : n / 2;
+      }
+
+- id: catch-message
+  skills: [try-catch]
+  data: two-words
+  prompt: 'Call `open()`. If it throws an error, print the message of the error.'
+  setup: |
+    function open() {
+      throw new Error('no {{word}}');
+    }
+  solution: |
+    «try» {
+      open();
+    } «catch (error)» {
+      console.log(«error.message»);
+    }
+  check: { stdout: true }
+  require: ['node:CatchClause']
+
+- id: catch-fallback
+  skills: [try-catch]
+  level: 2
+  prompt: 'Write a function `parse(text)` that returns `JSON.parse(text)`, or `null` when that throws an error.'
+  solution: |
+    function parse(text) {
+      «try» {
+        return JSON.parse(text);
+      } «catch» {
+        return null;
+      }
+    }
+  check: { calls: ["parse('[1, 2]')", "parse('oops')"] }
+  require: ['node:CatchClause']
+
+- id: try-finally
+  skills: [try-catch]
+  level: 2
+  data: two-words
+  prompt: 'Call `work()`. If it throws an error, print `failed`. Either way, print `closed` at the end, using `finally`.'
+  setup: |
+    function work() {
+      if ({{word!r}}.length > 5) {
+        throw new Error('too long');
+      }
+      console.log('worked');
+    }
+  solution: |
+    try {
+      work();
+    } «catch» {
+      console.log('failed');
+    } «finally» {
+      console.log('closed');
+    }
+  check: { stdout: true }
+  require: ['node:CatchClause']

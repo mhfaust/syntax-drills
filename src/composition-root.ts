@@ -37,6 +37,10 @@ export async function createServices(): Promise<SharedServices> {
         name: 'Bash',
         load: async () => (await import('@/languages/bash/bashLanguage')).createBash(),
       },
+      javascript: {
+        name: 'JavaScript',
+        load: async () => (await import('@/languages/javascript/jsLanguage')).createJavaScript(),
+      },
     }),
   };
 }

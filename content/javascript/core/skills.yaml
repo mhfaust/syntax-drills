@@ -1,0 +1,197 @@
+# JavaScript core skills, in the order new skills are introduced.
+# `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
+# The language itself, which works the same in browsers and Node. Nothing newer than ES2023.
+pack: javascript/core
+version: 1
+
+skills:
+  - id: variables
+    name: const and let
+    group: Basics
+    summary: Declare values with const, and with let when they change.
+
+  - id: template-literals
+    name: Template literals
+    group: Basics
+    summary: Put values into text with `Hello, ${name}`.
+    requires: [variables]
+
+  - id: strings
+    name: String methods
+    group: Basics
+    summary: length, trim, toUpperCase, includes, slice and replaceAll.
+    requires: [variables]
+
+  - id: if-else
+    name: if / else
+    group: Control flow
+    summary: Branch on conditions with ===, && and ||.
+    requires: [variables]
+
+  - id: arrays
+    name: Arrays
+    group: Arrays
+    summary: Array literals, indexing, at, length, push and includes.
+    requires: [variables]
+
+  - id: functions
+    name: Functions
+    group: Functions
+    summary: Declare functions with parameters, default values and return.
+    requires: [variables]
+
+  - id: for-of
+    name: for … of
+    group: Control flow
+    summary: Loop over an array, with the index from entries() when you need it.
+    requires: [arrays]
+
+  - id: objects
+    name: Objects
+    group: Objects
+    summary: Object literals, reading, setting and deleting properties.
+    requires: [variables]
+
+  - id: arrow-functions
+    name: Arrow functions
+    group: Functions
+    summary: Write short functions as x => ... and pass them to others.
+    requires: [functions]
+
+  - id: ternary
+    name: Conditional values
+    group: Control flow
+    summary: 'Choose between two values with test ? a : b.'
+    requires: [if-else]
+
+  - id: for-loops
+    name: for and while
+    group: Control flow
+    summary: Count with for, repeat with while, and leave a loop with break.
+    requires: [for-of, if-else]
+
+  - id: map-filter
+    name: map and filter
+    group: Arrays
+    summary: Make a new array by changing or picking items.
+    requires: [arrays, arrow-functions]
+
+  - id: find-some-every
+    name: find, some and every
+    group: Arrays
+    summary: Get the first match, or ask whether any or all items match.
+    requires: [map-filter]
+
+  - id: destructuring
+    name: Destructuring
+    group: Objects
+    summary: Unpack objects and arrays into variables and parameters.
+    requires: [objects, arrays, functions]
+
+  - id: spread-rest
+    name: Spread and rest
+    group: Objects
+    summary: Copy and combine with ..., and gather the rest of something.
+    requires: [destructuring]
+
+  - id: split-join
+    name: split and join
+    group: Arrays
+    summary: Turn text into an array and back.
+    requires: [strings, arrays]
+
+  - id: nullish
+    name: '?. and ??'
+    group: Objects
+    summary: Handle missing values with optional chaining and nullish coalescing.
+    requires: [objects]
+
+  - id: object-entries
+    name: Looping over objects
+    group: Objects
+    summary: Go through an object with Object.keys, values and entries.
+    requires: [objects, for-of]
+
+  - id: sorting
+    name: Sorting
+    group: Arrays
+    summary: Sort numbers, text and objects with a compare function.
+    requires: [arrays, arrow-functions, objects]
+
+  - id: reduce
+    name: reduce
+    group: Arrays
+    summary: Boil an array down to one value.
+    requires: [map-filter, objects]
+
+  - id: switch
+    name: switch
+    group: Control flow
+    summary: Pick a branch by value with case, break and default.
+    requires: [if-else, functions]
+
+  - id: sets
+    name: Set
+    group: Collections
+    summary: Keep each value once with add, has and size.
+    requires: [spread-rest]
+
+  - id: maps
+    name: Map
+    group: Collections
+    summary: Look things up by any key with set, get and has.
+    requires: [objects, for-of]
+
+  - id: json
+    name: JSON
+    group: Objects
+    summary: Turn values into text and back with JSON.stringify and JSON.parse.
+    requires: [objects]
+
+  - id: try-catch
+    name: try / catch
+    group: Control flow
+    summary: Throw errors, catch them, and clean up with finally.
+    requires: [if-else, functions]
+
+  - id: classes
+    name: Classes
+    group: Classes
+    summary: A constructor, methods and fields.
+    requires: [functions, objects]
+
+  - id: class-features
+    name: Getters, static and private
+    group: Classes
+    summary: 'Add getters, static methods and private #fields to a class.'
+    requires: [classes]
+
+  - id: inheritance
+    name: Inheritance
+    group: Classes
+    summary: Build on another class with extends and super.
+    requires: [classes, template-literals]
+
+  - id: async-await
+    name: async / await
+    group: Async
+    summary: Wait for a promise inside an async function, and catch what goes wrong.
+    requires: [try-catch, arrow-functions]
+
+  - id: promises
+    name: Promises
+    group: Async
+    summary: Chain with then and catch, wait for several with Promise.all, and make your own.
+    requires: [async-await, map-filter]
+
+# Patterns the grader flags, and the skill that teaches the better way.
+idioms:
+  - flag: js.var
+    skill: variables
+    message: '`var` works, but `const` (or `let`, if the value changes) keeps a variable inside its block.'
+  - flag: js.loose-equality
+    skill: if-else
+    message: '`==` converts types before comparing, so `0 == ""` is true. Use `===` and `!==`.'
+  - flag: js.index-loop
+    skill: for-of
+    message: 'The index is only used to read each item, so `for (const x of xs)` says the same with less.'

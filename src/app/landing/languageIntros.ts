@@ -25,4 +25,8 @@ export const LANGUAGE_INTROS: Record<LanguageId, LanguageIntro> = {
     snippet: 'for file in *.txt; do\n  mv "$file" "${file%.txt}.md"\ndone',
     range: 'from quotes to functions',
   },
+  javascript: {
+    snippet: 'const names = users\n  .filter((u) => u.active)\n  .map((u) => u.name);',
+    range: 'from const to async/await',
+  },
 };

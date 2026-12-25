@@ -173,6 +173,19 @@ What just-bash 3.6.5 does differently from real bash:
 - An unset variable under `set -u` exits with 1, where real bash gives 127.
 - `"${!name[@]}"` gives the value instead of 0 when `name` isn't an array.
 
+## More JavaScript
+
+JavaScript has 30 skills so far (see [architecture.md](architecture.md#javascript)). Next, roughly in
+order:
+
+- regular expressions: `test`, `match`, `replace` with groups
+- generators and iterators
+- dates and `Intl` formatting
+- modules (`import` and `export`), which need another way to run the code
+- the DOM and events, which need a page, since a worker has none
+
+TypeScript could be a language of its own on the same runtime, with its compiler to check types.
+
 ## A zsh module
 
 It would come after Bash, and could share its generators and grading.

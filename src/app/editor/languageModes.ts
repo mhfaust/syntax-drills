@@ -1,4 +1,5 @@
 import { java, javaLanguage } from '@codemirror/lang-java';
+import { javascript } from '@codemirror/lang-javascript';
 import { python } from '@codemirror/lang-python';
 import { sql, SQLDialect } from '@codemirror/lang-sql';
 import { indentService, StreamLanguage } from '@codemirror/language';
@@ -43,6 +44,8 @@ const modes: Record<LanguageId, () => Extension> = {
   ],
   /* The code font also joins `[[`, `||` and `>=`. */
   bash: () => [StreamLanguage.define(shell), NO_LIGATURES],
+  /* It joins `=>`, `===` and `?.` too. */
+  javascript: () => [javascript(), NO_LIGATURES],
 };
 
 export function languageMode(languageId: LanguageId): Extension {

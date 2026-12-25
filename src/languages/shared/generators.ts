@@ -213,6 +213,71 @@ const generators = {
 
   /** A word, or half the time nothing. */
   'maybe-word': (rng) => ({ value: rng.pick([null, rng.pick(WORDS)]) }),
+
+  /** People with a score each, no two the same. Two are above the limit and two below. `one` is in the list. */
+  'score-records': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 4);
+    const limit = rng.int(20, 60);
+    const scores = rng.sample(
+      [
+        limit - rng.int(1, 5),
+        limit - rng.int(6, 12),
+        limit + rng.int(1, 5),
+        limit + rng.int(6, 12),
+      ],
+      4,
+    );
+    const records = names.map((name, i) =>
+      map([
+        ['name', name],
+        ['score', scores[i]!],
+      ]),
+    );
+    return { records, limit, one: rng.pick(names) };
+  },
+
+  /** Labels, and one of them that is neither first nor last. */
+  'list-with-stop': (rng) => {
+    const { items, ...label } = labels(rng, 5);
+    return { label, items, stop: items[rng.int(1, 3)]! };
+  },
+
+  /** Whole numbers with one, two and three digits, so sorting them as text gives another order. */
+  'mixed-length-numbers': (rng) => {
+    const label = rng.pick([
+      { one: 'score', many: 'scores' },
+      { one: 'price', many: 'prices' },
+      { one: 'size', many: 'sizes' },
+    ]);
+    const numbers = [
+      rng.int(2, 5),
+      rng.int(6, 9),
+      rng.int(10, 50),
+      rng.int(51, 99),
+      rng.int(100, 199),
+    ];
+    return { label, numbers: rng.sample(numbers, 5) };
+  },
+
+  /** One person's name, age and city, and a different city. */
+  'person-record': (rng) => {
+    const name = rng.pick(FIRST_NAMES);
+    const age = rng.int(18, 70);
+    const [city, other] = rng.sample(LABELS.city.pool, 2) as [string, string];
+    const person = map([
+      ['name', name],
+      ['age', age],
+      ['city', city],
+    ]);
+    return { person, name, age, city, other };
+  },
+
+  /** Items joined into one text, and what is between them. */
+  'separated-text': (rng) => {
+    const { items, ...label } = labels(rng, 4);
+    const separator = rng.pick([',', ';', '|', '/']);
+    return { label, items, separator, text: items.join(separator) };
+  },
 } satisfies Record<string, (rng: Rng) => Data>;
 
 export type GeneratorName = keyof typeof generators;

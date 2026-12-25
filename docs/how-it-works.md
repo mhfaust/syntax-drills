@@ -69,13 +69,17 @@ name with a space or an empty value, because a missing quote often goes unnotice
 then, you're shown that data. Bash runs in an imitation called just-bash, so a rarely used feature
 may be missing.
 
+JavaScript runs in your browser's own engine. Tiny differences between decimals, such as
+`0.1 + 0.2` and `0.3`, don't count.
+
 Java is built with CheerpJ, which downloads the first time you open Java. The first check can
 take about 10 seconds.
 
 **Working but clunky code still passes.** In Python, if you write `for i in range(len(xs))`, you get
 credit plus a note about `enumerate()`. The app also acts on it: the skill that teaches the
 better form becomes due now, or goes to the front of the new skills if you haven't started
-it. Nine Python patterns like this are recognized, and none in Java, SQL or Bash yet.
+it. Nine Python patterns and three JavaScript ones are recognized, and none in Java, SQL
+or Bash yet.
 
 ## Scoring: fluent, correct or slow
 

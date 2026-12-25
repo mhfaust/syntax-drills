@@ -2,7 +2,7 @@
 
 Adaptive, keyboard-first drills for getting a language's syntax into your fingers.
 Short, literal exercises ("map these months to their totals"), timed, with no autocomplete.
-Python, Java, SQL and Bash.
+Python, Java, SQL, Bash and JavaScript.
 
 <table>
   <tr>
@@ -27,7 +27,7 @@ npm run dev        # http://localhost:5199
 ```
 
 Everything runs in the browser: Python via Pyodide, SQL via the SQLite inside Pyodide, Java via
-CheerpJ (loaded from its own servers), Bash via just-bash, history in IndexedDB. Use
+CheerpJ (loaded from its own servers), Bash via just-bash, JavaScript in the browser's own engine, history in IndexedDB. Use
 **Export history** on the Practice screen to back up your progress.
 
 ## Checks
