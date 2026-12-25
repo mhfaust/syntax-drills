@@ -114,34 +114,6 @@
   margin-top: 8px;
 }
 
-.lengths {
-  display: flex;
-  gap: 4px;
-  padding: 4px;
-  border-radius: var(--radius-medium);
-  background: var(--surface);
-  border: 1px solid var(--border);
-}
-
-.lengths button {
-  min-height: 36px;
-  padding: 0 12px;
-  border-color: transparent;
-  border-radius: var(--radius-small);
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.lengths button:hover:not(:disabled) {
-  border-color: transparent;
-  color: var(--text);
-}
-
-.lengths button[aria-pressed='true'] {
-  background: var(--surface-raised);
-  color: var(--text);
-}
-
 .note {
   margin: 0;
   flex-basis: 100%;

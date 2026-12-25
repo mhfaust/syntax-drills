@@ -132,11 +132,10 @@ const homeRoute = createRoute({
     return (
       <HomeScreen
         learner={useLearnerHandle()}
-        onStart={(mode, minutes) =>
-          void (mode === 'placement' ?
-            navigate({ to: '/$lang/placement', params: { lang } })
-          : navigate({ to: '/$lang/practice', params: { lang }, search: { minutes } }))
+        onStartPractice={(minutes) =>
+          void navigate({ to: '/$lang/practice', params: { lang }, search: { minutes } })
         }
+        onStartPlacement={() => void navigate({ to: '/$lang/placement', params: { lang } })}
       />
     );
   },

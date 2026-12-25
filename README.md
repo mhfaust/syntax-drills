@@ -46,7 +46,7 @@ there is one.
 - **First time:** pick a language, then take the placement test (up to 15 exercises) or start
   from the beginning. You can retake it from the Practice screen while there are skills you
   haven't started.
-- **Sessions:** 5, 10 or 20 minutes, chosen on the Practice screen. Two warm-ups (one in a
+- **Sessions:** 5, 10 or 20 minutes, chosen when you start one. Two warm-ups (one in a
   5-minute session), then reviews and at most one new skill: two a day at most, and none
   started in a session's last 2 minutes.
 - **Levels:** each skill moves through _Copy_ (type shown code), _Fill in_ (complete the

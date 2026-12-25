@@ -4,7 +4,7 @@ import {
   type SessionMinutes,
 } from '@/core/engine/sessionLength';
 
-/* The practice length last chosen on home, so the next session starts with it. */
+/* The length of the last practice session started, preselected for the next one. */
 
 const STORAGE_KEY = 'syntax-drills/session-minutes';
 
@@ -24,6 +24,6 @@ export function saveSessionMinutes(minutes: SessionMinutes) {
   try {
     localStorage.setItem(STORAGE_KEY, String(minutes));
   } catch {
-    /* Not saved; the choice still applies until the page reloads. */
+    /* Not saved; the choice still applies to this session. */
   }
 }

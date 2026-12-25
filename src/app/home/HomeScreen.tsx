@@ -2,31 +2,30 @@ import { useRef, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AppHeader } from '@/app/header/AppHeader';
 import styles from '@/app/home/home.module.css';
-import { readSessionMinutes, saveSessionMinutes } from '@/app/home/sessionLengthChoice';
+import { SessionOptionsDialog } from '@/app/home/SessionOptionsDialog';
 import { dueLabel, SCAFFOLD_LABEL } from '@/app/labels';
 import { SkillLink } from '@/app/reference/SkillLink';
 import { useServices } from '@/app/services';
 import type { LearnerHandle } from '@/app/useLearner';
 import { scheduledSkills, summarizeLanguage } from '@/core/engine/languageSummary';
-import { SESSION_MINUTES, type SessionMinutes } from '@/core/engine/sessionLength';
+import type { SessionMinutes } from '@/core/engine/sessionLength';
 import type { Attempt } from '@/core/model/attempt';
 
 type Props = {
   learner: LearnerHandle;
-  /** `minutes` is the practice length; placement ignores it. */
-  onStart(mode: 'practice' | 'placement', minutes: SessionMinutes): void;
+  onStartPractice(minutes: SessionMinutes): void;
+  onStartPlacement(): void;
 };
 
 const EXPORT_FORMAT = 'syntax-drills/attempts';
 const QUEUE_LENGTH = 5;
 
-export function HomeScreen({ learner, onStart }: Props) {
+export function HomeScreen({ learner, onStartPractice, onStartPlacement }: Props) {
   const { attempts, learner: who, clock, content } = useServices();
   const fileInput = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDivElement>(null);
-  const startButton = useRef<HTMLButtonElement>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [minutes, setMinutes] = useState(readSessionMinutes);
+  const [choosingOptions, setChoosingOptions] = useState(false);
   const state = learner.state;
   if (!state) {
     return null;
@@ -47,13 +46,6 @@ export function HomeScreen({ learner, onStart }: Props) {
     { label: 'Mastered', value: summary.mastered, tone: styles.toneMastered },
     { label: 'Not started', value: summary.notStarted, tone: styles.toneNew },
   ];
-
-  function chooseMinutes(choice: SessionMinutes) {
-    setMinutes(choice);
-    saveSessionMinutes(choice);
-    /* Back to Start, so Enter still starts the session. */
-    startButton.current?.focus();
-  }
 
   async function exportLog() {
     const log = await attempts.listAll(who.id);
@@ -178,13 +170,13 @@ export function HomeScreen({ learner, onStart }: Props) {
                 <>
                   <button
                     className="primary large"
-                    onClick={() => onStart('placement', minutes)}
+                    onClick={onStartPlacement}
                   >
                     Take the placement test
                   </button>
                   <button
                     className="large"
-                    onClick={() => onStart('practice', minutes)}
+                    onClick={() => setChoosingOptions(true)}
                   >
                     Start from the beginning
                   </button>
@@ -195,28 +187,12 @@ export function HomeScreen({ learner, onStart }: Props) {
                 </>
               : <>
                   <button
-                    ref={startButton}
                     className="primary large"
                     autoFocus
-                    onClick={() => onStart('practice', minutes)}
+                    onClick={() => setChoosingOptions(true)}
                   >
-                    Start a {minutes}-minute session <kbd>↵</kbd>
+                    Start a session <kbd>↵</kbd>
                   </button>
-                  <div
-                    className={styles.lengths}
-                    role="group"
-                    aria-label="Session length"
-                  >
-                    {SESSION_MINUTES.map((m) => (
-                      <button
-                        key={m}
-                        aria-pressed={minutes === m}
-                        onClick={() => chooseMinutes(m)}
-                      >
-                        {m} min
-                      </button>
-                    ))}
-                  </div>
                   <Link
                     to="/$lang/skills"
                     params={{ lang: content.languageId }}
@@ -228,7 +204,7 @@ export function HomeScreen({ learner, onStart }: Props) {
                     <p className={styles.note}>
                       <button
                         className={`link ${styles.placementLink}`}
-                        onClick={() => onStart('placement', minutes)}
+                        onClick={onStartPlacement}
                       >
                         {state.placementTaken ? 'Retake placement' : 'Take the placement test'}
                       </button>{' '}
@@ -300,6 +276,13 @@ export function HomeScreen({ learner, onStart }: Props) {
           ))}
         </section>
       </main>
+
+      {choosingOptions && (
+        <SessionOptionsDialog
+          onStart={onStartPractice}
+          onClose={() => setChoosingOptions(false)}
+        />
+      )}
     </div>
   );
 }
