@@ -58,7 +58,8 @@ In SQL, your query's rows are compared with the reference query's. The order of 
 matters if the exercise asks for one, and so do the column names. Your query then runs again with a
 few extra rows you weren't shown, such as one with a missing value, because a wrong query can
 happen to be right for a small table. If it fails only then, you're shown the rows that were added.
-A query that takes more than a second is stopped.
+A query that takes more than a second is stopped. Any query with the right rows passes, unless the
+exercise asks for something in particular, such as `WITH` or a window function.
 
 Java is built with CheerpJ, which downloads the first time you open Java. The first check can
 take about 10 seconds.

@@ -409,7 +409,10 @@ const tableGenerators = {
     };
   },
 
-  /** Players on two teams, each with at least two. Several have the same score as another. */
+  /**
+   * Players on two teams, each with at least two. Several have the same score as another. The
+   * hidden row ties for the highest score.
+   */
   'player-scores': (rng) => {
     const names = rng.sample(FIRST_NAMES, 7);
     const [first, second] = rng.sample(LABELS.city.pool, 2) as [string, string];
@@ -428,7 +431,169 @@ const tableGenerators = {
             { name: 'score', type: 'integer' },
           ],
           rows: visible.map((score, i) => [i + 1, names[i]!, teams[i]!, score]),
-          hiddenRows: [[7, names[6]!, first, c]],
+          hiddenRows: [[7, names[6]!, first, Math.max(a, b, c, d)]],
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /**
+   * Employees, with their manager's id. One runs the company, two report to them, and three
+   * report to those two. One of the three earns more than their manager. The hidden rows add
+   * someone else without a manager, and someone who earns exactly what their manager does.
+   */
+  'employees-and-managers': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 8);
+    const [boss, a, b, ...others] = rng.sample([1, 2, 3, 4, 5, 6], 6) as [
+      number,
+      number,
+      number,
+      ...number[],
+    ];
+    const salaryA = rng.int(50, 58);
+    const salaryB = rng.int(70, 78);
+    const people = [
+      { id: boss, manager: null, salary: rng.int(85, 99) },
+      { id: a, manager: boss, salary: salaryA },
+      { id: b, manager: boss, salary: salaryB },
+      { id: others[0]!, manager: a, salary: salaryA + rng.int(2, 9) },
+      { id: others[1]!, manager: b, salary: rng.int(40, 49) },
+      { id: others[2]!, manager: rng.pick([a, b]), salary: rng.int(30, 39) },
+    ].sort((x, y) => x.id - y.id);
+    return {
+      tables: [
+        {
+          name: 'employees',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'manager_id', type: 'integer' },
+            { name: 'salary', type: 'integer' },
+          ],
+          rows: people.map(({ id, manager, salary }) => [id, names[id - 1]!, manager, salary]),
+          hiddenRows: [
+            [7, names[6]!, null, rng.int(85, 99)],
+            [8, names[7]!, a, salaryA],
+          ],
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /**
+   * Orders, each for some of one product by one customer. One customer ordered `product` twice.
+   * The hidden rows add a customer and a product without orders, and another order of `product`.
+   */
+  'customers-orders-products': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 4);
+    const items = rng.sample(LABELS.fruit.pool, 4);
+    const [a, b, c] = rng.sample([1, 2, 3], 3) as [number, number, number];
+    const [x, y, z] = rng.sample([1, 2, 3], 3) as [number, number, number];
+    const orders = rng.sample(
+      [
+        [a, x],
+        [a, x],
+        [b, x],
+        [b, y],
+        [c, z],
+      ],
+      5,
+    );
+    const prices = rng.sample([1, 2, 3, 4, 5, 6], 4).map((n) => n + rng.pick([0, 0.25, 0.5]));
+    return {
+      tables: [
+        {
+          name: 'customers',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+          ],
+          rows: names.slice(0, 3).map((name, i) => [i + 1, name]),
+          hiddenRows: [[4, names[3]!]],
+        },
+        {
+          name: 'products',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'price', type: 'real' },
+          ],
+          rows: items.slice(0, 3).map((item, i) => [i + 1, item, prices[i]!]),
+          hiddenRows: [[4, items[3]!, prices[3]!]],
+        },
+        {
+          name: 'orders',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'customer_id', type: 'integer' },
+            { name: 'product_id', type: 'integer' },
+            { name: 'quantity', type: 'integer' },
+          ],
+          rows: orders.map(([customer, item], i) => [i + 1, customer!, item!, rng.int(2, 9)]),
+          hiddenRows: [[6, c, x, rng.int(2, 9)]],
+        },
+      ],
+      data: { product: items[x - 1]! },
+    };
+  },
+
+  /**
+   * Two tables with the same columns. Someone is in both. Two cities are in both, and each table
+   * has a city of its own twice. The hidden rows add a city, and put the customers' own in both.
+   */
+  'customers-and-suppliers': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 10);
+    const [both, alsoBoth, customersOnly, suppliersOnly, added] = rng.sample(
+      LABELS.city.pool,
+      5,
+    ) as [string, string, string, string, string];
+    const customerCities = rng.sample([both, both, alsoBoth, customersOnly, customersOnly], 5);
+    const supplierCities = rng.sample([both, alsoBoth, suppliersOnly, suppliersOnly], 4);
+    /* The first customer is also a supplier. */
+    const supplierNames = rng.sample([names[0]!, ...names.slice(5, 8)], 4);
+    const columns = [
+      { name: 'name', type: 'text' },
+      { name: 'city', type: 'text' },
+    ] as const;
+    return {
+      tables: [
+        {
+          name: 'customers',
+          columns,
+          rows: customerCities.map((city, i) => [names[i]!, city]),
+          hiddenRows: [[names[8]!, added]],
+        },
+        {
+          name: 'suppliers',
+          columns,
+          rows: supplierCities.map((city, i) => [supplierNames[i]!, city]),
+          hiddenRows: [[names[9]!, customersOnly]],
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /** What was sold on each of five days in a row, not in order. The hidden row is the next day. */
+  'daily-sales': (rng) => {
+    const first = rng.int(1, 20);
+    const day = (i: number) => `2026-03-${String(first + i).padStart(2, '0')}`;
+    const amounts = rng.sample(
+      Array.from({ length: 50 }, (_, i) => i + 10),
+      6,
+    );
+    return {
+      tables: [
+        {
+          name: 'sales',
+          columns: [
+            { name: 'sold_on', type: 'text' },
+            { name: 'amount', type: 'integer' },
+          ],
+          rows: rng.sample([0, 1, 2, 3, 4], 5).map((i) => [day(i), amounts[i]!]),
+          hiddenRows: [[day(5), amounts[5]!]],
         },
       ],
       data: {},

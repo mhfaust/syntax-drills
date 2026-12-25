@@ -32,6 +32,8 @@ export const sqlTemplateSpecSchema = z.strictObject({
       columnNames: z.boolean().default(false),
     })
     .default({ ordered: false, columnNames: false }),
+  /** Keywords the answer must use, such as WITH. Only if the prompt asks for them. */
+  require: z.array(z.string().regex(/^[A-Z]+$/)).default([]),
   /** Wrong queries a learner might write, which must not pass. */
   traps: z.array(z.string()).default([]),
 });
@@ -44,6 +46,7 @@ export type SqlPayload = {
   solution: string;
   ordered: boolean;
   columnNames: boolean;
+  require: string[];
 };
 
 function renderSql(template: ExerciseTemplate, seed: number, scaffold: Scaffold) {
@@ -66,7 +69,12 @@ export function instantiateSql(
   scaffold: Scaffold,
 ): Exercise {
   const { spec, tables, render: _, ...exercise } = renderSql(template, seed, scaffold);
-  const payload: SqlPayload = { tables, solution: exercise.referenceCode, ...spec.check };
+  const payload: SqlPayload = {
+    tables,
+    solution: exercise.referenceCode,
+    ...spec.check,
+    require: spec.require,
+  };
   return {
     templateId: template.id,
     seed,

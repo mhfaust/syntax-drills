@@ -37,6 +37,41 @@
     - SELECT city FROM contacts
     - SELECT DISTINCT city, name FROM contacts
 
+- id: select-everything
+  skills: [select]
+  data: contacts
+  prompt: 'Show every column of `contacts`, without listing them.'
+  solution: |
+    SELECT «*»
+    FROM contacts
+  traps:
+    - SELECT name FROM contacts
+    - SELECT name, city, phone FROM contacts
+
+- id: select-renamed
+  skills: [select]
+  data: player-scores
+  prompt: "Show each player's `name` in a column named `player`, and their `score` in a column named `points`."
+  solution: |
+    SELECT «name AS player», «score AS points»
+    FROM players
+  check: { columnNames: true }
+  traps:
+    - SELECT name, score FROM players
+    - SELECT score AS points, name AS player FROM players
+
+- id: select-joined-text
+  skills: [select]
+  level: 2
+  data: customers-and-suppliers
+  prompt: "Show each customer's `name` and `city` as one text, such as `'Ana from Miami'`."
+  solution: |
+    SELECT «name || ' from ' || city»
+    FROM customers
+  traps:
+    - SELECT name, city FROM customers
+    - SELECT name || city FROM customers
+
 # ---------------------------------------------------------------- where
 
 - id: where-price-above
@@ -148,3 +183,57 @@
     - SELECT name FROM products LIMIT {{count}}
     - SELECT name FROM products ORDER BY price
     - SELECT name FROM products ORDER BY price DESC LIMIT {{count}}
+
+# ---------------------------------------------------------------- case
+
+- id: case-price
+  skills: [case]
+  data: products
+  prompt: "Show each product's `name`, and `'cheap'` if its `price` is below {{limit!r}} or `'expensive'` if it isn't."
+  solution: |
+    SELECT name, CASE «WHEN price < {{limit!r}} THEN 'cheap'» «ELSE 'expensive'» END
+    FROM products
+  traps:
+    - SELECT name, CASE WHEN price <= {{limit!r}} THEN 'cheap' ELSE 'expensive' END FROM products
+    - SELECT name, CASE WHEN price < {{limit!r}} THEN 'cheap' END FROM products
+
+- id: case-has-phone
+  skills: [case]
+  data: contacts
+  prompt: "Show each contact's `name`, and `'yes'` if they have a `phone` or `'no'` if they don't."
+  solution: |
+    SELECT name, CASE WHEN «phone IS NULL» THEN «'no' ELSE 'yes'» END
+    FROM contacts
+  traps:
+    - SELECT name, CASE WHEN phone = NULL THEN 'no' ELSE 'yes' END FROM contacts
+    - SELECT name, CASE phone WHEN NULL THEN 'no' ELSE 'yes' END FROM contacts
+
+- id: case-stock-level
+  skills: [case]
+  level: 2
+  data: products
+  prompt: "Show each product's `name` and `'unknown'` if its `stock` is missing, `'low'` if it's below {{low}}, or `'fine'` otherwise."
+  solution: |
+    SELECT name,
+      CASE
+        «WHEN stock IS NULL THEN 'unknown'»
+        «WHEN stock < {{low}} THEN 'low'»
+        ELSE 'fine'
+      END
+    FROM products
+  traps:
+    - SELECT name, CASE WHEN stock < {{low}} THEN 'low' ELSE 'fine' END FROM products
+    - SELECT name, CASE WHEN stock IS NULL THEN 'unknown' WHEN stock <= {{low}} THEN 'low' ELSE 'fine' END FROM products
+
+- id: case-count
+  skills: [case, group-by]
+  level: 3
+  data: products
+  prompt: 'Show every `category` and how many of its products have a `price` above {{limit!r}}. Include categories with none, with 0.'
+  solution: |
+    SELECT category, SUM(«CASE WHEN price > {{limit!r}} THEN 1 ELSE 0 END»)
+    FROM products
+    «GROUP BY category»
+  traps:
+    - SELECT category, COUNT(CASE WHEN price > {{limit!r}} THEN 1 ELSE 0 END) FROM products GROUP BY category
+    - SELECT category, SUM(CASE WHEN price >= {{limit!r}} THEN 1 ELSE 0 END) FROM products GROUP BY category
