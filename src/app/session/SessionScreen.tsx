@@ -16,11 +16,11 @@ import { useServices } from '@/app/services';
 import { DataTable } from '@/app/session/DataTable';
 import styles from '@/app/session/session.module.css';
 import { SkillDrawer } from '@/app/session/SkillDrawer';
-import { MAX_SUBMISSIONS, useDrillSession, type SessionMode } from '@/app/session/useDrillSession';
+import { MAX_SUBMISSIONS, useDrillSession } from '@/app/session/useDrillSession';
 import type { LearnerHandle } from '@/app/useLearner';
 import { PLACEMENT_MAX_EXERCISES } from '@/core/engine/placement';
 import { TYPING_SLACK } from '@/core/engine/fluency';
-import type { SessionSummary } from '@/core/engine/summary';
+import type { SessionMode, SessionSummary } from '@/core/engine/summary';
 import type { SkillId } from '@/core/model/ids';
 
 type Props = {

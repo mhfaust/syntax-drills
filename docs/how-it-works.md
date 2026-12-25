@@ -186,6 +186,9 @@ builds on it. That covers a lot of ground without testing every skill.
 A miss costs nothing: the skill simply stays new. Skills marked as known still get reviewed,
 so a wrong assumption gets caught.
 
+While there are skills you haven't started, you can take the test again from the home screen. It
+only asks about those, and it keeps your history.
+
 ## Your history is the only thing saved
 
 The app stores a record of each exercise: what you wrote, how long it took, the errors you

@@ -150,6 +150,13 @@
   font-size: 14px;
 }
 
+.placementLink {
+  display: inline;
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 /* ---------------------------------------------------------------- review queue */
 
 .queue {

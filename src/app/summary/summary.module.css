@@ -164,6 +164,7 @@
 
 .errorChip,
 .learningChip,
+.missedChip,
 .masteredChip {
   padding: 3px 9px;
   border-radius: 6px;
@@ -176,6 +177,7 @@
 }
 
 .learningChip,
+.missedChip,
 .masteredChip {
   font-family: var(--font-code);
 }
@@ -183,6 +185,11 @@
 .learningChip {
   background: var(--learning-bg);
   color: var(--learning);
+}
+
+.missedChip {
+  background: var(--surface-raised);
+  color: var(--text-muted);
 }
 
 .masteredChip {

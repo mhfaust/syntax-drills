@@ -7,12 +7,11 @@ import type { LearnerHandle } from '@/app/useLearner';
 import { targetMs, targetParts, type Performance, type TargetParts } from '@/core/engine/fluency';
 import type { SkillChange } from '@/core/engine/learnerState';
 import type { Pick as ExercisePick, SessionEntry } from '@/core/engine/selection';
-import { summarizeSession, type SessionSummary } from '@/core/engine/summary';
+import { summarizeSession, type SessionMode, type SessionSummary } from '@/core/engine/summary';
 import type { Attempt } from '@/core/model/attempt';
 import type { Exercise } from '@/core/model/content';
 import type { GradeResult } from '@/core/ports/language';
 
-export type SessionMode = 'practice' | 'placement';
 export const MAX_SUBMISSIONS = 3;
 
 /*
@@ -76,11 +75,11 @@ export function useDrillSession(
 
   const finish = useCallback(() => {
     const s = session.current;
-    const summary = summarizeSession(s.id, s.results, s.changes);
+    const summary = summarizeSession(s.id, mode, s.results, s.changes);
     events.emit({ type: 'session.completed', summary, at: clock.now().toISOString() });
     setPhase('done');
     onFinish(summary);
-  }, [clock, events, onFinish]);
+  }, [clock, events, mode, onFinish]);
 
   const loadNext = useCallback(async () => {
     const s = session.current;

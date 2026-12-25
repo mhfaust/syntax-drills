@@ -2,12 +2,14 @@ import { clockTime, errorLabel } from '@/app/labels';
 import { SkillLink } from '@/app/reference/SkillLink';
 import styles from '@/app/summary/summary.module.css';
 import type { SessionSummary } from '@/core/engine/summary';
+import type { SkillId } from '@/core/model/ids';
 
 const RING_RADIUS = 62;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; onDone(): void }) {
   const scored = summary.passed + summary.failed;
+  const placement = summary.mode === 'placement';
   const fluentPct = Math.round(summary.fluentRate * 100);
 
   return (
@@ -53,12 +55,15 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
           </text>
         </svg>
         <div className={styles.heading}>
-          <span className={styles.eyebrow}>{'// session complete'}</span>
-          <h1>Session done</h1>
+          <span className={styles.eyebrow}>
+            {placement ? '// placement complete' : '// session complete'}
+          </span>
+          <h1>{placement ? 'Placement done' : 'Session done'}</h1>
           <p>
             {summary.exercises} {summary.exercises === 1 ? 'exercise' : 'exercises'} in{' '}
             {clockTime(summary.durationMs)}.
           </p>
+          {placement && <p>{placementOutcome(summary)}</p>}
         </div>
       </div>
 
@@ -101,34 +106,23 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
             : 'none'}
           </dd>
         </div>
-        {summary.newSkillIds.length > 0 && (
-          <div className={styles.row}>
-            <dt>Started</dt>
-            <dd className={styles.chips}>
-              {summary.newSkillIds.map((id) => (
-                <SkillLink
-                  key={id}
-                  skillId={id}
-                  className={styles.learningChip}
-                />
-              ))}
-            </dd>
-          </div>
+        <SkillsRow
+          label={placement ? 'Marked as known' : 'Started'}
+          skillIds={summary.newSkillIds}
+          chip={styles.learningChip}
+        />
+        {placement && (
+          <SkillsRow
+            label="Not known yet"
+            skillIds={summary.missedPlacementSkillIds}
+            chip={styles.missedChip}
+          />
         )}
-        {summary.masteredSkillIds.length > 0 && (
-          <div className={styles.row}>
-            <dt>Mastered</dt>
-            <dd className={styles.chips}>
-              {summary.masteredSkillIds.map((id) => (
-                <SkillLink
-                  key={id}
-                  skillId={id}
-                  className={styles.masteredChip}
-                />
-              ))}
-            </dd>
-          </div>
-        )}
+        <SkillsRow
+          label="Mastered"
+          skillIds={summary.masteredSkillIds}
+          chip={styles.masteredChip}
+        />
       </dl>
 
       <div>
@@ -141,5 +135,38 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
         </button>
       </div>
     </main>
+  );
+}
+
+/** What the test decided, in a sentence. The skills themselves are listed below it. */
+function placementOutcome(summary: SessionSummary): string {
+  if (summary.exercises === 0) {
+    return 'No skills were tested, so nothing changed.';
+  }
+  if (summary.newSkillIds.length === 0) {
+    return "You'll learn each new skill from the start.";
+  }
+  return "You'll review the skills you know, and learn any others from the start.";
+}
+
+type SkillsRowProps = { label: string; skillIds: SkillId[]; chip: string | undefined };
+
+function SkillsRow({ label, skillIds, chip }: SkillsRowProps) {
+  if (skillIds.length === 0) {
+    return null;
+  }
+  return (
+    <div className={styles.row}>
+      <dt>{label}</dt>
+      <dd className={styles.chips}>
+        {skillIds.map((id) => (
+          <SkillLink
+            key={id}
+            skillId={id}
+            className={chip}
+          />
+        ))}
+      </dd>
+    </div>
   );
 }
