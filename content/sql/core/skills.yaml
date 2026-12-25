@@ -2,7 +2,7 @@
 # `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
 # Teach standard SQL. SQLite runs it, but accepts some things other databases don't.
 pack: sql/core
-version: 3
+version: 4
 
 skills:
   - id: select
@@ -56,6 +56,24 @@ skills:
     name: Text and number functions
     group: Querying
     summary: Change values with UPPER, LOWER, LENGTH, SUBSTR and ROUND, and divide without losing decimals.
+    requires: [where]
+
+  - id: insert
+    name: INSERT
+    group: Changing data
+    summary: Add rows to a table, with values or from a query.
+    requires: [where]
+
+  - id: update
+    name: UPDATE
+    group: Changing data
+    summary: Change values in the rows you choose with SET and WHERE.
+    requires: [where]
+
+  - id: delete
+    name: DELETE
+    group: Changing data
+    summary: Remove the rows you choose from a table.
     requires: [where]
 
   - id: subquery

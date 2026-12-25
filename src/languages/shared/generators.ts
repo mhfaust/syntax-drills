@@ -314,7 +314,8 @@ const tableGenerators = {
    * Products in three categories, with three, two and one of them. No two prices are the same.
    * `category` is the largest, and has products with less stock than `low` and with more. Some
    * prices are above `limit` and some below. The hidden rows add a product at exactly `limit`
-   * and `low`, and one whose stock is missing.
+   * and `low`, and one whose stock is missing. `one` is a visible product, and `newPrice` is higher
+   * than any price.
    */
   products: (rng) => {
     const pools = { fruit: LABELS.fruit.pool, tool: LABELS.tool.pool, paint: LABELS.color.pool };
@@ -370,13 +371,21 @@ const tableGenerators = {
           ],
         },
       ],
-      data: { category: big, limit: decimal(limit), low, count: rng.int(2, 3) },
+      data: {
+        category: big,
+        limit: decimal(limit),
+        low,
+        count: rng.int(2, 3),
+        one: rng.pick(visible)[0],
+        newPrice: decimal(rng.int(41, 60) + 0.5),
+      },
     };
   },
 
   /**
    * People with a city and a phone number, which some don't have. Two live in `city` and two in
-   * `other`. The hidden rows add someone whose city is missing.
+   * `other`. The hidden rows add someone whose city is missing. `moved` has a phone, and `added` is
+   * someone new, in a city nobody else is in.
    */
   contacts: (rng) => {
     const names = rng.sample(FIRST_NAMES, 8);
@@ -409,7 +418,18 @@ const tableGenerators = {
           ],
         },
       ],
-      data: { city, other },
+      data: {
+        city,
+        other,
+        moved: names[rng.pick([0, 1, 2, 3, 4, 5].filter((i) => visiblePhones[i] !== null))]!,
+        added: {
+          name: rng.pick(FIRST_NAMES.filter((name) => !names.includes(name))),
+          city: rng.pick(
+            LABELS.city.pool.filter((name) => ![city, other, third, fourth].includes(name)),
+          ),
+          phone: phones[5]!,
+        },
+      },
     };
   },
 
@@ -581,7 +601,7 @@ const tableGenerators = {
     };
   },
 
-  /** What was sold on each of five days in a row, not in order. The hidden row is the next day. */
+  /** What was sold on each of five days in a row, not in order. The hidden row is the next day, and `next` and `last` come after it. */
   'daily-sales': (rng) => {
     const first = rng.int(1, 20);
     const day = (i: number) => `2026-03-${String(first + i).padStart(2, '0')}`;
@@ -601,7 +621,10 @@ const tableGenerators = {
           hiddenRows: [[day(5), amounts[5]!]],
         },
       ],
-      data: {},
+      data: {
+        next: { day: day(6), amount: rng.int(10, 59) },
+        last: { day: day(7), amount: rng.int(10, 59) },
+      },
     };
   },
 

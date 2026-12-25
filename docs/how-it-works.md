@@ -61,6 +61,8 @@ happen to be right for a small table. If it fails only then, you're shown the ro
 A query that takes more than a second is stopped. Any query with the right rows passes, unless the
 exercise asks for something in particular, such as `WITH` or a window function.
 
+An `INSERT`, `UPDATE` or `DELETE` is checked the same way, by comparing the tables it leaves behind.
+
 Java is built with CheerpJ, which downloads the first time you open Java. The first check can
 take about 10 seconds.
 

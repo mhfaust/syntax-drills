@@ -1,0 +1,233 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- insert
+
+- id: insert-contact
+  skills: [insert]
+  data: contacts
+  prompt: 'Add a row to `contacts`: `id` 9, `name` `{{added.name!r}}`, `city` `{{added.city!r}}` and `phone` `{{added.phone!r}}`.'
+  solution: |
+    «INSERT INTO contacts» (id, name, city, phone)
+    «VALUES (9, {{added.name!r}}, {{added.city!r}}, {{added.phone!r}})»
+  check: { changes: true }
+  traps:
+    - INSERT INTO contacts (id, city, name, phone) VALUES (9, {{added.name!r}}, {{added.city!r}}, {{added.phone!r}})
+    - INSERT INTO contacts (id, name, city) VALUES (9, {{added.name!r}}, {{added.city!r}})
+
+- id: insert-without-phone
+  skills: [insert]
+  data: contacts
+  prompt: 'Add a row to `contacts`: `id` 9, `name` `{{added.name!r}}` and `city` `{{added.city!r}}`. Leave the `phone` missing.'
+  solution: |
+    INSERT INTO contacts «(id, name, city)»
+    VALUES «(9, {{added.name!r}}, {{added.city!r}})»
+  check: { changes: true }
+  traps:
+    - INSERT INTO contacts (id, name, city, phone) VALUES (9, {{added.name!r}}, {{added.city!r}}, '')
+    - INSERT INTO contacts (id, name, city, phone) VALUES (9, {{added.name!r}}, {{added.city!r}}, 'NULL')
+
+- id: insert-two-days
+  skills: [insert]
+  level: 2
+  data: daily-sales
+  prompt: 'Add two rows to `sales` in one statement: `sold_on` `{{next.day!r}}` with `amount` {{next.amount}}, and `sold_on` `{{last.day!r}}` with `amount` {{last.amount}}.'
+  solution: |
+    INSERT INTO sales (sold_on, amount)
+    VALUES
+      «({{next.day!r}}, {{next.amount}}),»
+      «({{last.day!r}}, {{last.amount}})»
+  check: { changes: true }
+  traps:
+    - INSERT INTO sales (sold_on, amount) VALUES ({{next.day!r}}, {{next.amount}})
+    - INSERT INTO sales (amount, sold_on) VALUES ({{next.day!r}}, {{next.amount}}), ({{last.day!r}}, {{last.amount}})
+
+- id: insert-suppliers
+  skills: [insert]
+  level: 2
+  data: customers-and-suppliers
+  prompt: 'Add every supplier to `customers`, with the same `name` and `city`. Someone who is already there is added again.'
+  solution: |
+    INSERT INTO customers (name, city)
+    «SELECT name, city FROM suppliers»
+  check: { changes: true }
+  traps:
+    - INSERT INTO customers (name, city) SELECT city, name FROM suppliers
+    - INSERT INTO suppliers (name, city) SELECT name, city FROM customers
+
+- id: insert-new-suppliers
+  skills: [insert, subquery]
+  level: 3
+  data: customers-and-suppliers
+  prompt: "Add every supplier whose `name` isn't in `customers` yet to `customers`, with the same `name` and `city`."
+  solution: |
+    INSERT INTO customers (name, city)
+    SELECT name, city
+    FROM suppliers
+    WHERE «name NOT IN (SELECT name FROM customers)»
+  check: { changes: true }
+  traps:
+    - INSERT INTO customers (name, city) SELECT name, city FROM suppliers
+    - INSERT INTO customers (name, city) SELECT name, city FROM suppliers WHERE name IN (SELECT name FROM customers)
+
+# ---------------------------------------------------------------- update
+
+- id: update-price
+  skills: [update]
+  data: products
+  prompt: 'Change the `price` of the product named `{{one!r}}` to {{newPrice!r}}.'
+  solution: |
+    UPDATE products
+    «SET price = {{newPrice!r}}»
+    «WHERE name = {{one!r}}»
+  check: { changes: true }
+  traps:
+    - UPDATE products SET price = {{newPrice!r}}
+    - UPDATE products SET price = price + {{newPrice!r}} WHERE name = {{one!r}}
+
+- id: update-delivery
+  skills: [update]
+  data: products
+  prompt: 'Add 10 to the `stock` of every product in the `{{category!r}}` category.'
+  solution: |
+    UPDATE products
+    SET «stock = stock + 10»
+    WHERE «category = {{category!r}}»
+  check: { changes: true }
+  traps:
+    - UPDATE products SET stock = stock + 10
+    - UPDATE products SET stock = 10 WHERE category = {{category!r}}
+
+- id: update-moved
+  skills: [update]
+  level: 2
+  data: contacts
+  prompt: '{{moved}} moved. Change their `city` to `{{added.city!r}}` and make their `phone` missing.'
+  solution: |
+    UPDATE contacts
+    SET «city = {{added.city!r}}, phone = NULL»
+    WHERE «name = {{moved!r}}»
+  check: { changes: true }
+  traps:
+    - UPDATE contacts SET city = {{added.city!r}} AND phone = NULL WHERE name = {{moved!r}}
+    - UPDATE contacts SET city = {{added.city!r}}, phone = 'NULL' WHERE name = {{moved!r}}
+    - UPDATE contacts SET city = {{added.city!r}}, phone = NULL
+
+- id: update-missing-phone
+  skills: [update]
+  level: 2
+  data: contacts
+  prompt: "Change every missing `phone` in `contacts` to `'none'`."
+  solution: |
+    UPDATE contacts
+    SET «phone = 'none'»
+    WHERE «phone IS NULL»
+  check: { changes: true }
+  traps:
+    - UPDATE contacts SET phone = 'none' WHERE phone = NULL
+    - UPDATE contacts SET phone = 'none'
+
+- id: update-two-raises
+  skills: [update, case]
+  level: 3
+  data: products
+  prompt: "Raise the `price` of every product: by 1 if it is below {{limit!r}}, and by 2 if it isn't."
+  solution: |
+    UPDATE products
+    SET price = price + «CASE WHEN price < {{limit!r}} THEN 1 ELSE 2 END»
+  check: { changes: true }
+  traps:
+    - UPDATE products SET price = price + CASE WHEN price <= {{limit!r}} THEN 1 ELSE 2 END
+    - UPDATE products SET price = price + 1 WHERE price < {{limit!r}}
+
+- id: update-orders-of-one
+  skills: [update, subquery]
+  level: 3
+  data: customers-and-orders
+  prompt: 'Change the `total` to 0 for every order by the customer named `{{name!r}}`.'
+  solution: |
+    UPDATE orders
+    SET total = 0
+    WHERE customer_id = «(SELECT id FROM customers WHERE name = {{name!r}})»
+  check: { changes: true }
+  traps:
+    - UPDATE orders SET total = 0
+    - UPDATE orders SET total = 0 WHERE customer_id <> (SELECT id FROM customers WHERE name = {{name!r}})
+
+# ---------------------------------------------------------------- delete
+
+- id: delete-category
+  skills: [delete]
+  data: products
+  prompt: 'Delete every product in the `{{category!r}}` category.'
+  solution: |
+    «DELETE FROM products»
+    «WHERE category = {{category!r}}»
+  check: { changes: true }
+  traps:
+    - DELETE FROM products
+    - DELETE FROM products WHERE category <> {{category!r}}
+
+- id: delete-small-orders
+  skills: [delete]
+  data: customers-and-orders
+  prompt: 'Delete every order with a `total` below {{limit!r}}.'
+  solution: |
+    DELETE FROM «orders»
+    WHERE «total < {{limit!r}}»
+  check: { changes: true }
+  traps:
+    - DELETE FROM orders WHERE total <= {{limit!r}}
+    - DELETE FROM orders WHERE total > {{limit!r}}
+
+- id: delete-without-phone
+  skills: [delete]
+  data: contacts
+  prompt: 'Delete every contact without a `phone`.'
+  solution: |
+    DELETE FROM contacts
+    WHERE «phone IS NULL»
+  check: { changes: true }
+  traps:
+    - DELETE FROM contacts WHERE phone = NULL
+    - DELETE FROM contacts WHERE phone IS NOT NULL
+
+- id: delete-low-stock
+  skills: [delete]
+  level: 2
+  data: products
+  prompt: 'Delete every product in the `{{category!r}}` category with a `stock` below {{low}}.'
+  solution: |
+    DELETE FROM products
+    WHERE «category = {{category!r}} AND stock < {{low}}»
+  check: { changes: true }
+  traps:
+    - DELETE FROM products WHERE category = {{category!r}} OR stock < {{low}}
+    - DELETE FROM products WHERE category = {{category!r}} AND stock <= {{low}}
+
+- id: delete-orders-of-one
+  skills: [delete, subquery]
+  level: 3
+  data: customers-and-orders
+  prompt: 'Delete every order by the customer named `{{name!r}}`.'
+  solution: |
+    DELETE FROM orders
+    WHERE customer_id = «(SELECT id FROM customers WHERE name = {{name!r}})»
+  check: { changes: true }
+  traps:
+    - DELETE FROM orders WHERE customer_id IN (SELECT id FROM customers)
+    - DELETE FROM customers WHERE name = {{name!r}}
+
+- id: delete-empty-teams
+  skills: [delete, exists]
+  level: 3
+  data: teams-and-players
+  prompt: 'Delete every team that has no players.'
+  solution: |
+    DELETE FROM teams
+    WHERE «NOT EXISTS» (
+      SELECT 1 FROM players p WHERE «p.team_id = teams.id»
+    )
+  check: { changes: true }
+  traps:
+    - DELETE FROM teams WHERE id NOT IN (SELECT team_id FROM players)
+    - DELETE FROM teams WHERE EXISTS (SELECT 1 FROM players p WHERE p.team_id = teams.id)

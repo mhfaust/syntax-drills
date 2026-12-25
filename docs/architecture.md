@@ -89,14 +89,14 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   each time runs again with the rows inserted in reverse. That catches answers that depend on how
   rows are stored, such as a missing `ORDER BY` or an ungrouped column.
 - **Changes** (`check.changes`): for `INSERT`, `UPDATE` and `DELETE`, every table's rows afterwards
-  are compared instead, with the same hidden rows and reversed order. No exercise uses this yet.
+  are compared instead, with the same hidden rows and reversed order.
 - **Queries can only read**, and changes can only touch the exercise's own tables. An authorizer
   refuses everything else, including `PRAGMA`. A slow
   query is stopped after 1 second without restarting the worker.
 - **`LIKE` matches case**, as in standard SQL and PostgreSQL. SQLite ignores it by default.
 - **Overview cards**: a Markdown table right after its name in backticks can be queried by the
   card's ` ```sql ` examples. `scripts/validation/sql.ts` runs them and compares the rows with the
-  `-- → Ana | 20` comments after each query.
+  `-- → Ana | 20` comments after each query. A change followed by a query shows the table afterwards.
 - **Not caught**: SQL that SQLite accepts and other databases don't, such as a column alias in
   `WHERE`, or an ungrouped column that has one value per group.
 

@@ -18,7 +18,9 @@ import { instantiateSql, renderTraps, type SqlPayload } from '@/languages/sql/sq
  *   SELECT name, city FROM customers;
  *   -- → Ana | Oslo
  *   -- → Ben | NULL
- * or `-- → (no rows)`. ```sql form blocks show the shape of the syntax with placeholder names, so
+ * or `-- → (no rows)`. To show what an INSERT, UPDATE or DELETE does, put a query on the line after
+ * it, with no blank line between them. Every example starts from the tables on the card.
+ * ```sql form blocks show the shape of the syntax with placeholder names, so
  * they are only parsed.
  */
 
@@ -28,6 +30,7 @@ import drill_sql
 
 ARROW = "-- → "
 NO_ROWS = "(no rows)"
+CHANGE = re.compile(r"\s*(insert|update|delete)\b", re.IGNORECASE)
 
 def check_example(tables_json, source, mode):
     tables = json.loads(tables_json)
@@ -36,11 +39,25 @@ def check_example(tables_json, source, mode):
     return json.dumps([problem for chunk in chunks for problem in check(tables, chunk)])
 
 def _run(tables, query, backwards=False):
+    if CHANGE.match(query):
+        return _run_after_change(tables, query, backwards)
     return drill_sql._run(tables, False, backwards, query, time.monotonic() + drill_sql.TIME_LIMIT_SECONDS)[1]
+
+def _run_after_change(tables, code, backwards):
+    change, _, query = code.partition(";\n")
+    if not query.strip():
+        raise ValueError("a change needs a query on the next line, to show what it did")
+    deadline = time.monotonic() + drill_sql.TIME_LIMIT_SECONDS
+    with drill_sql._database(tables, False, backwards, deadline) as db:
+        before = db.total_changes
+        db.execute(change).close()
+        if db.total_changes == before:
+            raise ValueError("the change matches no rows")
+        return drill_sql._fetch(db.execute(query))[1]
 
 def _check_form(tables, query):
     try:
-        _run([], query)
+        drill_sql._run([], False, False, query, time.monotonic() + drill_sql.TIME_LIMIT_SECONDS)
     except drill_sql._NotAQuery:
         return [f"not a query: {query}"]
     except Exception as error:

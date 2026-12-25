@@ -144,6 +144,18 @@ describe('templates', () => {
 });
 
 describe('overview cards', () => {
+  it('starts every example from the tables on the card', async () => {
+    const code = `DELETE FROM customers WHERE id = 1;
+SELECT name FROM customers;
+-- → Ben
+
+UPDATE customers SET city = 'Rome' WHERE city IS NULL;
+SELECT name, city FROM customers ORDER BY name;
+-- → Ana | Oslo
+-- → Ben | Rome`;
+    expect(await cardErrors(card(code))).toEqual([]);
+  });
+
   it.each([
     [
       'a wrong value',
@@ -160,6 +172,17 @@ describe('overview cards', () => {
       'rows where there are none',
       'SELECT id FROM customers WHERE id > 5;\n-- → 6',
       'gives (no rows)',
+    ],
+    [
+      'a wrong table after a change',
+      'DELETE FROM customers WHERE id = 1;\nSELECT name FROM customers;\n-- → Ana',
+      'shows Ana but gives Ben',
+    ],
+    ['a change without a query after it', 'DELETE FROM orders;', 'needs a query'],
+    [
+      'a change that does nothing',
+      'DELETE FROM orders WHERE total > 99;\nSELECT total FROM orders;',
+      'matches no rows',
     ],
     ['a query that fails', 'SELECT nme FROM customers;', 'no column `nme`'],
     ['a result inside a query', 'SELECT name -- → Ana\nFROM customers;', 'after the query'],

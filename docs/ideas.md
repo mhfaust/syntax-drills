@@ -142,11 +142,8 @@ Possible improvements:
 
 ## More SQL
 
-SQL has 16 skills so far (see [architecture.md](architecture.md#sql)), all about reading data. Next,
-roughly in order:
+SQL has 19 skills so far (see [architecture.md](architecture.md#sql)). Next, roughly in order:
 
-- `INSERT`, `UPDATE` and `DELETE`: the grader can compare tables afterwards (`check.changes`), so
-  these need skills, templates, and overview cards whose examples can change tables
 - dates. The functions differ between databases, so only the standard parts.
 
 Possible improvements:
