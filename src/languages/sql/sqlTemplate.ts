@@ -22,7 +22,7 @@ export const sqlTemplateSpecSchema = z.strictObject({
   prompt: z.string(),
   /** A shared generator, which gives the tables to query and the {{placeholders}}. */
   data: z.enum(TABLE_GENERATOR_NAMES),
-  /** One query. Wrap the key construct in «...» to make it a blank at the fill level. */
+  /** One query, or one statement that changes a table with `check.changes`. Wrap the key construct in «...» to make it a blank at the fill level. */
   solution: z.string(),
   check: z
     .strictObject({
@@ -30,8 +30,16 @@ export const sqlTemplateSpecSchema = z.strictObject({
       ordered: z.boolean().default(false),
       /** Whether column names must match the solution's. Only if the prompt gives them. */
       columnNames: z.boolean().default(false),
+      /**
+       * Whether the solution is an INSERT, UPDATE or DELETE. The tables are compared afterwards,
+       * instead of the rows a query returns.
+       */
+      changes: z.boolean().default(false),
     })
-    .default({ ordered: false, columnNames: false }),
+    .refine((check) => !check.changes || !(check.ordered || check.columnNames), {
+      error: 'changes compares whole tables, so ordered and columnNames mean nothing with it',
+    })
+    .default({ ordered: false, columnNames: false, changes: false }),
   /** Keywords the answer must use, such as WITH. Only if the prompt asks for them. */
   require: z.array(z.string().regex(/^[A-Z]+$/)).default([]),
   /** Wrong queries a learner might write, which must not pass. */
@@ -46,6 +54,7 @@ export type SqlPayload = {
   solution: string;
   ordered: boolean;
   columnNames: boolean;
+  changes: boolean;
   require: string[];
 };
 

@@ -88,7 +88,10 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   solution's, in new in-memory databases. It uses the visible rows, then adds the hidden ones, and
   each time runs again with the rows inserted in reverse. That catches answers that depend on how
   rows are stored, such as a missing `ORDER BY` or an ungrouped column.
-- **Queries can only read.** An authorizer refuses everything else, including `PRAGMA`. A slow
+- **Changes** (`check.changes`): for `INSERT`, `UPDATE` and `DELETE`, every table's rows afterwards
+  are compared instead, with the same hidden rows and reversed order. No exercise uses this yet.
+- **Queries can only read**, and changes can only touch the exercise's own tables. An authorizer
+  refuses everything else, including `PRAGMA`. A slow
   query is stopped after 1 second without restarting the worker.
 - **`LIKE` matches case**, as in standard SQL and PostgreSQL. SQLite ignores it by default.
 - **Overview cards**: a Markdown table right after its name in backticks can be queried by the

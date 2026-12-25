@@ -46,11 +46,19 @@ const tables: SqlPayload['tables'] = [
   },
 ];
 
-type Options = Partial<Pick<SqlPayload, 'ordered' | 'columnNames' | 'require'>>;
+type Options = Partial<Pick<SqlPayload, 'ordered' | 'columnNames' | 'changes' | 'require'>>;
 
 const grade = (solution: string, code: string, options: Options = {}) =>
   harness.grade(
-    { tables, solution, ordered: false, columnNames: false, require: [], ...options },
+    {
+      tables,
+      solution,
+      ordered: false,
+      columnNames: false,
+      changes: false,
+      require: [],
+      ...options,
+    },
     code,
   );
 
@@ -349,7 +357,7 @@ describe('errors', () => {
   });
 
   it("doesn't list tables when there are none", () => {
-    const payload = { tables: [], ordered: false, columnNames: false, require: [] };
+    const payload = { tables: [], ordered: false, columnNames: false, changes: false, require: [] };
     expect(
       harness.grade({ ...payload, solution: 'SELECT 1' }, 'SELECT n FROM numbers'),
     ).toMatchObject({ errorClass: 'sql.unknown-table', message: 'There is no table `numbers`.' });
@@ -414,5 +422,177 @@ describe('solutions', () => {
     ],
   ])("can't grade anything when one %s", (_, solution, message, options) => {
     expect(() => grade(solution, solution, options)).toThrow(message);
+  });
+});
+
+describe('changes to tables', () => {
+  const change = (solution: string, code: string, options: Options = {}) =>
+    grade(solution, code, { changes: true, ...options });
+  const INSERT = "INSERT INTO customers (id, name) VALUES (9, 'Gus')";
+  const UPDATE = 'UPDATE orders SET total = total + 5 WHERE customer_id = 1';
+  const DELETE = 'DELETE FROM orders WHERE total < 10';
+  /* No visible order lacks a customer, but a hidden one does. */
+  const DELETE_OTHERS = 'DELETE FROM orders WHERE customer_id <> 1 OR customer_id IS NULL';
+
+  it.each([
+    ['an INSERT', INSERT, INSERT],
+    ['an INSERT without column names', INSERT, "INSERT INTO customers VALUES (9, 'Gus')"],
+    ['an INSERT from a query', INSERT, "INSERT INTO customers (name, id) SELECT 'Gus', 9"],
+    ['an UPDATE', UPDATE, UPDATE],
+    [
+      'an UPDATE written another way',
+      UPDATE,
+      "UPDATE orders SET total = 5 + total WHERE customer_id IN (SELECT id FROM customers WHERE name = 'Ana')",
+    ],
+    [
+      'an UPDATE with WITH',
+      UPDATE,
+      `WITH c AS (SELECT 1 AS id) ${UPDATE.replace('= 1', '= (SELECT id FROM c)')}`,
+    ],
+    ['a DELETE', DELETE, `${DELETE}; -- done`],
+    ['a DELETE that also returns rows', DELETE, `${DELETE} RETURNING id`],
+    ['a DELETE of every row', 'DELETE FROM orders', 'DELETE FROM orders WHERE 1 = 1'],
+    ['a table name in another case', DELETE, 'delete from ORDERS where total < 10'],
+  ])('passes %s', (_, solution, code) => {
+    expect(change(solution, code)).toEqual({ outcome: 'pass', idiomFlags: [] });
+  });
+
+  it.each([
+    [
+      'too many rows deleted',
+      DELETE,
+      'DELETE FROM orders',
+      '`orders` should end up with 3 rows, but yours has 0.',
+    ],
+    ['every row updated', UPDATE, 'UPDATE orders SET total = total + 5', 'not the right values'],
+    [
+      'values in the wrong columns',
+      INSERT,
+      "INSERT INTO customers (name, id) VALUES (9, 'Gus')",
+      'not the right values',
+    ],
+    [
+      'a change that matches no rows',
+      DELETE,
+      'DELETE FROM orders WHERE total < 0',
+      '`orders` should change',
+    ],
+    [
+      'a change to the wrong table',
+      DELETE,
+      'DELETE FROM customers',
+      "`customers` shouldn't change",
+    ],
+  ])('fails %s', (_, solution, code, message) => {
+    expect(change(solution, code)).toMatchObject({
+      outcome: 'fail',
+      errorClass: 'sql.wrong-table',
+      message: expect.stringContaining(message),
+    });
+  });
+
+  it('shows the whole table that is wrong', () => {
+    expect(change(INSERT, "INSERT INTO customers (name) VALUES ('Gus')").comparison).toEqual({
+      expected: {
+        columns: ['id', 'name'],
+        rows: [
+          [1, 'Ana'],
+          [2, 'Ben'],
+          [3, 'Eli'],
+          [9, 'Gus'],
+        ],
+      },
+      actual: {
+        columns: ['id', 'name'],
+        rows: [
+          [1, 'Ana'],
+          [2, 'Ben'],
+          [3, 'Eli'],
+          [null, 'Gus'],
+        ],
+      },
+    });
+  });
+
+  it('catches a change that is only right for the visible rows', () => {
+    const result = change(DELETE_OTHERS, 'DELETE FROM orders WHERE customer_id <> 1');
+    expect(result).toMatchObject({ outcome: 'fail', errorClass: 'sql.wrong-table' });
+    expect(result.message).toContain('Right for the rows shown, but not with these added:');
+  });
+
+  it('catches a change that depends on how rows are stored', () => {
+    const first = 'DELETE FROM orders WHERE id = (SELECT MIN(id) FROM orders)';
+    expect(
+      change(first, 'DELETE FROM orders WHERE id = (SELECT id FROM orders LIMIT 1)'),
+    ).toMatchObject({
+      outcome: 'fail',
+      errorClass: 'sql.depends-on-storage',
+    });
+  });
+
+  it('checks required keywords', () => {
+    const code = 'UPDATE orders SET total = total + 5 WHERE customer_id = 1';
+    expect(change(UPDATE, code, { require: ['IN'] }).errorClass).toBe('sql.missing-construct');
+  });
+
+  it.each([
+    ['a SELECT', 'SELECT * FROM orders'],
+    ['no code', ''],
+    ['only a comment', '-- later'],
+  ])('asks for a change when given %s', (_, code) => {
+    expect(change(DELETE, code)).toMatchObject({ outcome: 'fail', errorClass: 'sql.no-change' });
+  });
+
+  it.each([
+    'DROP TABLE orders',
+    'CREATE TABLE extra (id INTEGER)',
+    'ALTER TABLE orders RENAME TO sales',
+    'PRAGMA writable_schema = on',
+    'DELETE FROM sqlite_master',
+    'BEGIN',
+    "ATTACH ':memory:' AS other",
+    "VACUUM INTO '/tmp/copy.db'",
+  ])('refuses %s', (code) => {
+    const { outcome } = change(DELETE, code);
+    expect(outcome).toBe('runtime-error');
+    expect(change(DELETE, DELETE).outcome).toBe('pass');
+  });
+
+  it('names what is allowed', () => {
+    expect(change(DELETE, 'DROP TABLE orders')).toMatchObject({
+      errorClass: 'sql.not-allowed',
+      message: expect.stringContaining('INSERT, UPDATE and DELETE'),
+    });
+  });
+
+  it('explains an unknown column in an INSERT', () => {
+    expect(change(INSERT, "INSERT INTO customers\n(id, nme) VALUES (9, 'Gus')")).toMatchObject({
+      errorClass: 'sql.unknown-column',
+      message: '`customers` has no column `nme`.',
+      line: 2,
+    });
+  });
+
+  it('stops inserts that never end or are too large', () => {
+    const insert = (end: string) =>
+      `INSERT INTO customers (id) WITH RECURSIVE r(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM r ${end}) SELECT n FROM r`;
+    expect(change(INSERT, insert(''))).toMatchObject({ outcome: 'timeout' });
+    expect(change(INSERT, insert('WHERE n < 2000'))).toMatchObject({
+      outcome: 'fail',
+      errorClass: 'sql.too-many-rows',
+    });
+    expect(change(INSERT, INSERT).outcome).toBe('pass');
+  });
+
+  it.each([
+    ['only reads', NAMES, 'reference solution failed'],
+    ['changes nothing', 'DELETE FROM orders WHERE id = 99', "doesn't change any table"],
+    [
+      'depends on storage',
+      'DELETE FROM orders WHERE id = (SELECT id FROM orders LIMIT 1)',
+      'order rows are stored in',
+    ],
+  ])("can't grade anything when the solution %s", (_, solution, message) => {
+    expect(() => change(solution, solution)).toThrow(message);
   });
 });

@@ -7,8 +7,12 @@ A query runs on the rows the learner sees, then with the hidden rows added. Each
 again with every table's rows inserted in reverse. That exposes an answer that depends on the
 order rows are stored in, which SQL doesn't promise: a missing ORDER BY, a LIMIT without one, or
 a column that is neither grouped nor aggregated.
+
+An exercise with `changes` is about INSERT, UPDATE or DELETE. It is graded the same way, but by the
+rows left in every table afterwards, not by what the statement returns.
 """
 
+import contextlib
 import json
 import math
 import re
@@ -29,10 +33,15 @@ READ_ONLY = {
     sqlite3.SQLITE_FUNCTION,
     sqlite3.SQLITE_RECURSIVE,
 }
+WRITES = {sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE}
 
 
 class _NotAQuery(Exception):
     """The code ran but isn't something that returns rows, or is empty."""
+
+
+class _NotAChange(Exception):
+    """The code can't change a table, or is empty."""
 
 
 class _TooManyRows(Exception):
@@ -45,31 +54,39 @@ def grade_json(request_json):
 
 
 def grade(payload, code):
-    tables, ordered = payload["tables"], payload["ordered"]
+    tables, ordered, changes = payload["tables"], payload["ordered"], payload["changes"]
+    run = _run_change if changes else _run
     deadline = time.monotonic() + TIME_LIMIT_SECONDS
 
     for hidden in (False, True):
-        expected = _reference(tables, hidden, payload["solution"], ordered)
+        expected = _reference(tables, hidden, payload["solution"], ordered, changes)
         for backwards in (False, True):
             try:
-                actual = _run(tables, hidden, backwards, code, deadline)
+                actual = run(tables, hidden, backwards, code, deadline)
+            except _NotAChange:
+                return _result("fail", "sql.no-change", "Change a table, with INSERT, UPDATE or DELETE.")
             except _NotAQuery:
                 return _result("fail", "sql.no-query", "Write a query that starts with SELECT.")
             except _TooManyRows:
-                return _result("fail", "sql.too-many-rows", f"Your query returns more than {MAX_ROWS} rows.")
+                does = "leaves a table with" if changes else "returns"
+                return _result("fail", "sql.too-many-rows", f"Your query {does} more than {MAX_ROWS} rows.")
             except (sqlite3.Error, ValueError) as error:
-                return _error_result(error, code, tables)
-            problem = _compare(expected, actual, ordered, payload["columnNames"])
+                return _error_result(error, code, tables, changes)
+            if changes:
+                problem = _compare_tables(tables, hidden, expected, actual)
+            else:
+                problem = _compare(expected, actual, ordered, payload["columnNames"])
             if problem is None:
                 continue
-            error_class, message = problem
+            error_class, message, *table = problem
+            wanted, got = (expected[table[0]], actual[table[0]]) if table else (expected, actual)
             if backwards:
                 error_class, message = _order_problem(error_class)
             if hidden:
                 message = f"Right for the rows shown, but not with these added:\n{_added_rows(tables)}\n{message}"
             return {
                 **_result("fail", error_class, message),
-                "comparison": {"expected": _without_solution(_shown(expected)), "actual": _shown(actual)},
+                "comparison": {"expected": _without_solution(_shown(wanted)), "actual": _shown(got)},
             }
     # Last, so a wrong answer is told what is wrong with its rows first.
     for keyword in payload["require"]:
@@ -86,20 +103,66 @@ def _without_text(code):
 # ---------------------------------------------------------------- run
 
 
-def _reference(tables, hidden, solution, ordered):
+def _reference(tables, hidden, solution, ordered, changes):
     """The solution's answer. A solution that depends on stored order can't grade anything."""
     deadline = time.monotonic() + TIME_LIMIT_SECONDS
     try:
-        forwards, backwards = (_run(tables, hidden, b, solution, deadline) for b in (False, True))
+        run = _run_change if changes else _run
+        forwards, backwards = (run(tables, hidden, b, solution, deadline) for b in (False, True))
     except Exception as error:
         raise RuntimeError(f"reference solution failed: {error!r}") from error
-    if not _same_rows(forwards[1], backwards[1], ordered):
+    if changes:
+        same = all(_same_rows(forwards[name][1], backwards[name][1], False) for name in forwards)
+        if all(_same_rows(_rows(t, hidden), forwards[t["name"]][1], False) for t in tables):
+            raise RuntimeError("the reference solution doesn't change any table")
+    else:
+        same = _same_rows(forwards[1], backwards[1], ordered)
+    if not same:
         raise RuntimeError("the reference solution's answer depends on the order rows are stored in")
     return forwards
 
 
 def _run(tables, hidden, backwards, code, deadline):
     """Runs one query in a new database. Returns its column names and rows."""
+    with _database(tables, hidden, backwards, deadline) as db:
+        db.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in READ_ONLY else sqlite3.SQLITE_DENY)
+        cursor = db.execute(code)
+        if cursor.description is None:
+            raise _NotAQuery
+        return _fetch(cursor)
+
+
+def _run_change(tables, hidden, backwards, code, deadline):
+    """Runs one INSERT, UPDATE or DELETE in a new database. Returns every table's columns and rows."""
+    names = {table["name"] for table in tables}
+    writes = False
+
+    def authorize(action, target, *_):
+        nonlocal writes
+        if action in WRITES and target in names:
+            writes = True
+            return sqlite3.SQLITE_OK
+        return sqlite3.SQLITE_OK if action in READ_ONLY else sqlite3.SQLITE_DENY
+
+    with _database(tables, hidden, backwards, deadline) as db:
+        db.set_authorizer(authorize)
+        # Closed, because RETURNING gives rows that nothing reads. The change is already made.
+        db.execute(code).close()
+        if not writes:
+            raise _NotAChange
+        return {name: _fetch(db.execute(f'SELECT * FROM "{name}"')) for name in names}
+
+
+def _fetch(cursor):
+    rows = cursor.fetchmany(MAX_ROWS + 1)
+    if len(rows) > MAX_ROWS:
+        raise _TooManyRows
+    return [column[0] for column in cursor.description], rows
+
+
+@contextlib.contextmanager
+def _database(tables, hidden, backwards, deadline):
+    """A new database with the tables in it. The caller sets an authorizer before running any code."""
     db = sqlite3.connect(":memory:", isolation_level=None)
     try:
         for table in tables:
@@ -109,15 +172,8 @@ def _run(tables, hidden, backwards, code, deadline):
         # Otherwise SQLite reads "Austin" as text when no column has that name.
         db.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
         db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_LENGTH)
-        db.set_authorizer(lambda action, *_: sqlite3.SQLITE_OK if action in READ_ONLY else sqlite3.SQLITE_DENY)
         db.set_progress_handler(lambda: time.monotonic() > deadline, PROGRESS_INTERVAL)
-        cursor = db.execute(code)
-        if cursor.description is None:
-            raise _NotAQuery
-        rows = cursor.fetchmany(MAX_ROWS + 1)
-        if len(rows) > MAX_ROWS:
-            raise _TooManyRows
-        return [column[0] for column in cursor.description], rows
+        yield db
     finally:
         db.close()
 
@@ -126,12 +182,35 @@ def _create(db, table, hidden, backwards):
     # No PRIMARY KEY: SQLite would then store rows by id, whatever order they're inserted in.
     columns = ", ".join(f'"{c["name"]}" {c["type"].upper()}' for c in table["columns"])
     db.execute(f'CREATE TABLE "{table["name"]}" ({columns})')
-    rows = table["rows"] + (table["hiddenRows"] if hidden else [])
+    rows = _rows(table, hidden)
     marks = ", ".join("?" for _ in table["columns"])
     db.executemany(f'INSERT INTO "{table["name"]}" VALUES ({marks})', rows[::-1] if backwards else rows)
 
 
+def _rows(table, hidden):
+    return table["rows"] + (table["hiddenRows"] if hidden else [])
+
+
 # ---------------------------------------------------------------- compare
+
+
+def _compare_tables(tables, hidden, expected, actual):
+    """The first table that is wrong after a change, as (error class, message, table name), or None."""
+    for table in tables:
+        name = table["name"]
+        before, wanted, got = _rows(table, hidden), expected[name][1], actual[name][1]
+        if _same_rows(wanted, got, ordered=False):
+            continue
+        if _same_rows(before, wanted, ordered=False):
+            message = f"`{name}` shouldn't change, but yours changes it."
+        elif _same_rows(before, got, ordered=False):
+            message = f"`{name}` should change, but yours leaves it as it was."
+        elif len(wanted) != len(got):
+            message = f"`{name}` should end up with {_count(len(wanted), 'row')}, but yours has {len(got)}."
+        else:
+            message = f"`{name}` ends up with the right number of rows, but not the right values."
+        return "sql.wrong-table", message, name
+    return None
 
 
 def _compare(expected, actual, ordered, column_names):
@@ -193,11 +272,13 @@ def _sort_key(row):
 # ---------------------------------------------------------------- report
 
 
-def _error_result(error, code, tables):
+def _error_result(error, code, tables, changes=False):
     text = str(error)
     if getattr(error, "sqlite_errorname", None) == "SQLITE_INTERRUPT":
         return _result("timeout", "sql.timeout", "Your query took too long, so it was stopped.")
     if getattr(error, "sqlite_errorname", None) == "SQLITE_AUTH":
+        if changes:
+            return _result("runtime-error", "sql.not-allowed", "Only INSERT, UPDATE and DELETE work here.")
         return _result("runtime-error", "sql.read-only", "Only queries that read data work here. Start with SELECT.")
     if "one statement at a time" in text:
         return _result("syntax-error", "sql.several-statements", "Write one query, with nothing after the `;`.")
@@ -217,6 +298,9 @@ def _error_result(error, code, tables):
         if f'"{name}"' in code:
             message += f" If it's text, use single quotes: `'{name}'`."
         return _result("runtime-error", "sql.unknown-column", message, _line(name, code))
+    if match := re.fullmatch(r"table (.+) has no column named (.+)", text, re.DOTALL):
+        message = f"`{match[1]}` has no column `{match[2]}`."
+        return _result("runtime-error", "sql.unknown-column", message, _line(match[2], code))
     if match := re.fullmatch(r"no such table: (.+)", text, re.DOTALL):
         known = ", ".join(f"`{t['name']}`" for t in tables)
         message = f"There is no table `{match[1]}`." + (f" You have {known}." if known else "")

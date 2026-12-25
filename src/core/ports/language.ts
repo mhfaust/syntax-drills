@@ -20,7 +20,10 @@ export type GradeResult = {
   /** 1-based line in the learner's code. */
   line?: number;
   message?: string;
-  /** For a query with the wrong answer: the rows it should return, and the rows it did. */
+  /**
+   * For a query with the wrong answer: the rows it should return, and the rows it did. For a
+   * statement that changes tables: the rows one of them should end up with, and the rows it did.
+   */
   comparison?: { expected: ResultTable; actual: ResultTable };
   /** Opaque, language-namespaced labels such as 'py.range-len-index'. */
   idiomFlags: string[];

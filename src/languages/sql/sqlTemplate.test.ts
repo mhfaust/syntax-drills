@@ -76,4 +76,9 @@ describe('loadSqlPack', () => {
     expect(() => load({ ...spec, data: 'two-words' })).toThrow();
     expect(() => load({ ...spec, check: { order: true } })).toThrow();
   });
+
+  it('accepts a template that changes tables, but not with checks on returned rows', () => {
+    expect(() => load({ ...spec, check: { changes: true } })).not.toThrow();
+    expect(() => load({ ...spec, check: { changes: true, ordered: true } })).toThrow('changes');
+  });
 });
