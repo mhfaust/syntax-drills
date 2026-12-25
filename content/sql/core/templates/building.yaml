@@ -234,3 +234,181 @@
   traps:
     - WITH ranked AS (SELECT category, name, ROW_NUMBER() OVER (ORDER BY price DESC) AS position FROM products) SELECT category, name FROM ranked WHERE position = 1
     - WITH ranked AS (SELECT category, name, ROW_NUMBER() OVER (PARTITION BY category ORDER BY price) AS position FROM products) SELECT category, name FROM ranked WHERE position = 1
+
+# ---------------------------------------------------------------- exists
+
+- id: exists-has-order
+  skills: [exists]
+  data: customers-and-orders
+  prompt: 'Use `EXISTS` to show the `name` of every customer who has an order.'
+  require: [EXISTS]
+  solution: |
+    SELECT c.name
+    FROM customers c
+    WHERE «EXISTS» (
+      SELECT 1 FROM orders o WHERE «o.customer_id = c.id»
+    )
+  traps:
+    - SELECT name FROM customers WHERE EXISTS (SELECT 1 FROM orders)
+    - SELECT c.name FROM customers c JOIN orders o ON o.customer_id = c.id
+
+- id: not-exists-players
+  skills: [exists]
+  data: teams-and-players
+  prompt: 'Use `NOT EXISTS` to show the `name` of every team that has no players.'
+  require: [EXISTS]
+  solution: |
+    SELECT t.name
+    FROM teams t
+    WHERE «NOT EXISTS» (
+      SELECT 1 FROM players p WHERE «p.team_id = t.id»
+    )
+  traps:
+    - SELECT t.name FROM teams t WHERE EXISTS (SELECT 1 FROM players p WHERE p.team_id = t.id)
+    - SELECT name FROM teams WHERE NOT EXISTS (SELECT 1 FROM players)
+    - SELECT name FROM teams WHERE id NOT IN (SELECT team_id FROM players)
+
+- id: exists-large-order
+  skills: [exists]
+  level: 2
+  data: customers-and-orders
+  prompt: 'Use `EXISTS` to show the `name` of every customer who has an order with a `total` above {{limit!r}}.'
+  require: [EXISTS]
+  solution: |
+    SELECT c.name
+    FROM customers c
+    WHERE EXISTS (
+      SELECT 1
+      FROM orders o
+      WHERE «o.customer_id = c.id» AND «o.total > {{limit!r}}»
+    )
+  traps:
+    - SELECT name FROM customers WHERE EXISTS (SELECT 1 FROM orders WHERE total > {{limit!r}})
+    - SELECT c.name FROM customers c WHERE EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)
+
+- id: exists-manages-someone
+  skills: [exists]
+  level: 2
+  data: employees-and-managers
+  prompt: "Use `EXISTS` to show the `name` of every employee who is someone's manager."
+  require: [EXISTS]
+  solution: |
+    SELECT m.name
+    FROM employees m
+    WHERE EXISTS (
+      SELECT 1 FROM employees e WHERE «e.manager_id = m.id»
+    )
+  traps:
+    - SELECT m.name FROM employees m WHERE EXISTS (SELECT 1 FROM employees e WHERE e.id = m.manager_id)
+    - SELECT m.name FROM employees m JOIN employees e ON e.manager_id = m.id
+
+- id: not-exists-never-ordered
+  skills: [exists, join-several]
+  level: 3
+  data: customers-orders-products
+  prompt: 'Use `NOT EXISTS` to show the `name` of every customer who never ordered the product named `{{product!r}}`.'
+  require: [EXISTS]
+  solution: |
+    SELECT c.name
+    FROM customers c
+    WHERE «NOT EXISTS» (
+      SELECT 1
+      FROM orders o
+      JOIN products p ON «o.product_id = p.id»
+      WHERE «o.customer_id = c.id» AND p.name = {{product!r}}
+    )
+  traps:
+    - SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON o.product_id = p.id WHERE p.name <> {{product!r}}
+    - SELECT c.name FROM customers c WHERE NOT EXISTS (SELECT 1 FROM orders o WHERE o.customer_id = c.id)
+
+# ---------------------------------------------------------------- recursive
+
+- id: recursive-count
+  skills: [recursive]
+  data: number-steps
+  prompt: 'Use `WITH RECURSIVE` to show the numbers from 1 to {{last}}, one in each row.'
+  require: [RECURSIVE]
+  solution: |
+    WITH RECURSIVE numbers(n) AS (
+      SELECT 1
+      UNION ALL
+      SELECT «n + 1» FROM numbers WHERE «n < {{last}}»
+    )
+    SELECT n FROM numbers
+  traps:
+    - WITH RECURSIVE numbers(n) AS (SELECT 1 UNION ALL SELECT n + 1 FROM numbers WHERE n <= {{last}}) SELECT n FROM numbers
+    - WITH RECURSIVE numbers(n) AS (SELECT 0 UNION ALL SELECT n + 1 FROM numbers WHERE n < {{last}}) SELECT n FROM numbers
+
+- id: recursive-steps
+  skills: [recursive]
+  level: 2
+  data: number-steps
+  prompt: 'Use `WITH RECURSIVE` to show the numbers from {{step}} to {{end}} in steps of {{step}}, one in each row.'
+  require: [RECURSIVE]
+  solution: |
+    WITH RECURSIVE numbers(n) AS (
+      «SELECT {{step}}»
+      «UNION ALL»
+      SELECT n + {{step}} FROM numbers WHERE «n < {{end}}»
+    )
+    SELECT n FROM numbers
+  traps:
+    - WITH RECURSIVE numbers(n) AS (SELECT {{step}} UNION ALL SELECT n + {{step}} FROM numbers WHERE n <= {{end}}) SELECT n FROM numbers
+    - WITH RECURSIVE numbers(n) AS (SELECT {{step}} UNION ALL SELECT n + 1 FROM numbers WHERE n < {{end}}) SELECT n FROM numbers
+
+- id: recursive-everyone-below
+  skills: [recursive]
+  level: 2
+  data: employees-and-managers
+  prompt: 'Use `WITH RECURSIVE` to show the `name` of everyone who works under {{boss}}: the people {{boss}} manages, the people they manage, and so on. Leave out {{boss}}.'
+  require: [RECURSIVE]
+  solution: |
+    WITH RECURSIVE team AS (
+      SELECT id, name FROM employees WHERE name = {{boss!r}}
+      «UNION ALL»
+      SELECT e.id, e.name
+      FROM employees e
+      «JOIN team t ON e.manager_id = t.id»
+    )
+    SELECT name FROM team WHERE name <> {{boss!r}}
+  traps:
+    - SELECT e.name FROM employees e JOIN employees m ON e.manager_id = m.id WHERE m.name = {{boss!r}}
+    - WITH RECURSIVE team AS (SELECT id, name FROM employees WHERE name = {{boss!r}} UNION ALL SELECT e.id, e.name FROM employees e JOIN team t ON e.manager_id = t.id) SELECT name FROM team
+
+- id: recursive-managers-above
+  skills: [recursive]
+  level: 3
+  data: employees-and-managers
+  prompt: "Use `WITH RECURSIVE` to show the `name` of everyone above {{worker}}: their manager, their manager's manager, and so on. Leave out {{worker}}."
+  require: [RECURSIVE]
+  solution: |
+    WITH RECURSIVE chain AS (
+      SELECT id, name, manager_id FROM employees WHERE name = {{worker!r}}
+      UNION ALL
+      SELECT e.id, e.name, e.manager_id
+      FROM employees e
+      JOIN chain c ON «e.id = c.manager_id»
+    )
+    SELECT name FROM chain WHERE «name <> {{worker!r}}»
+  traps:
+    - SELECT m.name FROM employees e JOIN employees m ON e.manager_id = m.id WHERE e.name = {{worker!r}}
+    - WITH RECURSIVE chain AS (SELECT id, name FROM employees WHERE name = {{worker!r}} UNION ALL SELECT e.id, e.name FROM employees e JOIN chain c ON e.manager_id = c.id) SELECT name FROM chain WHERE name <> {{worker!r}}
+
+- id: recursive-level
+  skills: [recursive]
+  level: 3
+  data: employees-and-managers
+  prompt: "Use `WITH RECURSIVE` to show each employee's `name` and level: 1 for someone without a manager, 2 for the people they manage, and so on."
+  require: [RECURSIVE]
+  solution: |
+    WITH RECURSIVE levels AS (
+      SELECT id, name, «1 AS level» FROM employees WHERE manager_id IS NULL
+      UNION ALL
+      SELECT e.id, e.name, «l.level + 1»
+      FROM employees e
+      JOIN levels l ON «e.manager_id = l.id»
+    )
+    SELECT name, level FROM levels
+  traps:
+    - WITH RECURSIVE levels AS (SELECT id, name, 0 AS level FROM employees WHERE manager_id IS NULL UNION ALL SELECT e.id, e.name, l.level + 1 FROM employees e JOIN levels l ON e.manager_id = l.id) SELECT name, level FROM levels
+    - SELECT name, CASE WHEN manager_id IS NULL THEN 1 ELSE 2 END FROM employees

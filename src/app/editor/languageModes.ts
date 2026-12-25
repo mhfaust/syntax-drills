@@ -17,7 +17,8 @@ const SQL_DIALECT = SQLDialect.define({
     'inner left right full outer cross natural join on using',
     'union all intersect except with recursive case when then else end cast',
     'over partition window filter rows range unbounded preceding following current row',
-    'count sum avg min max row_number rank dense_rank lag lead coalesce round',
+    'count sum avg min max row_number rank dense_rank lag lead coalesce nullif round',
+    'upper lower length substr substring',
     'insert into values update set delete create table drop alter',
   ].join(' '),
 });

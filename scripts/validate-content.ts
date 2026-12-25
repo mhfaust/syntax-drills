@@ -1,5 +1,6 @@
 /*
- * Checks every language's content before it ships. Run with `npm run validate-content`.
+ * Checks every language's content before it ships. Run with `npm run validate-content`, or
+ * `npm run validate-content sql` for one language.
  *
  * validation/sharedChecks.ts has the checks all languages go through; validation/<language>.ts
  * supplies that language's grader and overview checks. Adding a language adds a line below.
@@ -29,6 +30,13 @@ const packs: { dir: string; create: CreateValidator }[] = [
   { dir: 'content/sql/core', create: sqlValidator },
 ];
 
+const only = process.argv[2];
+const chosen = packs.filter(({ dir }) => only === undefined || dir.split('/')[1] === only);
+if (chosen.length === 0) {
+  console.error(`No content for ${only}`);
+  process.exit(1);
+}
+
 function readTree(dir: string): ContentFile[] {
   return readdirSync(path.join(root, dir), { withFileTypes: true, recursive: true })
     .filter((entry) => entry.isFile() && /\.(yaml|md)$/.test(entry.name))
@@ -39,7 +47,7 @@ function readTree(dir: string): ContentFile[] {
 }
 
 let failed = false;
-for (const { dir, create } of packs) {
+for (const { dir, create } of chosen) {
   const files = readTree(dir);
   const validator = await create(root, files);
   const report: Report = { errors: [], warnings: [] };

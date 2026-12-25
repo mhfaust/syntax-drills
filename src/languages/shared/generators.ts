@@ -235,8 +235,8 @@ export type TableData = { tables: readonly GeneratedTable[]; data: Data };
 /* Apart from the generators above, so only a language that queries tables can name one. */
 const tableGenerators = {
   /**
-   * Customers and their orders, and the name of one customer. Every visible customer has an
-   * order. The hidden rows add a customer with none, and an order with no customer.
+   * Customers and their orders, the name of one customer, and one of the totals as `limit`. Every
+   * visible customer has an order. The hidden rows add a customer with none, and an order with no customer.
    */
   'customers-and-orders': (rng) => {
     const names = rng.sample(FIRST_NAMES, 4);
@@ -267,7 +267,11 @@ const tableGenerators = {
           hiddenRows: [[6, null, totals[5]!]],
         },
       ],
-      data: { name: rng.pick(visible) },
+      data: {
+        name: rng.pick(visible),
+        /* The third of the five visible totals, so two are above it. */
+        limit: decimal(totals.slice(0, 5).sort((x, y) => x - y)[2]!),
+      },
     };
   },
 
@@ -441,7 +445,8 @@ const tableGenerators = {
   /**
    * Employees, with their manager's id. One runs the company, two report to them, and three
    * report to those two. One of the three earns more than their manager. The hidden rows add
-   * someone else without a manager, and someone who earns exactly what their manager does.
+   * someone else without a manager, and someone who earns exactly what their manager does. `boss`
+   * runs the company, and `worker` is two steps below.
    */
   'employees-and-managers': (rng) => {
     const names = rng.sample(FIRST_NAMES, 8);
@@ -478,7 +483,7 @@ const tableGenerators = {
           ],
         },
       ],
-      data: {},
+      data: { boss: names[boss - 1]!, worker: names[others[0]! - 1]! },
     };
   },
 
@@ -597,6 +602,205 @@ const tableGenerators = {
         },
       ],
       data: {},
+    };
+  },
+
+  /**
+   * Files named like `report-12.pdf`. Two visible names start with `word`, a dash and exactly two
+   * characters, and one of them ends in `.ext`. Another has `word` later on. The hidden rows add a
+   * name that starts with `ext` but ends in something else, and one more match for each pattern.
+   */
+  files: (rng) => {
+    const [word, another] = rng.sample(
+      ['report', 'photo', 'invoice', 'budget', 'draft', 'menu'],
+      2,
+    ) as [string, string];
+    const [ext, otherExt] = rng.sample(['pdf', 'jpg', 'csv', 'txt', 'png'], 2) as [string, string];
+    const two = rng.sample(
+      Array.from({ length: 90 }, (_, i) => i + 10),
+      5,
+    );
+    const names = rng.sample(
+      [
+        `${word}-${two[0]!}.${ext}`,
+        `${word}-${rng.int(1, 9)}.${ext}`,
+        `${word}-${rng.int(100, 999)}.${ext}`,
+        `${word}-${two[1]!}.${otherExt}`,
+        `old-${word}-${two[2]!}.${otherExt}`,
+        `${another}-${two[3]!}.${ext}`,
+        `${another}-${rng.int(1, 9)}.${otherExt}`,
+      ],
+      7,
+    );
+    const sizes = rng.sample(
+      Array.from({ length: 90 }, (_, i) => i + 10),
+      9,
+    );
+    return {
+      tables: [
+        {
+          name: 'files',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'size', type: 'integer' },
+          ],
+          rows: names.map((name, i) => [i + 1, name, sizes[i]!]),
+          hiddenRows: [
+            [8, `${ext}-${another}.${otherExt}`, sizes[7]!],
+            [9, `${word}-${two[4]!}.${ext}`, sizes[8]!],
+          ],
+        },
+      ],
+      data: { word, ext },
+    };
+  },
+
+  /**
+   * People with a mobile number, a landline, both or neither. The hidden rows add one more with
+   * both and one more with neither.
+   */
+  'phone-numbers': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 7);
+    const numbers = rng.sample(
+      Array.from({ length: 90 }, (_, i) => `555-01${i + 10}`),
+      8,
+    );
+    const visible = rng.sample(
+      [
+        [numbers[0]!, numbers[1]!],
+        [numbers[2]!, null],
+        [null, numbers[3]!],
+        [null, numbers[4]!],
+        [null, null],
+      ],
+      5,
+    );
+    return {
+      tables: [
+        {
+          name: 'people',
+          columns: [
+            { name: 'name', type: 'text' },
+            { name: 'mobile', type: 'text' },
+            { name: 'landline', type: 'text' },
+          ],
+          rows: visible.map(([mobile, landline], i) => [names[i]!, mobile!, landline!]),
+          hiddenRows: [
+            [names[5]!, numbers[5]!, numbers[6]!],
+            [names[6]!, null, null],
+          ],
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /** People, some with a nickname. Without one, it is either missing or an empty text. */
+  nicknames: (rng) => {
+    const names = rng.sample(FIRST_NAMES, 7);
+    const words = rng.sample(WORDS, 3);
+    const nicknames = rng.sample([words[0]!, words[1]!, null, '', ''], 5);
+    return {
+      tables: [
+        {
+          name: 'people',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'name', type: 'text' },
+            { name: 'nickname', type: 'text' },
+          ],
+          rows: nicknames.map((nickname, i) => [i + 1, names[i]!, nickname]),
+          hiddenRows: [
+            [6, names[5]!, words[2]!],
+            [7, names[6]!, null],
+          ],
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /**
+   * Usernames, and emails in mixed case. Two visible emails are the same but for their case. Some
+   * usernames are exactly `limit` characters long, and others are longer or shorter.
+   */
+  signups: (rng) => {
+    const limit = rng.pick([5, 6]);
+    const ofLength = (length: number) => WORDS.filter((word) => word.length === length);
+    const [short, exact, long] = [limit - 1, limit, limit + 1].map(ofLength) as [
+      string[],
+      string[],
+      string[],
+    ];
+    const exactNames = rng.sample(exact, 3);
+    const usernames = rng.sample(
+      [rng.pick(short), exactNames[0]!, exactNames[1]!, ...rng.sample(long, 2)],
+      5,
+    );
+    const [twice, ...others] = rng.sample(FIRST_NAMES, 5) as [string, ...string[]];
+    const emails = rng.sample(
+      [
+        `${twice}@Mail.com`,
+        `${twice.toLowerCase()}@mail.com`,
+        ...others.slice(0, 3).map((name) => `${name}@mail.com`),
+      ],
+      5,
+    );
+    return {
+      tables: [
+        {
+          name: 'signups',
+          columns: [
+            { name: 'id', type: 'integer' },
+            { name: 'username', type: 'text' },
+            { name: 'email', type: 'text' },
+          ],
+          rows: usernames.map((username, i) => [i + 1, username, emails[i]!]),
+          hiddenRows: [[6, exactNames[2]!, `${others[3]!.toUpperCase()}@mail.com`]],
+        },
+      ],
+      data: { limit },
+    };
+  },
+
+  /**
+   * How many questions each student got right, and how many minutes they took. The share they got
+   * right never comes out even in decimals, and nothing is halfway when rounded to one decimal, so
+   * the way it's calculated can't change the result. The hidden row got everything right.
+   */
+  'quiz-results': (rng) => {
+    const names = rng.sample(FIRST_NAMES, 5);
+    const minutes = () =>
+      (rng.int(5, 30) * 100 + rng.int(1, 8) * 10 + rng.pick([2, 3, 7, 8])) / 100;
+    return {
+      tables: [
+        {
+          name: 'results',
+          columns: [
+            { name: 'student', type: 'text' },
+            { name: 'correct', type: 'integer' },
+            { name: 'questions', type: 'integer' },
+            { name: 'minutes', type: 'real' },
+          ],
+          rows: names.slice(0, 4).map((name) => {
+            /* No common factor with 7, 11 or 13, whatever the number of right answers. */
+            const questions = rng.pick([7, 11, 13]);
+            return [name, rng.int(2, questions - 1), questions, minutes()];
+          }),
+          hiddenRows: [[names[4]!, 9, 9, minutes()]],
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /** No tables, for queries that make up their own rows: a start, a step and an end. */
+  'number-steps': (rng) => {
+    const step = rng.int(2, 9);
+    return {
+      tables: [],
+      data: { last: rng.int(5, 12), step, end: step * rng.int(5, 9) },
     };
   },
 } satisfies Record<string, (rng: Rng) => TableData>;

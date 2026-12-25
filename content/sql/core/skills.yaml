@@ -2,7 +2,7 @@
 # `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
 # Teach standard SQL. SQLite runs it, but accepts some things other databases don't.
 pack: sql/core
-version: 2
+version: 3
 
 skills:
   - id: select
@@ -40,11 +40,35 @@ skills:
     summary: Choose a value for each row with CASE, WHEN and ELSE.
     requires: [where]
 
+  - id: like
+    name: LIKE
+    group: Querying
+    summary: Match part of a text with LIKE and its wildcards, % and _.
+    requires: [where]
+
+  - id: coalesce
+    name: COALESCE
+    group: Querying
+    summary: Replace missing values with COALESCE, and make values missing with NULLIF.
+    requires: [where]
+
+  - id: functions
+    name: Text and number functions
+    group: Querying
+    summary: Change values with UPPER, LOWER, LENGTH, SUBSTR and ROUND, and divide without losing decimals.
+    requires: [where]
+
   - id: subquery
     name: Subqueries
     group: Building on queries
     summary: Use one query's answer inside another, in WHERE or FROM.
     requires: [group-by]
+
+  - id: exists
+    name: EXISTS
+    group: Building on queries
+    summary: Keep rows that have a match in another table, or that have none.
+    requires: [subquery, join]
 
   - id: join-several
     name: Several joins
@@ -69,3 +93,9 @@ skills:
     group: Building on queries
     summary: Rank, number and total rows with OVER, without grouping them.
     requires: [group-by, order-by]
+
+  - id: recursive
+    name: WITH RECURSIVE
+    group: Building on queries
+    summary: Count, or follow links from row to row, with a query that uses its own result.
+    requires: [with, union, join-several]

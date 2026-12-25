@@ -104,6 +104,8 @@ def _run(tables, hidden, backwards, code, deadline):
     try:
         for table in tables:
             _create(db, table, hidden, backwards)
+        # Standard SQL tells `a` from `A` in LIKE, but SQLite doesn't by default.
+        db.execute("PRAGMA case_sensitive_like = ON")
         # Otherwise SQLite reads "Austin" as text when no column has that name.
         db.setconfig(sqlite3.SQLITE_DBCONFIG_DQS_DML, False)
         db.setlimit(sqlite3.SQLITE_LIMIT_LENGTH, MAX_VALUE_LENGTH)
@@ -217,7 +219,7 @@ def _error_result(error, code, tables):
         return _result("runtime-error", "sql.unknown-column", message, _line(name, code))
     if match := re.fullmatch(r"no such table: (.+)", text, re.DOTALL):
         known = ", ".join(f"`{t['name']}`" for t in tables)
-        message = f"There is no table `{match[1]}`. You have {known}."
+        message = f"There is no table `{match[1]}`." + (f" You have {known}." if known else "")
         return _result("runtime-error", "sql.unknown-table", message, _line(match[1], code))
     if match := re.fullmatch(r"ambiguous column name: (.+)", text, re.DOTALL):
         message = f"More than one table has a column `{match[1]}`. Put the table's name and a dot before it."

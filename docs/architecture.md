@@ -90,6 +90,7 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   rows are stored, such as a missing `ORDER BY` or an ungrouped column.
 - **Queries can only read.** An authorizer refuses everything else, including `PRAGMA`. A slow
   query is stopped after 1 second without restarting the worker.
+- **`LIKE` matches case**, as in standard SQL and PostgreSQL. SQLite ignores it by default.
 - **Overview cards**: a Markdown table right after its name in backticks can be queried by the
   card's ` ```sql ` examples. `scripts/validation/sql.ts` runs them and compares the rows with the
   `-- → Ana | 20` comments after each query.

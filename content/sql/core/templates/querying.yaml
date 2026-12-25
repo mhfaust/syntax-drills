@@ -237,3 +237,259 @@
   traps:
     - SELECT category, COUNT(CASE WHEN price > {{limit!r}} THEN 1 ELSE 0 END) FROM products GROUP BY category
     - SELECT category, SUM(CASE WHEN price >= {{limit!r}} THEN 1 ELSE 0 END) FROM products GROUP BY category
+
+# ---------------------------------------------------------------- like
+
+- id: like-ends-with
+  skills: [like]
+  data: files
+  prompt: 'Show the `name` of every file whose name ends in `.{{ext}}`.'
+  solution: |
+    SELECT name
+    FROM files
+    WHERE «name LIKE '%.{{ext}}'»
+  traps:
+    - SELECT name FROM files WHERE name LIKE '%{{ext}}%'
+    - SELECT name FROM files WHERE name LIKE '.{{ext}}%'
+    - SELECT name FROM files WHERE name = '%.{{ext}}'
+
+- id: like-starts-with
+  skills: [like]
+  data: files
+  prompt: 'Show the `name` of every file whose name starts with `{{word}}`.'
+  solution: |
+    SELECT name
+    FROM files
+    WHERE «name LIKE '{{word}}%'»
+  traps:
+    - SELECT name FROM files WHERE name LIKE '%{{word}}%'
+    - SELECT name FROM files WHERE name LIKE '{{word}}'
+
+- id: like-contains
+  skills: [like]
+  data: files
+  prompt: 'Show the `name` of every file with `{{word}}` anywhere in its name.'
+  solution: |
+    SELECT name
+    FROM files
+    WHERE name «LIKE '%{{word}}%'»
+  traps:
+    - SELECT name FROM files WHERE name LIKE '{{word}}%'
+    - SELECT name FROM files WHERE name LIKE '%{{word}}'
+
+- id: like-not
+  skills: [like]
+  level: 2
+  data: files
+  prompt: "Show the `name` of every file whose name doesn't end in `.{{ext}}`."
+  solution: |
+    SELECT name
+    FROM files
+    WHERE name «NOT LIKE '%.{{ext}}'»
+  traps:
+    - SELECT name FROM files WHERE name LIKE '%.{{ext}}'
+    - SELECT name FROM files WHERE name NOT LIKE '%{{ext}}%'
+    - SELECT name FROM files WHERE name <> '%.{{ext}}'
+
+- id: like-two-characters
+  skills: [like]
+  level: 2
+  data: files
+  prompt: 'Show the `name` of every file called `{{word}}-`, then exactly two characters, then `.{{ext}}`.'
+  solution: |
+    SELECT name
+    FROM files
+    WHERE name LIKE «'{{word}}-__.{{ext}}'»
+  traps:
+    - SELECT name FROM files WHERE name LIKE '{{word}}-%.{{ext}}'
+    - SELECT name FROM files WHERE name LIKE '{{word}}-_.{{ext}}'
+    - SELECT name FROM files WHERE name LIKE '{{word}}-__.%'
+
+- id: like-largest-first
+  skills: [like, order-by]
+  level: 2
+  data: files
+  prompt: 'Show the `name` and `size` of every file whose name ends in `.{{ext}}`, from the largest to the smallest.'
+  solution: |
+    SELECT name, size
+    FROM files
+    WHERE «name LIKE '%.{{ext}}'»
+    «ORDER BY size DESC»
+  check: { ordered: true }
+  traps:
+    - SELECT name, size FROM files WHERE name LIKE '%.{{ext}}' ORDER BY size
+    - SELECT name, size FROM files ORDER BY size DESC
+
+# ---------------------------------------------------------------- coalesce
+
+- id: coalesce-no-phone
+  skills: [coalesce]
+  data: contacts
+  prompt: "Show each contact's `name` and `phone`, with `'none'` in place of a missing phone."
+  solution: |
+    SELECT name, «COALESCE(phone, 'none')»
+    FROM contacts
+  traps:
+    - SELECT name, phone FROM contacts
+    - SELECT name, COALESCE('none', phone) FROM contacts
+    - SELECT name, NULLIF(phone, 'none') FROM contacts
+
+- id: coalesce-mobile-first
+  skills: [coalesce]
+  data: phone-numbers
+  prompt: "Show each person's `name` and their `mobile`, or their `landline` if they have no mobile."
+  solution: |
+    SELECT name, «COALESCE(mobile, landline)»
+    FROM people
+  traps:
+    - SELECT name, COALESCE(landline, mobile) FROM people
+    - SELECT name, mobile FROM people
+
+- id: coalesce-three-choices
+  skills: [coalesce]
+  level: 2
+  data: phone-numbers
+  prompt: "Show each person's `name` and one number in a column named `phone`: their `mobile`, or their `landline` if they have no mobile, or `'none'` if they have neither."
+  solution: |
+    SELECT name, «COALESCE(mobile, landline, 'none')» AS phone
+    FROM people
+  check: { columnNames: true }
+  traps:
+    - SELECT name, COALESCE(mobile, landline) AS phone FROM people
+    - SELECT name, COALESCE(mobile, 'none') AS phone FROM people
+    - SELECT name, COALESCE(mobile, landline, 'none') FROM people
+
+- id: coalesce-delivery
+  skills: [coalesce]
+  level: 2
+  data: products
+  prompt: "A delivery adds 10 to every product's `stock`. Show each product's `name` and new stock. Count a missing stock as 0."
+  solution: |
+    SELECT name, «COALESCE(stock, 0)» + 10
+    FROM products
+  traps:
+    - SELECT name, stock + 10 FROM products
+    - SELECT name, COALESCE(stock + 10, 0) FROM products
+
+- id: nullif-empty-nickname
+  skills: [coalesce]
+  level: 2
+  data: nicknames
+  prompt: "Some nicknames are an empty text, `''`. Show each person's `name` and `nickname`, with `NULL` in place of an empty one."
+  solution: |
+    SELECT name, «NULLIF(nickname, '')»
+    FROM people
+  traps:
+    - SELECT name, nickname FROM people
+    - SELECT name, COALESCE(nickname, '') FROM people
+
+- id: coalesce-nickname-or-name
+  skills: [coalesce]
+  level: 3
+  data: nicknames
+  prompt: "Show each person's `nickname`, or their `name` if the nickname is missing or an empty text, `''`."
+  solution: |
+    SELECT «COALESCE(NULLIF(nickname, ''), name)»
+    FROM people
+  traps:
+    - SELECT COALESCE(nickname, name) FROM people
+    - SELECT NULLIF(nickname, '') FROM people
+
+- id: coalesce-total-or-zero
+  skills: [coalesce, join, group-by]
+  level: 3
+  data: customers-and-orders
+  prompt: "Show every customer's `name` and the sum of their orders' `total`. Include customers who have no orders, with 0."
+  solution: |
+    SELECT c.name, «COALESCE(SUM(o.total), 0)»
+    FROM customers c
+    «LEFT JOIN orders o» ON o.customer_id = c.id
+    GROUP BY c.name
+  traps:
+    - SELECT c.name, SUM(o.total) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.name
+    - SELECT c.name, COALESCE(SUM(o.total), 0) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.name
+
+# ---------------------------------------------------------------- functions
+
+- id: function-upper
+  skills: [functions]
+  data: signups
+  prompt: 'Show every `username` in capital letters.'
+  solution: |
+    SELECT «UPPER(username)»
+    FROM signups
+  traps:
+    - SELECT username FROM signups
+    - SELECT LOWER(username) FROM signups
+
+- id: function-lower-distinct
+  skills: [functions]
+  level: 2
+  data: signups
+  prompt: 'Show every `email` in lower case, each one only once.'
+  solution: |
+    SELECT «DISTINCT LOWER(email)»
+    FROM signups
+  traps:
+    - SELECT LOWER(email) FROM signups
+    - SELECT DISTINCT email FROM signups
+
+- id: function-length
+  skills: [functions]
+  data: signups
+  prompt: 'Show every `username` with more than {{limit}} characters.'
+  solution: |
+    SELECT username
+    FROM signups
+    WHERE «LENGTH(username) > {{limit}}»
+  traps:
+    - SELECT username FROM signups WHERE LENGTH(username) >= {{limit}}
+    - SELECT username FROM signups WHERE username > {{limit}}
+
+- id: function-first-three
+  skills: [functions]
+  level: 2
+  data: signups
+  prompt: 'Show each `username` and its first three characters.'
+  solution: |
+    SELECT username, «SUBSTR(username, 1, 3)»
+    FROM signups
+  traps:
+    - SELECT username, SUBSTR(username, 0, 3) FROM signups
+    - SELECT username, SUBSTR(username, 3) FROM signups
+
+- id: function-round
+  skills: [functions]
+  data: quiz-results
+  prompt: 'Show each `student` and their `minutes`, rounded to one decimal.'
+  solution: |
+    SELECT student, «ROUND(minutes, 1)»
+    FROM results
+  traps:
+    - SELECT student, minutes FROM results
+    - SELECT student, ROUND(minutes) FROM results
+
+- id: function-divide
+  skills: [functions]
+  level: 2
+  data: quiz-results
+  prompt: 'Show each `student` and the share of questions they got right: `correct` divided by `questions`, with its decimals. Both columns are integers.'
+  solution: |
+    SELECT student, «correct * 1.0» / questions
+    FROM results
+  traps:
+    - SELECT student, correct / questions FROM results
+    - SELECT student, (correct / questions) * 1.0 FROM results
+
+- id: function-percentage
+  skills: [functions]
+  level: 3
+  data: quiz-results
+  prompt: 'Show each `student` and the percentage of questions they got right, rounded to one decimal. Use `correct` and `questions`, which are both integers.'
+  solution: |
+    SELECT student, «ROUND(100.0 * correct / questions, 1)»
+    FROM results
+  traps:
+    - SELECT student, ROUND(100 * correct / questions, 1) FROM results
+    - SELECT student, 100.0 * correct / questions FROM results
+    - SELECT student, ROUND(1.0 * correct / questions, 1) FROM results

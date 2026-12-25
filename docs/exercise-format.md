@@ -92,6 +92,8 @@ For languages that query tables, which is only SQL so far.
 - **`hiddenRows`** are rows the learner doesn't see, for grading an answer a second time. Put the
   cases there that a wrong query gets away with on the visible rows: missing values, ties, keys
   with no match.
+- **`tables` can be empty**, for a query that makes up its own rows, such as counting with
+  `WITH RECURSIVE`.
 - **`Exercise.tables`** holds the tables to show, with their visible rows only.
 
 ## SQL templates

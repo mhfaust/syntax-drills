@@ -152,6 +152,13 @@ describe('wrong answers', () => {
       'right rows',
       { ordered: true },
     ],
+    [
+      'LIKE with the wrong case, which SQLite would accept by default',
+      `${NAMES} WHERE name LIKE 'A%'`,
+      `${NAMES} WHERE name LIKE 'a%'`,
+      'sql.wrong-rows',
+      '1 row, but yours has 0',
+    ],
     ['no code', NAMES, '', 'sql.no-query', 'SELECT'],
     ['only a comment', NAMES, '-- later', 'sql.no-query', 'SELECT'],
   ])('fails %s', (_, solution, code, errorClass, message, options) => {
@@ -339,6 +346,13 @@ describe('errors', () => {
       errorClass: 'sql.unknown-table',
       message: expect.stringContaining('`customers`, `orders`'),
     });
+  });
+
+  it("doesn't list tables when there are none", () => {
+    const payload = { tables: [], ordered: false, columnNames: false, require: [] };
+    expect(
+      harness.grade({ ...payload, solution: 'SELECT 1' }, 'SELECT n FROM numbers'),
+    ).toMatchObject({ errorClass: 'sql.unknown-table', message: 'There is no table `numbers`.' });
   });
 
   it('gives no line when the name is in several places', () => {

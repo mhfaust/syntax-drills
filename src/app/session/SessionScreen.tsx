@@ -202,7 +202,7 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
               className={`${styles.panel} ${failed ? styles.panelError : ''}`}
               aria-label="Code"
             >
-              {current.exercise.tables && (
+              {current.exercise.tables !== undefined && current.exercise.tables.length > 0 && (
                 <div className={styles.given}>
                   <span className={styles.label}>Tables</span>
                   <div className={styles.tables}>

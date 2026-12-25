@@ -102,7 +102,8 @@ describe('table generators', () => {
     for (const seed of seeds) {
       const { tables } = generateTables(name, createRng(seed));
       expect(new Set(tables.map((t) => t.name)).size).toBe(tables.length);
-      expect(tables.some((t) => t.hiddenRows.length > 0)).toBe(true);
+      /* number-steps has no tables at all. */
+      expect(tables.some((t) => t.hiddenRows.length > 0)).toBe(name !== 'number-steps');
       for (const { columns, rows, hiddenRows } of tables) {
         expect(rows.length).toBeGreaterThan(0);
         for (const row of [...rows, ...hiddenRows]) {
