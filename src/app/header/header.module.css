@@ -85,8 +85,24 @@
   color: var(--text-soft);
 }
 
+/* With no nav between them, the theme button still goes at the end. */
+.brand + .themeButton {
+  margin-left: auto;
+}
+
 @media (max-width: 560px) {
   .inner {
     padding: 10px 16px;
+  }
+
+  /* The nav gets its own rows, below the logo, language and theme button. */
+  .nav {
+    order: 1;
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  .themeButton {
+    margin-left: auto;
   }
 }

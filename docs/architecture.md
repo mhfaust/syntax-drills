@@ -18,7 +18,8 @@ src/
   languages/sql/        SQL harness (grade, in SQLite), runtime
   languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, local identity
-  app/                  React UI: home, session, summary, skills, reference, editor;
+  app/                  React UI: landing (the home page), home (a language's Practice
+                        screen), session, summary, skills, progress, reference, editor;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
 content/<language>/core/ skills.yaml + templates/*.yaml + overviews/<skill-id>.md
@@ -52,7 +53,8 @@ Enforced by `npm run boundaries` (dependency-cruiser, see `.dependency-cruiser.c
 The composition root lists each language with a function that imports it, so opening one
 language doesn't download another's content or runtime. `createLanguages`
 (`src/app/languages.ts`) loads a language the first time its URL is opened, builds its
-engine and starts its runtime.
+engine and starts its runtime. The home page needs every language's skills but no runtime, so
+it uses `open`, which skips that last step.
 
 - **Shared services** (`SharedServices`): learner, attempt store, events, clock, and the
   languages themselves. **Per language** (`LanguageServices`): content, engine, runtime.
@@ -120,22 +122,24 @@ Java 25. Skills that need more than Java 11 say so in their summary.
 ## Routes
 
 Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes). The
-language is the first segment, so each language gets its own subtree:
+language is the first segment, so each language gets its own subtree. Only the home page and
+the general How it works page sit outside one:
 
-| URL                                     | Screen                                                           |
-| --------------------------------------- | ---------------------------------------------------------------- |
-| `/`                                     | redirects to the last language used, or the first                |
-| `/python`                               | home                                                             |
-| `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all) |
-| `/python/progress`                      | progress                                                         |
-| `/python/reference/<skill>`             | one overview; `/python/reference` opens the first                |
-| `/python/how-it-works`                  | `docs/how-it-works.md`, up to its "repo only" marker             |
-| `/python/practice`, `/python/placement` | a session                                                        |
-| `/python/summary`                       | the session just finished                                        |
+| URL                                     | Screen                                                                    |
+| --------------------------------------- | ------------------------------------------------------------------------- |
+| `/`                                     | the home page: what the app is for, and every language with your progress |
+| `/how-it-works`                         | `docs/how-it-works.md`, up to its "repo only" marker                      |
+| `/python`                               | Practice: start a session, and see what's due                             |
+| `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
+| `/python/progress`                      | progress                                                                  |
+| `/python/reference/<skill>`             | one overview; `/python/reference` opens the first                         |
+| `/python/how-it-works`                  | the same page, with Python's header                                       |
+| `/python/practice`, `/python/placement` | a session                                                                 |
+| `/python/summary`                       | the session just finished                                                 |
 
 A skill appears in a URL by its id without the language prefix (`python/zip` → `zip`;
 see `skillRoutes.ts`). Sessions live only in memory, so the summary travels in history
-state and a cold `/python/summary` goes home. Stepping between overviews replaces the
+state and a cold `/python/summary` goes to `/python`. Stepping between overviews replaces the
 history entry, so Back and <kbd>Esc</kbd> return to wherever the reference was opened
 from. Routes are history-mode, so a host must serve `index.html` for unknown paths.
 
@@ -183,9 +187,9 @@ only compiled. The validator fails if a skill has no card.
 
 ## Where the future ideas plug in
 
-| Idea             | Seam that already exists                                                                                                                      | What's left                                                            |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| More languages   | `LanguageRuntime`, `createLanguages`, a shareable `PyodideWorker`, per-language content folders and validators, `app/editor/languageModes.ts` | a runtime, a content pack, a validator and an editor mode per language |
-| Cloud deployment | static build (`npm run build`), code runs client-side                                                                                         | a host; a sync API for the attempt log once there are accounts         |
-| Login            | `IdentityProvider`, `learnerId` on every attempt                                                                                              | an OAuth provider; claim `'local'` attempts on first sign-in           |
-| Gamification     | `EventBus` with session, attempt and skill events; full history replayable                                                                    | listeners and UI; XP/streaks can be computed from existing history     |
+| Idea             | Seam that already exists                                                                                                                                                       | What's left                                                                               |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
+| More languages   | `LanguageRuntime`, `createLanguages`, a shareable `PyodideWorker`, per-language content folders and validators, `app/editor/languageModes.ts`, `app/landing/languageIntros.ts` | a runtime, a content pack, a validator, an editor mode and a home page intro per language |
+| Cloud deployment | static build (`npm run build`), code runs client-side                                                                                                                          | a host; a sync API for the attempt log once there are accounts                            |
+| Login            | `IdentityProvider`, `learnerId` on every attempt                                                                                                                               | an OAuth provider; claim `'local'` attempts on first sign-in                              |
+| Gamification     | `EventBus` with session, attempt and skill events; full history replayable                                                                                                     | listeners and UI; XP/streaks can be computed from existing history                        |

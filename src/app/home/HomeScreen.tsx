@@ -7,7 +7,7 @@ import { dueLabel, SCAFFOLD_LABEL } from '@/app/labels';
 import { SkillLink } from '@/app/reference/SkillLink';
 import { useServices } from '@/app/services';
 import type { LearnerHandle } from '@/app/useLearner';
-import { prerequisitesReady } from '@/core/engine/selection';
+import { scheduledSkills, summarizeLanguage } from '@/core/engine/languageSummary';
 import { SESSION_MINUTES, type SessionMinutes } from '@/core/engine/sessionLength';
 import type { Attempt } from '@/core/model/attempt';
 
@@ -33,26 +33,19 @@ export function HomeScreen({ learner, onStart }: Props) {
   }
 
   const now = clock.now();
-  const total = content.skills.length;
-  const skills = [...state.skills.values()];
-  const count = (status: string) => skills.filter((s) => s.status === status).length;
-  /* Started, unlocked skills, soonest review first. */
-  const scheduled = content.skills
-    .filter((def) => prerequisitesReady(state, def))
-    .map((def) => ({ def, skill: state.skills.get(def.id)! }))
-    .filter(({ skill }) => skill.card)
-    .sort((a, b) => a.skill.card!.dueAt.getTime() - b.skill.card!.dueAt.getTime());
-  const due = scheduled.filter(({ skill }) => skill.card!.dueAt <= now).length;
+  const summary = summarizeLanguage(state, content, now);
+  const { total, due } = summary;
+  const scheduled = scheduledSkills(state, content);
   const queue = scheduled.slice(0, QUEUE_LENGTH);
   const firstRun = state.attemptCount === 0;
   /* Placement only tests skills not started yet, so it's offered while there are any. */
-  const canPlace = count('new') > 0;
+  const canPlace = summary.notStarted > 0;
 
   const stats = [
     { label: 'Due now', value: due, tone: styles.toneAccent },
-    { label: 'Learning', value: count('learning'), tone: styles.toneLearning },
-    { label: 'Mastered', value: count('mastered'), tone: styles.toneMastered },
-    { label: 'Not started', value: count('new'), tone: styles.toneNew },
+    { label: 'Learning', value: summary.learning, tone: styles.toneLearning },
+    { label: 'Mastered', value: summary.mastered, tone: styles.toneMastered },
+    { label: 'Not started', value: summary.notStarted, tone: styles.toneNew },
   ];
 
   function chooseMinutes(choice: SessionMinutes) {
@@ -264,7 +257,7 @@ export function HomeScreen({ learner, onStart }: Props) {
             {queue.length > 0 ?
               <ul>
                 {queue.map(({ def, skill }) => {
-                  const isDue = skill.card!.dueAt <= now;
+                  const isDue = skill.card.dueAt <= now;
                   return (
                     <li key={def.id}>
                       <SkillLink
@@ -273,7 +266,7 @@ export function HomeScreen({ learner, onStart }: Props) {
                       />
                       <span className={styles.chip}>{SCAFFOLD_LABEL[skill.scaffold]}</span>
                       <span className={isDue ? styles.dueNow : styles.dueLater}>
-                        {dueLabel(skill.card!.dueAt, now)}
+                        {dueLabel(skill.card.dueAt, now)}
                       </span>
                     </li>
                   );

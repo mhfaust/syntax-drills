@@ -7,14 +7,14 @@ Python, Java and SQL.
 <table>
   <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshot-home-dark-2.png" alt="Syntax Drills home screen in dark mode: a 'Start a 10-minute session' button, an 'Up for review' list of skills with their level and when each is due, and counts of skills due, learning, mastered and not started">
+      <img src="docs/screenshot-home-dark-2.png" alt="Syntax Drills Practice screen in dark mode: a 'Start a 10-minute session' button, an 'Up for review' list of skills with their level and when each is due, and counts of skills due, learning, mastered and not started">
     </td>
     <td width="50%" valign="top">
       <img src="docs/screenshot-session-done-dark.png" alt="Session summary in dark mode: 20 exercises in 10:18, 15 of 18 correct and 7 of 18 fluent, with the slowest skill, the most common error and the skill started this session">
     </td>
   </tr>
   <tr>
-    <td align="center"><sub>Home: what's due for review, and where every skill stands</sub></td>
+    <td align="center"><sub>Practice: what's due for review, and where every skill stands</sub></td>
     <td align="center"><sub>After a session: accuracy, fluency and what to work on</sub></td>
   </tr>
 </table>
@@ -28,7 +28,7 @@ npm run dev        # http://localhost:5199
 
 Everything runs in the browser: Python via Pyodide, SQL via the SQLite inside Pyodide, Java via
 CheerpJ (loaded from its own servers), history in IndexedDB. Use
-**Export history** on the home screen to back up your progress.
+**Export history** on the Practice screen to back up your progress.
 
 ## Checks
 
@@ -38,9 +38,12 @@ npm run check      # typecheck + tests + module boundaries + content validation
 
 ## Using it
 
-- **First time:** take the placement test (up to 15 exercises) or start from the beginning. You can
-  retake it from the home screen while there are skills you haven't started.
-- **Sessions:** 5, 10 or 20 minutes, chosen on the home screen. Two warm-ups (one in a
+- **Home page:** every language, with what's due and your progress in each. The logo brings you
+  back to it.
+- **First time:** pick a language, then take the placement test (up to 15 exercises) or start
+  from the beginning. You can retake it from the Practice screen while there are skills you
+  haven't started.
+- **Sessions:** 5, 10 or 20 minutes, chosen on the Practice screen. Two warm-ups (one in a
   5-minute session), then reviews and at most one new skill: two a day at most, and none
   started in a session's last 2 minutes.
 - **Levels:** each skill moves through _Copy_ (type shown code), _Fill in_ (complete the
@@ -50,7 +53,7 @@ npm run check      # typecheck + tests + module boundaries + content validation
 - **Skill names** become links once you've finished an exercise, or missed it and are retyping
   the answer. Clicking one pauses the session and opens that skill's cheat sheet beside it.
   Closing it resumes.
-- **Reference:** a short cheat sheet for every skill, from the home screen or by clicking a
+- **Reference:** a short cheat sheet for every skill, from the header or by clicking a
   skill on the Skills screen. <kbd>←</kbd> <kbd>→</kbd> step through them.
 - **How it works:** what's behind the scoring, reviews and mastery.
 - **Progress:** skills by stage over time, exercises per session, and how your speed on

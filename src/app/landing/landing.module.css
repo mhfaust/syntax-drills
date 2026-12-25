@@ -1,0 +1,322 @@
+.page {
+  min-height: 100vh;
+}
+
+.main {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 68px 24px 56px;
+  display: flex;
+  flex-direction: column;
+  gap: 72px;
+}
+
+.main :is(h1, h2, h3, p) {
+  margin: 0;
+}
+
+.main h2 {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
+  gap: 16px;
+}
+
+/* ---------------------------------------------------------------- hero */
+
+.hero {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+.eyebrow {
+  font-family: var(--font-code);
+  font-size: 13px;
+  color: var(--accent-text);
+}
+
+.hero h1 {
+  font-size: 54px;
+  line-height: 1.08;
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+
+.lede {
+  max-width: 600px;
+  font-size: 18px;
+  color: var(--text-muted);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+  margin-top: 8px;
+}
+
+.primary,
+.primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.primary:hover {
+  filter: brightness(1.06);
+}
+
+.primary kbd {
+  background: rgb(13 14 18 / 0.14);
+  color: inherit;
+}
+
+.note {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+/* ---------------------------------------------------------------- languages */
+
+.languages {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  scroll-margin-top: 24px;
+}
+
+.card {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.cardHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardHead h3 {
+  font-size: 20px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.due,
+.notDue {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.due {
+  color: var(--accent-text);
+}
+
+.notDue {
+  color: var(--text-muted);
+}
+
+.snippet {
+  padding: 4px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.snippet :global(.cm-editor) {
+  font-size: 13px;
+}
+
+/* The font would draw `->` as an arrow. */
+.snippet :global(.cm-content) {
+  font-variant-ligatures: none;
+}
+
+.status {
+  flex-grow: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.bar {
+  display: flex;
+  gap: 2px;
+  height: 6px;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--track);
+}
+
+.barMastered {
+  background: var(--mastered);
+}
+
+.barLearning {
+  background: var(--learning);
+}
+
+.counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.counts b {
+  font-weight: 600;
+}
+
+.mastered {
+  color: var(--mastered);
+}
+
+.learning {
+  color: var(--learning);
+}
+
+/* ---------------------------------------------------------------- why */
+
+.why,
+.how {
+  padding-top: 56px;
+  border-top: 1px solid var(--divider);
+}
+
+.why {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px 64px;
+}
+
+.why h2 {
+  flex: 1 1 300px;
+  font-size: 30px;
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.why > div {
+  flex: 2 1 480px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 17px;
+  line-height: 1.65;
+  color: var(--text-soft);
+}
+
+/* ---------------------------------------------------------------- how */
+
+.how {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.howHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+
+.textLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--accent-text);
+  text-underline-offset: 4px;
+}
+
+.level {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.level code {
+  display: block;
+  min-height: 54px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 14px;
+  white-space: pre;
+  overflow-x: auto;
+}
+
+.level h3 {
+  margin-top: 6px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.level p,
+.howNote {
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.main .howNote {
+  margin-top: 10px;
+  max-width: 640px;
+}
+
+.blank {
+  color: var(--accent-text);
+}
+
+.cursor {
+  display: inline-block;
+  width: 2px;
+  height: 18px;
+  vertical-align: -4px;
+  background: var(--accent-text);
+}
+
+@media (max-width: 720px) {
+  .main {
+    padding: 36px 16px 48px;
+    gap: 48px;
+  }
+
+  .hero h1 {
+    font-size: 36px;
+  }
+
+  .why,
+  .how {
+    padding-top: 36px;
+  }
+}

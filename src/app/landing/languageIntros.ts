@@ -1,0 +1,24 @@
+import type { LanguageId } from '@/core/model/ids';
+
+type LanguageIntro = {
+  /** A few characteristic lines, short enough for a card. */
+  snippet: string;
+  /** What its skills cover, after "33 skills, ". */
+  range: string;
+};
+
+/* What the home page shows about each language. Adding a language adds an entry here. */
+export const LANGUAGE_INTROS: Record<LanguageId, LanguageIntro> = {
+  python: {
+    snippet: 'totals = {\n  m: sum(v) for m, v in sales\n}',
+    range: 'from lists to dataclasses',
+  },
+  java: {
+    snippet: 'names.stream()\n  .filter(n -> n.length() > 3)\n  .toList();',
+    range: 'from variables to streams',
+  },
+  sql: {
+    snippet: 'SELECT city, COUNT(*)\nFROM orders\nGROUP BY city;',
+    range: 'from SELECT to recursive queries',
+  },
+};

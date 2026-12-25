@@ -1,4 +1,3 @@
-import { useEffect } from 'react';
 import {
   createRootRouteWithContext,
   createRoute,
@@ -13,11 +12,14 @@ import {
   useSearch,
 } from '@tanstack/react-router';
 import { z } from 'zod';
+import { AppHeader } from '@/app/header/AppHeader';
+import { HeaderFrame } from '@/app/header/HeaderFrame';
 import { HomeScreen } from '@/app/home/HomeScreen';
 import { HowItWorksScreen } from '@/app/how-it-works/HowItWorksScreen';
 import { ProgressScreen } from '@/app/progress/ProgressScreen';
 import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
-import { readLastLanguage, saveLastLanguage } from '@/app/lastLanguage';
+import { loadLanguageCards } from '@/app/landing/landingData';
+import { LandingScreen } from '@/app/landing/LandingScreen';
 import { ServicesProvider, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
 import { orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
@@ -33,21 +35,22 @@ import {
 import type { SessionMode, SessionSummary } from '@/core/engine/summary';
 
 /*
- * Every screen has a URL, with the language as the first segment:
+ * Every screen has a URL. Apart from the first two, the language is the first segment:
  *
- *   /                          → redirects to the last language used
- *   /python                    home
+ *   /                          the home page: what the app is for, and every language
+ *   /how-it-works              how the app teaches, scores and schedules
+ *   /python                    Python's Practice screen, where sessions start
  *   /python/skills?filter=due  skills table, optionally filtered by status
  *   /python/progress           progress charts
  *   /python/reference          → redirects to the first skill's overview
  *   /python/reference/zip      one skill's overview
- *   /python/how-it-works       how the app teaches, scores and schedules
+ *   /python/how-it-works       the same page as /how-it-works, with Python's header
  *   /python/practice?minutes=5 a practice session (5, 10 or 20 minutes; 10 by default)
  *   /python/placement          a placement session
  *   /python/summary            the summary of the session just finished
  *
  * A session lives only in memory, so its summary travels in history state; opening
- * /python/summary cold (no state) goes home.
+ * /python/summary cold (no state) goes to /python.
  */
 
 declare module '@tanstack/react-router' {
@@ -69,13 +72,24 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
 const indexRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/',
-  beforeLoad: ({ context }) => {
-    throw redirect({
-      to: '/$lang',
-      params: { lang: readLastLanguage(context.services.languages.ids) },
-      replace: true,
-    });
+  /* Not a loader, whose cached result would briefly show old counts after a session. */
+  beforeLoad: async ({ context }) => ({ cards: await loadLanguageCards(context.services) }),
+  component: function IndexRoute() {
+    const { cards, services } = indexRoute.useRouteContext();
+    return (
+      <LandingScreen
+        cards={cards}
+        now={services.clock.now()}
+      />
+    );
   },
+  errorComponent: LoadError,
+});
+
+const generalHowItWorksRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/how-it-works',
+  component: () => <HowItWorksScreen header={<HeaderFrame />} />,
 });
 
 /**
@@ -95,7 +109,6 @@ const languageRoute = createRoute({
   component: function LanguageRoute() {
     const { services, language } = languageRoute.useRouteContext();
     const { languageId } = language.content;
-    useEffect(() => saveLastLanguage(languageId), [languageId]);
     return (
       <ServicesProvider
         shared={services}
@@ -107,7 +120,7 @@ const languageRoute = createRoute({
       </ServicesProvider>
     );
   },
-  errorComponent: ({ error }) => <pre className="fatal">Something went wrong: {String(error)}</pre>,
+  errorComponent: LoadError,
 });
 
 const homeRoute = createRoute({
@@ -193,7 +206,7 @@ const referenceRoute = createRoute({
 const howItWorksRoute = createRoute({
   getParentRoute: () => languageRoute,
   path: 'how-it-works',
-  component: HowItWorksScreen,
+  component: () => <HowItWorksScreen header={<AppHeader />} />,
 });
 
 /* An unknown length falls back to the default rather than failing the page. */
@@ -257,6 +270,10 @@ const summaryRoute = createRoute({
   },
 });
 
+function LoadError({ error }: { error: unknown }) {
+  return <pre className="fatal">Something went wrong: {String(error)}</pre>;
+}
+
 function NotFound() {
   return (
     <main className="not-found">
@@ -273,6 +290,7 @@ function NotFound() {
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
+  generalHowItWorksRoute,
   languageRoute.addChildren([
     homeRoute,
     skillsRoute,

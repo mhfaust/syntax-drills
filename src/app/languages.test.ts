@@ -46,6 +46,18 @@ describe('createLanguages', () => {
     expect(b.create).not.toHaveBeenCalled();
   });
 
+  it('opens a language without starting its runtime', async () => {
+    const a = fakeModule('a');
+    const languages = createLanguages({ a: { name: 'A', load: a.create } });
+    const opened = await languages.open('a');
+    expect(opened.content.languageId).toBe('a');
+    expect(a.load).not.toHaveBeenCalled();
+
+    expect(await languages.load('a')).toBe(opened);
+    expect(a.create).toHaveBeenCalledTimes(1);
+    expect(a.load).toHaveBeenCalledTimes(1);
+  });
+
   it('retries a language that failed to load', async () => {
     const a = fakeModule('a');
     a.create.mockRejectedValueOnce(new Error('offline'));

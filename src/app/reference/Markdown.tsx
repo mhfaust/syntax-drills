@@ -6,13 +6,14 @@ import type { LanguageId } from '@/core/model/ids';
 
 type Props = {
   source: string;
-  languageId: LanguageId;
+  /** For highlighting code blocks. Leave out for text that belongs to no language. */
+  languageId?: LanguageId;
   /** Replaces the overview-card styling. */
   className?: string;
 };
 
 /** Renders Markdown. Code blocks get the same highlighting as the drill editor. */
-export function Markdown({ source, languageId, className = styles.markdown }: Props) {
+export function Markdown({ source, languageId = '', className = styles.markdown }: Props) {
   return (
     <div className={className}>
       {parseMarkdown(source).map((block, i) => {
