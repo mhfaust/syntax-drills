@@ -115,7 +115,13 @@ export function buildProgress(
 
   const sessionPoints: SessionPoint[] = [];
   for (const [sessionId, results] of sessions) {
-    const summary = summarizeSession(sessionId, results, sessionChanges.get(sessionId) ?? []);
+    const placement = results.some((r) => r.attempt.mode === 'placement');
+    const summary = summarizeSession(
+      sessionId,
+      placement ? 'placement' : 'practice',
+      results,
+      sessionChanges.get(sessionId) ?? [],
+    );
     const scored = summary.passed + summary.failed;
     if (scored === 0) {
       continue;
@@ -125,7 +131,7 @@ export function buildProgress(
       sessionId,
       day: dayOf(first.startedAt),
       startedAt: first.startedAt,
-      placement: results.some((r) => r.attempt.mode === 'placement'),
+      placement,
       exercises: scored,
       fluent: summary.fluent,
       fluentRate: summary.fluentRate,

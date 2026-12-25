@@ -47,6 +47,8 @@ export type LearnerState = {
   /** Estimated typing speed, characters per second. */
   cps: number;
   attemptCount: number;
+  /** True once any placement exercise has been answered, passed or not. */
+  placementTaken: boolean;
 };
 
 export type SkillChange = {
@@ -67,6 +69,7 @@ export function initialLearnerState(content: ContentPack): LearnerState {
     templateDifficulty: new Map(content.templates.map((t) => [t.id, t.difficulty])),
     cps: DEFAULT_CPS,
     attemptCount: 0,
+    placementTaken: false,
   };
 }
 
@@ -103,6 +106,7 @@ export function applyAttempt(
   const performance = classifyPerformance(attempt, state.cps);
   state.cps = updateTypingSpeed(state.cps, attempt);
   state.attemptCount += 1;
+  state.placementTaken ||= attempt.mode === 'placement';
 
   const touched = new Map<SkillId, { status: SkillStatus; scaffold: Scaffold }>();
   const touch = (skill: SkillState) => {

@@ -46,10 +46,13 @@ const tables: SqlPayload['tables'] = [
   },
 ];
 
-type Options = Partial<Pick<SqlPayload, 'ordered' | 'columnNames'>>;
+type Options = Partial<Pick<SqlPayload, 'ordered' | 'columnNames' | 'require'>>;
 
 const grade = (solution: string, code: string, options: Options = {}) =>
-  harness.grade({ tables, solution, ordered: false, columnNames: false, ...options }, code);
+  harness.grade(
+    { tables, solution, ordered: false, columnNames: false, require: [], ...options },
+    code,
+  );
 
 const NAMES = 'SELECT name FROM customers';
 const ORDER_COUNTS = `SELECT c.name, COUNT(o.id)
@@ -237,6 +240,31 @@ describe('answers that depend on how rows are stored', () => {
   });
 });
 
+describe('required keywords', () => {
+  const options = { require: ['WITH'] };
+
+  it('accepts one in any case', () => {
+    const code = `with c as (${NAMES}) select name from c`;
+    expect(grade(NAMES, code, options).outcome).toBe('pass');
+  });
+
+  it.each([
+    ['is missing', NAMES],
+    ['is only in a comment', `${NAMES} -- with`],
+    ['is only in a string', `${NAMES} WHERE name <> 'with'`],
+  ])('fails right rows when one %s', (_, code) => {
+    expect(grade(NAMES, code, options)).toMatchObject({
+      outcome: 'fail',
+      errorClass: 'sql.missing-construct',
+      message: expect.stringContaining('`WITH`'),
+    });
+  });
+
+  it('explains wrong rows first', () => {
+    expect(grade(NAMES, `${NAMES} WHERE id = 1`, options).errorClass).toBe('sql.wrong-rows');
+  });
+});
+
 describe('errors', () => {
   it.each<[string, string, Partial<GradeResult>]>([
     [
@@ -283,6 +311,11 @@ describe('errors', () => {
       'an aggregate in WHERE',
       `${NAMES} WHERE COUNT(*) > 1`,
       { outcome: 'runtime-error', errorClass: 'sql.misused-aggregate' },
+    ],
+    [
+      'a window function in WHERE',
+      `${NAMES} WHERE ROW_NUMBER() OVER (ORDER BY id) = 1`,
+      { outcome: 'runtime-error', errorClass: 'sql.misused-window' },
     ],
     [
       'anything else',

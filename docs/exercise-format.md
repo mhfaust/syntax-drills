@@ -102,6 +102,8 @@ The schema is in `src/languages/sql/sqlTemplate.ts`. A template is one query, wi
 - Blanks are `«...»`, as in Java.
 - `check.ordered` compares the order of the rows too, and `check.columnNames` the column names.
   Set them only if the prompt asks for an order or gives the names.
+- `require` lists keywords the answer must use, such as `WITH` or `OVER`. Set it only if the prompt
+  asks for them, since any query with the right rows passes otherwise.
 - `traps` lists wrong queries a learner might write. `npm run validate-content` fails if one
   passes on any seed, or can't run at all, since that would test nothing.
 - The solution's answer can't depend on the order rows are stored in, or grading stops with an

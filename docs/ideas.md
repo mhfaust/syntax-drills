@@ -142,11 +142,12 @@ Possible improvements:
 
 ## More SQL
 
-SQL has five skills so far (see [architecture.md](architecture.md#sql)). Next, roughly in order:
+SQL has 11 skills so far (see [architecture.md](architecture.md#sql)), all about reading data. Next,
+roughly in order:
 
-- subqueries, `CASE` and `WITH`
-- `UNION`, joining more than two tables, and joining a table to itself
-- window functions, such as `ROW_NUMBER() OVER (...)`
+- text, dates and missing values: `LIKE`, `COALESCE`, `ROUND`. Date functions differ between
+  databases, so only the standard parts.
+- `WITH RECURSIVE`, for counting and for trees such as managers and their teams
 - `INSERT`, `UPDATE` and `DELETE`: the grader only allows reading, so these need a way to compare
   tables afterwards
 

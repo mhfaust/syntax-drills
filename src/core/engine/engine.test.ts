@@ -87,6 +87,28 @@ describe('skill status and scaffold', () => {
 });
 
 describe('placement', () => {
+  it('remembers that placement was taken, even if every exercise was missed', () => {
+    expect(engine.replay([makeAttempt({ templateId: 't/loop-a' })]).placementTaken).toBe(false);
+    const missed = makeAttempt({ templateId: 't/loop-a', mode: 'placement', ...failed });
+    expect(engine.replay([missed]).placementTaken).toBe(true);
+  });
+
+  it('retakes only the skills still new', () => {
+    const state = engine.replay([
+      makeAttempt({ templateId: 't/comp-a', mode: 'placement' }),
+      makeAttempt({ templateId: 't/dictcomp-a', mode: 'placement', ...failed }),
+    ]);
+    const tested: string[] = [];
+    const entries: SessionEntry[] = [];
+    let pick = engine.pickPlacement(state, { entries, random });
+    while (pick) {
+      tested.push(pick.focusSkillId);
+      entries.push(entry(pick.focusSkillId.slice(2), { templateId: pick.template.id }));
+      pick = engine.pickPlacement(state, { entries, random });
+    }
+    expect(tested.sort()).toEqual(['t/dictcomp', 't/enum', 't/fstr']);
+  });
+
   it('marks every prerequisite of a passed skill as known', () => {
     const state = engine.replay([makeAttempt({ templateId: 't/dictcomp-a', mode: 'placement' })]);
     for (const id of ['t/comp', 't/loop']) {

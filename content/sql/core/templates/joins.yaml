@@ -71,3 +71,143 @@
   traps:
     - SELECT c.name, COUNT(*) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.name
     - SELECT c.name, COUNT(o.id) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.name
+
+# ---------------------------------------------------------------- join-several
+
+- id: join-customer-and-product
+  skills: [join-several]
+  data: customers-orders-products
+  prompt: "Show the customer's `name` and the product's `name` for every order."
+  solution: |
+    SELECT c.name, p.name
+    FROM orders o
+    «JOIN customers c ON o.customer_id = c.id»
+    «JOIN products p ON o.product_id = p.id»
+  traps:
+    - SELECT DISTINCT c.name, p.name FROM orders o JOIN customers c ON o.customer_id = c.id JOIN products p ON o.product_id = p.id
+    - SELECT c.name, p.name FROM orders o JOIN customers c ON o.customer_id = c.id JOIN products p ON o.id = p.id
+    - SELECT c.name, p.name FROM customers c, products p
+
+- id: join-who-ordered
+  skills: [join-several]
+  level: 2
+  data: customers-orders-products
+  prompt: 'Show the `name` of every customer who ordered the product named `{{product!r}}`, each one only once.'
+  solution: |
+    SELECT «DISTINCT c.name»
+    FROM customers c
+    JOIN orders o ON «o.customer_id = c.id»
+    JOIN products p ON «o.product_id = p.id»
+    WHERE p.name = {{product!r}}
+  traps:
+    - SELECT c.name FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON o.product_id = p.id WHERE p.name = {{product!r}}
+    - SELECT DISTINCT c.name FROM customers c JOIN orders o ON o.customer_id = c.id
+
+- id: join-spent
+  skills: [join-several, group-by]
+  level: 3
+  data: customers-orders-products
+  prompt: "Show each customer's `name` and how much they spent: the `quantity` times the `price`, added up over their orders. Leave out customers without orders."
+  solution: |
+    SELECT c.name, «SUM(o.quantity * p.price)»
+    FROM customers c
+    JOIN orders o ON o.customer_id = c.id
+    JOIN products p ON o.product_id = p.id
+    «GROUP BY c.name»
+  traps:
+    - SELECT c.name, SUM(p.price) FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON o.product_id = p.id GROUP BY c.name
+    - SELECT c.name, o.quantity * p.price FROM customers c JOIN orders o ON o.customer_id = c.id JOIN products p ON o.product_id = p.id
+
+- id: self-join-managers
+  skills: [join-several]
+  level: 2
+  data: employees-and-managers
+  prompt: "Show each employee's `name` and their manager's `name`. Leave out employees without a manager."
+  solution: |
+    SELECT e.name, m.name
+    FROM employees e
+    «JOIN employees m» ON «e.manager_id = m.id»
+  traps:
+    - SELECT e.name, m.name FROM employees e JOIN employees m ON e.id = m.manager_id
+    - SELECT e.name, m.name FROM employees e LEFT JOIN employees m ON e.manager_id = m.id
+    - SELECT name, manager_id FROM employees WHERE manager_id IS NOT NULL
+
+- id: self-join-earns-more
+  skills: [join-several]
+  level: 3
+  data: employees-and-managers
+  prompt: 'Show the `name` of every employee with a higher `salary` than their manager.'
+  solution: |
+    SELECT e.name
+    FROM employees e
+    JOIN employees m ON «e.manager_id = m.id»
+    WHERE «e.salary > m.salary»
+  traps:
+    - SELECT e.name FROM employees e JOIN employees m ON e.manager_id = m.id WHERE e.salary >= m.salary
+    - SELECT m.name FROM employees e JOIN employees m ON e.manager_id = m.id WHERE e.salary > m.salary
+
+# ---------------------------------------------------------------- union
+
+- id: union-cities
+  skills: [union]
+  data: customers-and-suppliers
+  prompt: 'Show every `city` that has a customer or a supplier, each one only once.'
+  solution: |
+    SELECT city FROM customers
+    «UNION»
+    «SELECT city FROM suppliers»
+  traps:
+    - SELECT city FROM customers UNION ALL SELECT city FROM suppliers
+    - SELECT DISTINCT city FROM customers
+
+- id: union-all-names
+  skills: [union]
+  data: customers-and-suppliers
+  prompt: 'Show the `name` of every customer and every supplier in one column. Someone who is both appears twice.'
+  solution: |
+    SELECT name FROM customers
+    «UNION ALL»
+    «SELECT name FROM suppliers»
+  traps:
+    - SELECT name FROM customers UNION SELECT name FROM suppliers
+    - SELECT c.name, s.name FROM customers c, suppliers s
+
+- id: union-labelled
+  skills: [union]
+  level: 2
+  data: customers-and-suppliers
+  prompt: "Show the `name` of every customer and every supplier, with `'customer'` or `'supplier'` next to it in a column named `kind`."
+  solution: |
+    SELECT name, «'customer' AS kind» FROM customers
+    «UNION ALL»
+    SELECT name, 'supplier' FROM suppliers
+  check: { columnNames: true }
+  traps:
+    - SELECT name, 'customer' FROM customers UNION ALL SELECT name, 'supplier' FROM suppliers
+    - SELECT name, 'customer' AS kind FROM customers
+
+- id: intersect-cities
+  skills: [union]
+  level: 2
+  data: customers-and-suppliers
+  prompt: 'Show every `city` that has both a customer and a supplier, each one only once.'
+  solution: |
+    SELECT city FROM customers
+    «INTERSECT»
+    SELECT city FROM suppliers
+  traps:
+    - SELECT city FROM customers UNION SELECT city FROM suppliers
+    - SELECT c.city FROM customers c JOIN suppliers s ON c.city = s.city
+
+- id: except-cities
+  skills: [union]
+  level: 2
+  data: customers-and-suppliers
+  prompt: 'Show every `city` that has a customer but no supplier, each one only once.'
+  solution: |
+    SELECT city FROM customers
+    «EXCEPT»
+    SELECT city FROM suppliers
+  traps:
+    - SELECT city FROM suppliers EXCEPT SELECT city FROM customers
+    - SELECT city FROM customers WHERE city NOT IN (SELECT city FROM suppliers)

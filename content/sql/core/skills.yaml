@@ -2,7 +2,7 @@
 # `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
 # Teach standard SQL. SQLite runs it, but accepts some things other databases don't.
 pack: sql/core
-version: 1
+version: 2
 
 skills:
   - id: select
@@ -33,3 +33,39 @@ skills:
     group: Combining rows
     summary: Match rows from two tables with JOIN and LEFT JOIN.
     requires: [where]
+
+  - id: case
+    name: CASE
+    group: Querying
+    summary: Choose a value for each row with CASE, WHEN and ELSE.
+    requires: [where]
+
+  - id: subquery
+    name: Subqueries
+    group: Building on queries
+    summary: Use one query's answer inside another, in WHERE or FROM.
+    requires: [group-by]
+
+  - id: join-several
+    name: Several joins
+    group: Combining rows
+    summary: Join three tables, or join a table to itself.
+    requires: [join]
+
+  - id: union
+    name: UNION
+    group: Combining rows
+    summary: Stack two results with UNION, or compare them with INTERSECT and EXCEPT.
+    requires: [where]
+
+  - id: with
+    name: WITH
+    group: Building on queries
+    summary: Name a query with WITH, then use it like a table.
+    requires: [subquery]
+
+  - id: window
+    name: Window functions
+    group: Building on queries
+    summary: Rank, number and total rows with OVER, without grouping them.
+    requires: [group-by, order-by]

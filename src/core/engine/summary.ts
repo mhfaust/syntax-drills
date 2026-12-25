@@ -3,8 +3,11 @@ import type { SkillChange } from '@/core/engine/learnerState';
 import type { Attempt } from '@/core/model/attempt';
 import type { SessionId, SkillId } from '@/core/model/ids';
 
+export type SessionMode = 'practice' | 'placement';
+
 export type SessionSummary = {
   sessionId: SessionId;
+  mode: SessionMode;
   exercises: number;
   fluent: number;
   passed: number;
@@ -15,12 +18,16 @@ export type SessionSummary = {
   /** The passed skill that took longest relative to its target time. */
   slowestSkillId: SkillId | null;
   topErrorClass: string | null;
+  /** Skills no longer new. In placement, the ones passed and all their prerequisites. */
   newSkillIds: SkillId[];
   masteredSkillIds: SkillId[];
+  /** Skills missed in a placement test; empty for practice. */
+  missedPlacementSkillIds: SkillId[];
 };
 
 export function summarizeSession(
   sessionId: SessionId,
+  mode: SessionMode,
   results: { attempt: Attempt; performance: Performance; cps: number }[],
   changes: SkillChange[],
 ): SessionSummary {
@@ -58,6 +65,7 @@ export function summarizeSession(
 
   return {
     sessionId,
+    mode,
     exercises: results.length,
     fluent,
     passed: scored.length - failed,
@@ -71,6 +79,11 @@ export function summarizeSession(
       changes
         .filter((c) => c.toStatus === 'mastered' && c.fromStatus !== 'mastered')
         .map((c) => c.skillId),
+    ),
+    missedPlacementSkillIds: unique(
+      scored
+        .filter((r) => r.attempt.mode === 'placement' && r.performance === 'fail')
+        .flatMap((r) => r.attempt.skillIds),
     ),
   };
 }

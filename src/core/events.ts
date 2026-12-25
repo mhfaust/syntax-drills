@@ -1,6 +1,6 @@
 import type { Performance } from '@/core/engine/fluency';
 import type { SkillChange } from '@/core/engine/learnerState';
-import type { SessionSummary } from '@/core/engine/summary';
+import type { SessionMode, SessionSummary } from '@/core/engine/summary';
 import type { Attempt } from '@/core/model/attempt';
 import type { SessionId } from '@/core/model/ids';
 
@@ -9,7 +9,7 @@ import type { SessionId } from '@/core/model/ids';
  * instead of being wired into the session flow.
  */
 export type DomainEvent =
-  | { type: 'session.started'; sessionId: SessionId; mode: 'practice' | 'placement'; at: string }
+  | { type: 'session.started'; sessionId: SessionId; mode: SessionMode; at: string }
   | { type: 'attempt.recorded'; attempt: Attempt; performance: Performance }
   | { type: 'skill.changed'; change: SkillChange; at: string }
   | { type: 'session.completed'; summary: SessionSummary; at: string };

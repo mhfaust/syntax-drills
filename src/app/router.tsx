@@ -20,7 +20,6 @@ import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
 import { readLastLanguage, saveLastLanguage } from '@/app/lastLanguage';
 import { ServicesProvider, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
-import type { SessionMode } from '@/app/session/useDrillSession';
 import { orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
 import { SkillsScreen } from '@/app/skills/SkillsScreen';
 import { SummaryScreen } from '@/app/summary/SummaryScreen';
@@ -31,7 +30,7 @@ import {
   minutesToMs,
   type SessionMinutes,
 } from '@/core/engine/sessionLength';
-import type { SessionSummary } from '@/core/engine/summary';
+import type { SessionMode, SessionSummary } from '@/core/engine/summary';
 
 /*
  * Every screen has a URL, with the language as the first segment:

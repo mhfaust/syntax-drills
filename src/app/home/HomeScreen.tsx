@@ -45,6 +45,8 @@ export function HomeScreen({ learner, onStart }: Props) {
   const due = scheduled.filter(({ skill }) => skill.card!.dueAt <= now).length;
   const queue = scheduled.slice(0, QUEUE_LENGTH);
   const firstRun = state.attemptCount === 0;
+  /* Placement only tests skills not started yet, so it's offered while there are any. */
+  const canPlace = count('new') > 0;
 
   const stats = [
     { label: 'Due now', value: due, tone: styles.toneAccent },
@@ -229,6 +231,17 @@ export function HomeScreen({ learner, onStart }: Props) {
                   >
                     Browse skills
                   </Link>
+                  {canPlace && (
+                    <p className={styles.note}>
+                      <button
+                        className={`link ${styles.placementLink}`}
+                        onClick={() => onStart('placement', minutes)}
+                      >
+                        {state.placementTaken ? 'Retake placement' : 'Take the placement test'}
+                      </button>{' '}
+                      to test the skills you haven't started. Your history stays.
+                    </p>
+                  )}
                 </>
               }
             </div>

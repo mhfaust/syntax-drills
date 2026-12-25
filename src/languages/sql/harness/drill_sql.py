@@ -71,7 +71,16 @@ def grade(payload, code):
                 **_result("fail", error_class, message),
                 "comparison": {"expected": _without_solution(_shown(expected)), "actual": _shown(actual)},
             }
+    # Last, so a wrong answer is told what is wrong with its rows first.
+    for keyword in payload["require"]:
+        if not re.search(rf"\b{keyword}\b", _without_text(code), re.IGNORECASE):
+            return _result("fail", "sql.missing-construct", f"The rows are right, but this one asks you to use `{keyword}`.")
     return _result("pass")
+
+
+def _without_text(code):
+    """The code without its strings, quoted names and comments."""
+    return re.sub(r"'[^']*'|\"[^\"]*\"|--[^\n]*|/\*.*?\*/", " ", code, flags=re.DOTALL)
 
 
 # ---------------------------------------------------------------- run
@@ -216,6 +225,9 @@ def _error_result(error, code, tables):
     if match := re.match(r"misuse of aggregate(?: function|:) (\w+)", text):
         message = f"`{match[1]}` can't be used here. To filter on an aggregate, use HAVING, not WHERE."
         return _result("runtime-error", "sql.misused-aggregate", message)
+    if match := re.match(r"misuse of window function (\w+)", text):
+        message = f"`{match[1]}` can't be used here. Work it out in a subquery or WITH, then filter on it outside."
+        return _result("runtime-error", "sql.misused-window", message)
     if match := re.fullmatch(r"no such function: (.+)", text, re.DOTALL):
         message = f"There is no function `{match[1]}`."
         return _result("runtime-error", "sql.unknown-function", message, _line(match[1], code))

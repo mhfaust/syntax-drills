@@ -1,0 +1,236 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+# ---------------------------------------------------------------- subquery
+
+- id: subquery-above-average
+  skills: [subquery]
+  data: products
+  prompt: 'Show the `name` of every product with a `price` above the average price.'
+  solution: |
+    SELECT name
+    FROM products
+    WHERE price > «(SELECT AVG(price) FROM products)»
+  traps:
+    - SELECT name FROM products WHERE price < (SELECT AVG(price) FROM products)
+    - SELECT name FROM products WHERE price > (SELECT MIN(price) FROM products)
+
+- id: subquery-highest-score
+  skills: [subquery]
+  data: player-scores
+  prompt: 'Show the `name` of every player with the highest `score`. There can be more than one.'
+  solution: |
+    SELECT name
+    FROM players
+    WHERE «score = (SELECT MAX(score) FROM players)»
+  traps:
+    - SELECT name FROM players ORDER BY score DESC LIMIT 1
+    - SELECT name FROM players WHERE score = (SELECT MIN(score) FROM players)
+
+- id: subquery-in
+  skills: [subquery]
+  level: 2
+  data: teams-and-players
+  prompt: 'Show the `name` of every team that has at least one player, each one only once.'
+  solution: |
+    SELECT name
+    FROM teams
+    WHERE id «IN (SELECT team_id FROM players)»
+  traps:
+    - SELECT t.name FROM teams t JOIN players p ON p.team_id = t.id
+    - SELECT name FROM teams WHERE id IN (SELECT id FROM players)
+
+- id: subquery-average-count
+  skills: [subquery, group-by]
+  level: 3
+  data: products
+  prompt: 'Show how many products a `category` has on average.'
+  solution: |
+    SELECT AVG(products_in_it)
+    FROM (
+      SELECT «COUNT(*) AS products_in_it»
+      FROM products
+      «GROUP BY category»
+    ) counts
+  traps:
+    - SELECT COUNT(*) / COUNT(DISTINCT category) FROM products
+    - SELECT AVG(n) FROM (SELECT COUNT(*) AS n FROM products) counts
+
+- id: subquery-above-own-average
+  skills: [subquery]
+  level: 3
+  data: products
+  prompt: 'Show the `name` of every product with a `price` above the average price in its own `category`.'
+  solution: |
+    SELECT p.name
+    FROM products p
+    WHERE p.price > (
+      SELECT AVG(other.price)
+      FROM products other
+      WHERE «other.category = p.category»
+    )
+  traps:
+    - SELECT name FROM products p WHERE price < (SELECT AVG(price) FROM products WHERE category = p.category)
+    - SELECT name FROM products p WHERE price >= (SELECT AVG(price) FROM products WHERE category = p.category)
+
+# ---------------------------------------------------------------- with
+
+- id: with-cheap
+  skills: [with]
+  data: products
+  prompt: 'Use `WITH` to define `cheap`: the products with a `price` below {{limit!r}}. Then show each `category` in `cheap` and how many products it has there.'
+  require: [WITH]
+  solution: |
+    «WITH cheap AS» (
+      SELECT * FROM products WHERE price < {{limit!r}}
+    )
+    SELECT category, COUNT(*)
+    «FROM cheap»
+    GROUP BY category
+  traps:
+    - WITH cheap AS (SELECT * FROM products WHERE price <= {{limit!r}}) SELECT category, COUNT(*) FROM cheap GROUP BY category
+    - WITH cheap AS (SELECT * FROM products WHERE price < {{limit!r}}) SELECT category, COUNT(*) FROM products GROUP BY category
+
+- id: with-customer-totals
+  skills: [with, join]
+  level: 2
+  data: customers-and-orders
+  prompt: "Use `WITH` to add up the `total` of each customer's orders. Then show each customer's `name` and that sum. Leave out customers without orders."
+  require: [WITH]
+  solution: |
+    WITH sums AS (
+      SELECT customer_id, «SUM(total) AS spent»
+      FROM orders
+      «GROUP BY customer_id»
+    )
+    SELECT c.name, s.spent
+    FROM customers c
+    «JOIN sums s» ON s.customer_id = c.id
+  traps:
+    - WITH sums AS (SELECT customer_id, SUM(total) AS spent FROM orders GROUP BY customer_id) SELECT c.name, s.spent FROM customers c LEFT JOIN sums s ON s.customer_id = c.id
+    - WITH sums AS (SELECT customer_id, total AS spent FROM orders) SELECT c.name, s.spent FROM customers c, sums s
+
+- id: with-above-average
+  skills: [with]
+  level: 3
+  data: products
+  prompt: 'Use `WITH` to count the products in each `category`. Then show every `category` with more products than the average category.'
+  require: [WITH]
+  solution: |
+    «WITH counts AS» (
+      SELECT category, COUNT(*) AS n
+      FROM products
+      GROUP BY category
+    )
+    SELECT category
+    FROM counts
+    WHERE n > «(SELECT AVG(n) FROM counts)»
+  traps:
+    - WITH counts AS (SELECT category, COUNT(*) AS n FROM products GROUP BY category) SELECT category FROM counts
+    - WITH counts AS (SELECT category, COUNT(*) AS n FROM products GROUP BY category) SELECT category FROM counts WHERE n = (SELECT MAX(n) FROM counts)
+
+- id: with-neither-end
+  skills: [with]
+  level: 3
+  data: products
+  prompt: 'Use `WITH` to find the lowest `price` and the highest `price`. Then show the `name` of every product that has neither.'
+  require: [WITH]
+  solution: |
+    WITH ends AS (
+      SELECT «MIN(price) AS low, MAX(price) AS high»
+      FROM products
+    )
+    SELECT name
+    FROM products, ends
+    WHERE «price > low AND price < high»
+  traps:
+    - WITH ends AS (SELECT MIN(price) AS low, MAX(price) AS high FROM products) SELECT name FROM products, ends WHERE price > low
+    - WITH ends AS (SELECT MIN(price) AS low, MAX(price) AS high FROM products) SELECT name FROM products, ends WHERE price >= low AND price <= high
+
+# ---------------------------------------------------------------- window
+
+- id: window-number
+  skills: [window]
+  data: products
+  prompt: "Show each product's `name`, and its position by `price`: 1 for the most expensive, 2 for the next, and so on. Use a window function."
+  require: [OVER]
+  solution: |
+    SELECT name, «ROW_NUMBER() OVER (ORDER BY price DESC)»
+    FROM products
+  traps:
+    - SELECT name, ROW_NUMBER() OVER (ORDER BY price) FROM products
+    - SELECT name, ROW_NUMBER() OVER () FROM products
+    - SELECT name, COUNT(*) OVER () FROM products
+
+- id: window-rank
+  skills: [window]
+  level: 2
+  data: player-scores
+  prompt: "Show each player's `name` and place, from the highest `score`. The same score means the same place, and the next place is skipped: 1, 1, 3. Use a window function."
+  require: [OVER]
+  solution: |
+    SELECT name, «RANK()» OVER («ORDER BY score DESC»)
+    FROM players
+  traps:
+    - SELECT name, DENSE_RANK() OVER (ORDER BY score DESC) FROM players
+    - SELECT name, ROW_NUMBER() OVER (ORDER BY score DESC) FROM players
+    - SELECT name, RANK() OVER (ORDER BY score) FROM players
+
+- id: window-category-average
+  skills: [window]
+  level: 2
+  data: products
+  prompt: "Show each product's `name` and `price`, and the average `price` in its `category`. Use a window function."
+  require: [OVER]
+  solution: |
+    SELECT name, price, AVG(price) OVER («PARTITION BY category»)
+    FROM products
+  traps:
+    - SELECT name, price, AVG(price) OVER () FROM products
+    - SELECT name, price, AVG(price) OVER (PARTITION BY category ORDER BY price) FROM products
+
+- id: window-running-total
+  skills: [window]
+  level: 2
+  data: daily-sales
+  prompt: 'Show each `sold_on` date, and the sum of `amount` up to and including that date. Use a window function.'
+  require: [OVER]
+  solution: |
+    SELECT sold_on, «SUM(amount) OVER (ORDER BY sold_on)»
+    FROM sales
+  traps:
+    - SELECT sold_on, SUM(amount) OVER () FROM sales
+    - SELECT sold_on, SUM(amount) OVER (PARTITION BY sold_on) FROM sales
+    - SELECT sold_on, SUM(amount) OVER (ORDER BY sold_on DESC) FROM sales
+
+- id: window-change
+  skills: [window]
+  level: 3
+  data: daily-sales
+  prompt: 'Show each `sold_on` date, and its `amount` minus the amount of the date before. The first date has none before it, so leave its difference empty. Use a window function.'
+  require: [OVER]
+  solution: |
+    SELECT sold_on, amount - «LAG(amount) OVER (ORDER BY sold_on)»
+    FROM sales
+  traps:
+    - SELECT sold_on, amount - LEAD(amount) OVER (ORDER BY sold_on) FROM sales
+    - SELECT sold_on, LAG(amount) OVER (ORDER BY sold_on) FROM sales
+    - SELECT sold_on, amount - LAG(amount, 1, 0) OVER (ORDER BY sold_on) FROM sales
+
+- id: window-top-of-each
+  skills: [window, with]
+  level: 3
+  data: products
+  prompt: 'Show the `category` and `name` of the most expensive product in each category. Use a window function.'
+  require: [OVER]
+  solution: |
+    WITH ranked AS (
+      SELECT category, name,
+        ROW_NUMBER() OVER («PARTITION BY category ORDER BY price DESC») AS position
+      FROM products
+    )
+    SELECT category, name
+    FROM ranked
+    «WHERE position = 1»
+  traps:
+    - WITH ranked AS (SELECT category, name, ROW_NUMBER() OVER (ORDER BY price DESC) AS position FROM products) SELECT category, name FROM ranked WHERE position = 1
+    - WITH ranked AS (SELECT category, name, ROW_NUMBER() OVER (PARTITION BY category ORDER BY price) AS position FROM products) SELECT category, name FROM ranked WHERE position = 1
