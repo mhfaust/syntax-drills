@@ -5,6 +5,6 @@ export type JsWorker = HarnessWorker<'javascript'>;
 /** A Web Worker for the learner's JavaScript, so code that hangs can be stopped. */
 export function createJsWorker(): JsWorker {
   return new HarnessWorker(
-    () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
+    () => new Worker(new URL('./workerJs.ts', import.meta.url), { type: 'module' }),
   );
 }

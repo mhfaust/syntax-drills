@@ -2,12 +2,9 @@ import { createReadStream, existsSync, readdirSync, readFileSync, statSync } fro
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import type { Connect, Plugin } from 'vite';
+import type { Connect, Plugin, ResolvedConfig } from 'vite';
 import { defineConfig } from 'vitest/config';
-import {
-  JAVA_CONTENT_SECURITY_POLICY,
-  JAVA_POLICY_PATHS,
-} from './src/languages/java/runner/contentSecurityPolicy.ts';
+import { appPolicy, headersFor } from './src/securityPolicies.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const pyodideDir = path.join(root, 'node_modules/pyodide');
@@ -52,23 +49,44 @@ function servePyodide(): Plugin {
   };
 }
 
-/** Sends the Java page's security policy in dev and preview, as vercel.json does when hosted. */
-function javaPolicy(): Plugin {
-  const setPolicy: Connect.NextHandleFunction = (req, res, next) => {
-    if (JAVA_POLICY_PATHS.test((req.url ?? '/').split('?')[0] ?? '/')) {
-      res.setHeader('Content-Security-Policy', JAVA_CONTENT_SECURITY_POLICY);
+/** Sends the security headers in dev and preview, and puts the app's own policy in its page. */
+function securityPolicies(): Plugin {
+  let config: ResolvedConfig;
+  const setHeaders: Connect.NextHandleFunction = (req, res, next) => {
+    for (const [name, value] of headersFor((req.url ?? '/').split('?')[0] ?? '/')) {
+      res.setHeader(name, value);
     }
     next();
   };
   return {
-    name: 'java-policy',
-    configureServer: (server) => void server.middlewares.use(setPolicy),
-    configurePreviewServer: (server) => void server.middlewares.use(setPolicy),
+    name: 'security-policies',
+    configResolved(resolved) {
+      config = resolved;
+    },
+    configureServer: (server) => void server.middlewares.use(setHeaders),
+    configurePreviewServer: (server) => void server.middlewares.use(setHeaders),
+    transformIndexHtml: {
+      /* Last, so it sees the inline scripts that other plugins add. */
+      order: 'post',
+      handler(html, { path: page }) {
+        if (page !== '/index.html') {
+          return;
+        }
+        const content = appPolicy(html, config.env['VITE_JAVA_ORIGIN'] as string | undefined);
+        return [
+          {
+            tag: 'meta',
+            attrs: { 'http-equiv': 'Content-Security-Policy', content },
+            injectTo: 'head-prepend',
+          },
+        ];
+      },
+    },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), servePyodide(), javaPolicy()],
+  plugins: [react(), servePyodide(), securityPolicies()],
   resolve: {
     alias: {
       '@': path.join(root, 'src'),

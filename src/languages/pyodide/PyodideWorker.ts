@@ -11,6 +11,6 @@ export type PyodideWorker = HarnessWorker<PyodideHarness>;
 
 export function createPyodideWorker(): PyodideWorker {
   return new HarnessWorker(
-    () => new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' }),
+    () => new Worker(new URL('./workerPyodide.ts', import.meta.url), { type: 'module' }),
   );
 }

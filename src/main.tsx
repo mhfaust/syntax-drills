@@ -1,3 +1,5 @@
+/* First, because it has to run before any module creates a schema. */
+import '@/zodSetup';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';

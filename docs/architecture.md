@@ -66,8 +66,30 @@ it uses `open`, which skips that last step.
   language, so switching replays that language's own attempts.
 - **A runtime doesn't own its worker.** The composition root creates one `PyodideWorker` and
   passes it to each runtime that needs Pyodide; the worker installs a harness per language
-  (`languages/pyodide/worker.ts`). When one language's code times out, the worker is
+  (`languages/pyodide/workerPyodide.ts`). When one language's code times out, the worker is
   replaced, and calls waiting from another language run again in the new one.
+
+### Security policies
+
+Workers can read the browser's storage, so a Content Security Policy limits where each could send it.
+They are all in `src/securityPolicies.ts`.
+
+| Where          | May run                                    | May contact                   |
+| -------------- | ------------------------------------------ | ----------------------------- |
+| App pages      | its own scripts                            | its own address               |
+| Java frame     | its own scripts, CheerpJ's, generated code | its own address and CheerpJ's |
+| Python and SQL | its own scripts, WebAssembly               | the app's address             |
+| JavaScript     | its own scripts, the learner's with `eval` | nothing                       |
+| Bash           | its own scripts                            | nothing                       |
+
+- **App pages** carry theirs in a `<meta>` tag, written when the page is built because it names the Java
+  address. It allows inline scripts by hash.
+- **Workers and the Java frame** get theirs as a header, because a worker ignores its page's policy. The dev
+  server sends it, and `vercel.json` has a copy. Another host needs the same headers.
+- **Tests** fail if a worker has no policy or `vercel.json` differs. To update it, copy `HEADER_RULES`.
+- **In development** the console shows one blocked inline script in the Java frame. It comes from Vite's React
+  plugin and is harmless.
+- Other sites can't show the app in a frame.
 
 ### Java
 
@@ -86,9 +108,6 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   - **Hosted**, give one deployment two addresses, and build with `VITE_APP_ORIGIN` and
     `VITE_JAVA_ORIGIN` set to them. Without both, Java doesn't start, so preview deployments have no
     Java.
-  - **A security policy** limits what the frame and worker may contact. It's in
-    `contentSecurityPolicy.ts` and repeated in `vercel.json`; a test keeps them the same. In
-    development it blocks an inline script that Vite's React plugin adds to the frame. The error in the console is harmless.
 - **Loops** get a guard call that stops them after 2 seconds, so the JVM survives. What a guard
   can't see, such as an endless stream, is stopped by replacing the frame, and the worker in it, after 4 seconds.
 - **Line numbers**: CheerpJ's stack traces have none, so the harness records each line as it

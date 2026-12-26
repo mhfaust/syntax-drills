@@ -142,10 +142,13 @@ Leaning Technologies' servers. Its free license doesn't allow hosting a copy our
   check where messages come from.
 - **The Java frame and worker have their own Content Security Policy (built).** They may connect only to
   their own address and CheerpJ's servers. CheerpJ can still see the Java code being graded.
-- **The app gets a Content Security Policy** that allows scripts and connections only from its own address,
-  plus the Java frame.
-- **The other language workers** are served by the app itself. Each gets its own policy, which allows
-  what its runtime needs and connections only to the app's address.
+- **The app has a Content Security Policy (built)** that allows scripts and connections only from its own
+  address, plus the Java frame.
+- **The other language workers have their own policies (built).** Bash and JavaScript can't contact
+  anything. Python and SQL can contact only the app's address, where Pyodide's files are.
+- **Still open: Python code could call the sync API**, since it's on the app's address. Code pasted from
+  someone else could then read local history and upload it to that person's vault. Before the API goes
+  live, remove the worker's network functions once Pyodide has loaded, and test it.
 
 **Moving Java was tested** (December 2026) with the 74 grading cases in Chrome, Firefox and Safari, first
 in a prototype and then with the app's own code:
@@ -381,8 +384,9 @@ errors to an outside service.
 
 ## Build order
 
-1. Isolate the code runners. Java is done; the policies for the app and the other workers are left.
-2. The server, running locally: vaults, items, deletion and limits.
+1. Isolate the code runners. Done, except on the real addresses.
+2. Stop Python code from reaching the API, then the server, running locally: vaults, items, deletion
+   and limits.
 3. Encryption, the new IndexedDB stores and syncing.
 4. The screens: turn on, join, status, change code, stop and delete.
 5. Deploy with the menu entry hidden, and use it for real across a few browsers.
