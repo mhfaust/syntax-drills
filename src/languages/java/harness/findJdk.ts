@@ -3,7 +3,7 @@ import path from 'node:path';
 
 /* Node only: finds a JDK for building and testing the harness. */
 
-/** The version CheerpJ runs (see worker.ts). Another one could accept different syntax. */
+/** The version CheerpJ runs (see cheerpjWorker.ts). Another one could accept different syntax. */
 export const JAVA_VERSION = 25;
 
 /**

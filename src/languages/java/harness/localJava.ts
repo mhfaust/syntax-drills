@@ -21,7 +21,7 @@ export function startLocalJava(jdk: string): LocalJava {
   const java = spawn(
     path.join(jdk, 'bin/java'),
     [
-      /* The browser's worker.ts sets the same thing for CheerpJ. */
+      /* The browser's cheerpjWorker.ts sets the same thing for CheerpJ. */
       '--add-exports',
       'jdk.compiler/com.sun.tools.javac.api=ALL-UNNAMED',
       '-cp',

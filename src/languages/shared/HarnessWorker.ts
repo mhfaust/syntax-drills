@@ -3,6 +3,14 @@ import type { WorkerRequest, WorkerResponse } from '@/languages/shared/workerPro
 type Pending = { resolve: (value: unknown) => void; reject: (error: Error) => void };
 type Unsent<R> = R extends { id: number } ? Omit<R, 'id'> : never;
 
+/** The parts of a Worker used here, so something else can stand in for one (see JavaFrame). */
+export interface WorkerLike {
+  onmessage: ((event: MessageEvent) => void) | null;
+  onerror: ((event: ErrorEvent) => void) | null;
+  postMessage(message: unknown): void;
+  terminate(): void;
+}
+
 /** The call ran longer than its limit. The worker may be stuck: `restart()` replaces it. */
 export class WorkerTimeout extends Error {}
 
@@ -15,13 +23,13 @@ class WorkerReplaced extends Error {}
  * other harnesses are waiting on.
  */
 export class HarnessWorker<HarnessName extends string> {
-  private worker: Worker | null = null;
+  private worker: WorkerLike | null = null;
   private loading = new Map<HarnessName, Promise<unknown>>();
   private nextId = 1;
   private pending = new Map<number, Pending>();
-  private readonly createWorker: () => Worker;
+  private readonly createWorker: () => WorkerLike;
 
-  constructor(createWorker: () => Worker) {
+  constructor(createWorker: () => WorkerLike) {
     this.createWorker = createWorker;
   }
 
@@ -112,7 +120,7 @@ export class HarnessWorker<HarnessName extends string> {
     });
   }
 
-  private start(): Worker {
+  private start(): WorkerLike {
     const worker = this.createWorker();
     worker.onmessage = (event: MessageEvent<WorkerResponse>) => this.receive(event.data);
     /* A worker that can't start never answers, so fail what's waiting on it. */

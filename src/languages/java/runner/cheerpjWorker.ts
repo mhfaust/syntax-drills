@@ -40,7 +40,7 @@ declare function cheerpjRunLibrary(classPath: string): Promise<{
   const ready = (async () => {
     importScripts(CHEERPJ_URL);
     const [jar] = await Promise.all([
-      /* JavaWorker passes the harness's URL as the worker's name. */
+      /* runnerPage.ts passes the harness's URL as the worker's name. */
       fetch(scope.name).then((response) => {
         if (!response.ok) {
           throw new Error(`Could not load the Java harness: ${response.status}`);

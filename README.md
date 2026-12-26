@@ -34,6 +34,8 @@ npm install
 npm run dev        # http://localhost:5199
 ```
 
+Use `localhost`, not `127.0.0.1`: Java runs separately at that address, so it can't read your history.
+
 Everything runs in the browser: Python via Pyodide, SQL via the SQLite inside Pyodide, Java via
 CheerpJ (loaded from its own servers), Bash via just-bash, JavaScript in the browser's own engine, history in IndexedDB. Use
 **Export history** on the Practice screen to back up your progress.

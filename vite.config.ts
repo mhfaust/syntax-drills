@@ -2,8 +2,12 @@ import { createReadStream, existsSync, readdirSync, readFileSync, statSync } fro
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
-import type { Plugin } from 'vite';
+import type { Connect, Plugin } from 'vite';
 import { defineConfig } from 'vitest/config';
+import {
+  JAVA_CONTENT_SECURITY_POLICY,
+  JAVA_POLICY_PATHS,
+} from './src/languages/java/runner/contentSecurityPolicy.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const pyodideDir = path.join(root, 'node_modules/pyodide');
@@ -48,8 +52,23 @@ function servePyodide(): Plugin {
   };
 }
 
+/** Sends the Java page's security policy in dev and preview, as vercel.json does when hosted. */
+function javaPolicy(): Plugin {
+  const setPolicy: Connect.NextHandleFunction = (req, res, next) => {
+    if (JAVA_POLICY_PATHS.test((req.url ?? '/').split('?')[0] ?? '/')) {
+      res.setHeader('Content-Security-Policy', JAVA_CONTENT_SECURITY_POLICY);
+    }
+    next();
+  };
+  return {
+    name: 'java-policy',
+    configureServer: (server) => void server.middlewares.use(setPolicy),
+    configurePreviewServer: (server) => void server.middlewares.use(setPolicy),
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), servePyodide()],
+  plugins: [react(), servePyodide(), javaPolicy()],
   resolve: {
     alias: {
       '@': path.join(root, 'src'),
@@ -60,7 +79,16 @@ export default defineConfig({
   worker: { format: 'es' },
   /* Only a worker imports it, so the dev server would find it late and reload the page. */
   optimizeDeps: { include: ['just-bash/browser'] },
-  server: { port: 5199, strictPort: true },
+  /*
+   * The app is at localhost and Java at 127.0.0.1 (see languages/java/runner/origins.ts). By
+   * default the server may answer only one of the two.
+   */
+  server: { host: '127.0.0.1', port: 5199, strictPort: true },
+  build: {
+    rolldownOptions: {
+      input: [path.join(root, 'index.html'), path.join(root, 'java-runner.html')],
+    },
+  },
   test: {
     include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
   },

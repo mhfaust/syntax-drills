@@ -78,8 +78,19 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   as `harness.jar`; run `npm run build-java-harness` after changing it (needs JDK 25). A test fails if the jar is out of date.
 - **CheerpJ** runs it in a Web Worker, loaded from CheerpJ's servers (see
   [ideas.md](ideas.md#running-and-grading-java-in-the-browser) for the license and limits).
+- **Java has its own address** (`languages/java/runner`), because CheerpJ is another company's script and
+  could otherwise read the history saved in the browser. The worker runs in a hidden frame,
+  `java-runner.html`, and `JavaFrame` stands in for it in the app.
+  - **Locally** the app is at `localhost` and Java at `127.0.0.1`, both from the same server. Opening the
+    app itself at `127.0.0.1` works, except for Java.
+  - **Hosted**, give one deployment two addresses, and build with `VITE_APP_ORIGIN` and
+    `VITE_JAVA_ORIGIN` set to them. Without both, Java doesn't start, so preview deployments have no
+    Java.
+  - **A security policy** limits what the frame and worker may contact. It's in
+    `contentSecurityPolicy.ts` and repeated in `vercel.json`; a test keeps them the same. In
+    development it blocks an inline script that Vite's React plugin adds to the frame. The error in the console is harmless.
 - **Loops** get a guard call that stops them after 2 seconds, so the JVM survives. What a guard
-  can't see, such as an endless stream, is stopped by replacing the worker after 4 seconds.
+  can't see, such as an endless stream, is stopped by replacing the frame, and the worker in it, after 4 seconds.
 - **Line numbers**: CheerpJ's stack traces have none, so the harness records each line as it
   runs.
 - **Tests**: `gradingCases.ts` lists what the grader should say. The tests run it on a local

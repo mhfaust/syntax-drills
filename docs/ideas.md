@@ -90,7 +90,7 @@ correctly (December 2026).
   usually takes 30-70 ms.
 - **Reuse one compiler.** Creating a new `javac` task per exercise breaks after about 70 of
   them (a CheerpJ JIT failure), which a long session reaches. `Compiler.java`
-  reuses one through javac's internal `JavacTaskPool`, which `worker.ts` unlocks with a system
+  reuses one through javac's internal `JavacTaskPool`, which `cheerpjWorker.ts` unlocks with a system
   property. The compiler can remember classes from earlier exercises, so each one gets a
   wrapper class with a new name. CheerpJ still logs a few "JIT failure" warnings; no grade was affected.
 - **Runtime errors lack detail**: no line numbers, no messages such as "Index 1 out of

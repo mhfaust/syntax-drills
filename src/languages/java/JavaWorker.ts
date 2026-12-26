@@ -1,15 +1,12 @@
-import harnessUrl from '@/languages/java/harness/harness.jar?url';
+import { JavaFrame } from '@/languages/java/runner/JavaFrame';
+import { javaOrigin } from '@/languages/java/runner/origins';
 import { HarnessWorker } from '@/languages/shared/HarnessWorker';
 
 export type JavaWorker = HarnessWorker<'java'>;
 
-/** CheerpJ in a Web Worker. It's a classic worker, since CheerpJ loads with importScripts. */
+/** CheerpJ in a Web Worker, inside a frame that keeps it away from the app's storage. */
 export function createJavaWorker(): JavaWorker {
   return new HarnessWorker(
-    () =>
-      new Worker(new URL('./worker.ts', import.meta.url), {
-        /* The worker can't import the URL itself: a classic worker has no modules. */
-        name: new URL(harnessUrl, location.href).href,
-      }),
+    () => new JavaFrame(javaOrigin(location, import.meta.env.VITE_JAVA_ORIGIN)),
   );
 }
