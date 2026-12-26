@@ -78,8 +78,8 @@ take about 10 seconds.
 **Working but clunky code still passes.** In Python, if you write `for i in range(len(xs))`, you get
 credit plus a note about `enumerate()`. The app also acts on it: the skill that teaches the
 better form becomes due now, or goes to the front of the new skills if you haven't started
-it. Nine Python patterns and three JavaScript ones are recognized, and none in Java, SQL
-or Bash yet.
+it. The app can spot nine clunky patterns like this in Python and three in JavaScript. It doesn't
+check for them in Java, SQL or Bash.
 
 ## Scoring: fluent, correct or slow
 

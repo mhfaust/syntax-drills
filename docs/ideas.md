@@ -29,9 +29,8 @@ Reuses the skill overview cards (`content/python/core/overviews/`, rendered by
   finished or missed exercise open them (`src/app/session/SkillDrawer.tsx`).
 - Maybe keep the new skill's card open during its first copy/fill exercises, then hide it
   once the intro exercises are done.
-- Evidence from use so far: the session that introduced string methods had 5 reveals in
-  19 exercises, the most of any session. Method names are pure recall, which is where a
-  primer helps most.
+- Skills made of method names, such as string methods, would gain most: the names are pure
+  recall, which is where a primer helps.
 
 ## Interrupting Python without restarting
 
@@ -116,7 +115,7 @@ Possible improvements:
 ### Engine assumptions
 
 - Typing speed is learned per language (state replays per language). Probably right, but
-  Java starts with a cold estimate despite existing Python history.
+  someone who has practiced Python still starts Java with a cold estimate.
 - Java boilerplate inflates target times, and in an IDE most of it is never typed. Decide
   whether fixed scaffolding (class shells, imports) is read-only like `setup` or counts
   toward `targetChars`.

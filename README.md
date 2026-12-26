@@ -6,11 +6,19 @@ Python, Java, SQL, Bash and JavaScript.
 
 <table>
   <tr>
+    <td colspan="2">
+      <img src="docs/screenshot-session-dark.png" alt="A practice session in dark mode, on its third exercise with 9:33 left: the prompt asks for a list of the names in prices whose price is over 11, the given dictionary is shown, and the answer is half typed in the editor, with Check and Show answer buttons below">
+    </td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><sub>A session: write the code from memory, against the clock</sub></td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
-      <img src="docs/screenshot-home-dark-2.png" alt="Syntax Drills Practice screen in dark mode: a 'Start a 10-minute session' button, an 'Up for review' list of skills with their level and when each is due, and counts of skills due, learning, mastered and not started">
+      <img src="docs/screenshot-home-dark-2.png" alt="Syntax Drills Practice screen for Python in dark mode: counts of skills due, learning, mastered and not started, a 'Due today' list of skills with their level, the next new skill with a code sample, a 'Start a session' button, and a map of skills by area">
     </td>
     <td width="50%" valign="top">
-      <img src="docs/screenshot-session-done-dark.png" alt="Session summary in dark mode: 20 exercises in 10:18, 15 of 18 correct and 7 of 18 fluent, with the slowest skill, the most common error and the skill started this session">
+      <img src="docs/screenshot-session-done-dark.png" alt="Session summary in dark mode: 25 exercises in 9:57, 22 of 23 correct and 16 of 23 fluent, with the slowest skill, the most common error, the skill started and the skill mastered this session">
     </td>
   </tr>
   <tr>
