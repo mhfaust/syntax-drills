@@ -72,7 +72,7 @@ may be missing.
 JavaScript runs in your browser's own engine. Tiny differences between decimals, such as
 `0.1 + 0.2` and `0.3`, don't count.
 
-Java is built with CheerpJ, which downloads the first time you open Java. The first check can
+Java runs in CheerpJ, which downloads the first time you open Java. The first check can
 take about 10 seconds.
 
 **Working but clunky code still passes.** In Python, if you write `for i in range(len(xs))`, you get
@@ -226,6 +226,10 @@ Everything stays in your browser, so use **Export history** to back it up.
   day. The limit on new skills uses your local day.
 - Thinking time is the same for every Write exercise, however long its instructions are.
 - The app records your longest pause and how often you backspace, but doesn't use them yet.
+
+## Credits
+
+**Built with CheerpJ**, from Leaning Technologies (cheerpj.com), which runs Java in the browser.
 
 <!-- repo only: the app's How it works page stops here -->
 
