@@ -17,7 +17,9 @@ import { DataTable } from '@/app/session/DataTable';
 import styles from '@/app/session/session.module.css';
 import { SkillDrawer } from '@/app/session/SkillDrawer';
 import { MAX_SUBMISSIONS, useDrillSession } from '@/app/session/useDrillSession';
+import { focusName } from '@/app/skillRoutes';
 import type { LearnerHandle } from '@/app/useLearner';
+import type { Focus } from '@/core/engine/focus';
 import { PLACEMENT_MAX_EXERCISES } from '@/core/engine/placement';
 import { TYPING_SLACK } from '@/core/engine/fluency';
 import type { SessionMode, SessionSummary } from '@/core/engine/summary';
@@ -28,15 +30,17 @@ type Props = {
   learner: LearnerHandle;
   /** Practice length; placement ignores it. */
   lengthMs: number;
+  /** The skill or area practice sticks to, if any. */
+  focus?: Focus;
   onFinish(summary: SessionSummary): void;
 };
 
 /** How far past the larger of time and target the timing bar extends. */
 const TIMING_HEADROOM = 1.15;
 
-export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
+export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Props) {
   const { content } = useServices();
-  const session = useDrillSession(mode, learner, onFinish, lengthMs);
+  const session = useDrillSession(mode, learner, onFinish, lengthMs, focus);
   const { phase, current, pass, paused } = session;
   const code = useRef('');
   const nextButton = useRef<HTMLButtonElement>(null);
@@ -75,7 +79,10 @@ export function SessionScreen({ mode, learner, lengthMs, onFinish }: Props) {
     <div className={styles.page}>
       <header className={styles.bar}>
         <div className={styles.barInner}>
-          <span className={styles.barTitle}>{placement ? 'Placement' : 'Practice'}</span>
+          <span className={styles.barTitle}>
+            {placement ? 'Placement' : 'Practice'}
+            {focus && `: ${focusName(content, focus)}`}
+          </span>
           <span className={styles.barCount}>
             {placement ?
               `${Math.min(session.exerciseNumber, PLACEMENT_MAX_EXERCISES)} of up to ${PLACEMENT_MAX_EXERCISES}`

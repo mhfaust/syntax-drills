@@ -180,6 +180,11 @@ After each exercise, the app takes the first of these that applies:
 5. **New skill:** one a session and two a day at most, and never with under 2 minutes left.
 6. **Practice:** when nothing is due, the skills that will be due soonest.
 
+You can also give a session a **focus**, either one skill or a whole area such as Loops. Then only
+the warm-ups come from elsewhere, where possible, and the rest follows the order above within the
+focus. It counts like any other practice. If you haven't started anything in the focus, one new skill
+starts even if you've had your two for the day. A new skill still has to be unlocked first.
+
 If a miss drops a skill below the Write level, the skills that depend on it wait until it
 recovers, because there's little point drilling something whose foundation is shaky.
 

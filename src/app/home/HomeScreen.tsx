@@ -1,26 +1,25 @@
 import { useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
 import { AppHeader } from '@/app/header/AppHeader';
+import { GetStarted } from '@/app/home/GetStarted';
 import styles from '@/app/home/home.module.css';
 import { SessionOptionsDialog } from '@/app/home/SessionOptionsDialog';
-import { dueLabel, SCAFFOLD_LABEL } from '@/app/labels';
-import { SkillLink } from '@/app/reference/SkillLink';
+import { SkillMap } from '@/app/home/SkillMap';
+import { TodayPanel } from '@/app/home/TodayPanel';
+import { LANGUAGE_INTROS } from '@/app/landing/languageIntros';
 import { useServices } from '@/app/services';
 import type { LearnerHandle } from '@/app/useLearner';
 import { scheduledSkills, summarizeLanguage } from '@/core/engine/languageSummary';
-import type { SessionMinutes } from '@/core/engine/sessionLength';
+import { nextNewSkill } from '@/core/engine/selection';
 import type { Attempt } from '@/core/model/attempt';
 
 type Props = {
   learner: LearnerHandle;
-  onStartPractice(minutes: SessionMinutes): void;
   onStartPlacement(): void;
 };
 
 const EXPORT_FORMAT = 'syntax-drills/attempts';
-const QUEUE_LENGTH = 5;
 
-export function HomeScreen({ learner, onStartPractice, onStartPlacement }: Props) {
+export function HomeScreen({ learner, onStartPlacement }: Props) {
   const { attempts, learner: who, clock, content } = useServices();
   const fileInput = useRef<HTMLInputElement>(null);
   const menu = useRef<HTMLDivElement>(null);
@@ -33,19 +32,15 @@ export function HomeScreen({ learner, onStartPractice, onStartPlacement }: Props
 
   const now = clock.now();
   const summary = summarizeLanguage(state, content, now);
-  const { total, due } = summary;
-  const scheduled = scheduledSkills(state, content);
-  const queue = scheduled.slice(0, QUEUE_LENGTH);
   const firstRun = state.attemptCount === 0;
-  /* Placement only tests skills not started yet, so it's offered while there are any. */
-  const canPlace = summary.notStarted > 0;
-
-  const stats = [
-    { label: 'Due now', value: due, tone: styles.toneAccent },
-    { label: 'Learning', value: summary.learning, tone: styles.toneLearning },
-    { label: 'Mastered', value: summary.mastered, tone: styles.toneMastered },
-    { label: 'Not started', value: summary.notStarted, tone: styles.toneNew },
-  ];
+  const intro = LANGUAGE_INTROS[content.languageId];
+  const newSkillId = nextNewSkill(state, content, now)?.skillId;
+  const newSkill = content.skills.find((s) => s.id === newSkillId);
+  const counts = [
+    summary.learning > 0 && `${summary.learning} learning`,
+    summary.mastered > 0 && `${summary.mastered} mastered`,
+    summary.notStarted > 0 && `${summary.notStarted} not started`,
+  ].filter((c) => c !== false);
 
   async function exportLog() {
     const log = await attempts.listAll(who.id);
@@ -147,139 +142,54 @@ export function HomeScreen({ learner, onStartPractice, onStartPlacement }: Props
           </p>
         )}
 
-        <section className={styles.hero}>
-          <div className={styles.intro}>
-            <span className={styles.eyebrow}>
-              {firstRun ?
-                '// new here'
-              : due > 0 ?
-                `// ${due} ${due === 1 ? 'skill' : 'skills'} due for review`
-              : '// nothing due, practice ahead'}
-            </span>
-            <h1>
-              Keep the syntax
-              <br />
-              in your fingers.
-            </h1>
-            <p className={styles.lede}>
-              Short, literal {content.languageName} exercises. Type them, get them right, get them
-              fast, then move on.
-            </p>
-            <div className={styles.actions}>
-              {firstRun ?
-                <>
-                  <button
-                    className="primary large"
-                    onClick={onStartPlacement}
-                  >
-                    Take the placement test
-                  </button>
-                  <button
-                    className="large"
-                    onClick={() => setChoosingOptions(true)}
-                  >
-                    Start from the beginning
-                  </button>
-                  <p className={styles.note}>
-                    Placement is up to 15 exercises, hardest first. Every skill you pass also marks
-                    its prerequisites as known, so you skip what you already know.
-                  </p>
-                </>
-              : <>
-                  <button
-                    className="primary large"
-                    autoFocus
-                    onClick={() => setChoosingOptions(true)}
-                  >
-                    Start a session <kbd>↵</kbd>
-                  </button>
-                  <Link
-                    to="/$lang/skills"
-                    params={{ lang: content.languageId }}
-                    className="button large"
-                  >
-                    Browse skills
-                  </Link>
-                  {canPlace && (
-                    <p className={styles.note}>
-                      <button
-                        className={`link ${styles.placementLink}`}
-                        onClick={onStartPlacement}
-                      >
-                        {state.placementTaken ? 'Retake placement' : 'Take the placement test'}
-                      </button>{' '}
-                      to test the skills you haven't started. Your history stays.
-                    </p>
-                  )}
-                </>
-              }
-            </div>
-          </div>
-
-          <section
-            className={styles.queue}
-            aria-labelledby="queue-title"
-          >
-            <div className={styles.queueHead}>
-              <h2 id="queue-title">Up for review</h2>
-              <Link
-                to="/$lang/skills"
-                params={{ lang: content.languageId }}
-                className="button link"
-              >
-                All skills →
-              </Link>
-            </div>
-            {queue.length > 0 ?
-              <ul>
-                {queue.map(({ def, skill }) => {
-                  const isDue = skill.card.dueAt <= now;
-                  return (
-                    <li key={def.id}>
-                      <SkillLink
-                        skillId={def.id}
-                        className={styles.queueName}
-                      />
-                      <span className={styles.chip}>{SCAFFOLD_LABEL[skill.scaffold]}</span>
-                      <span className={isDue ? styles.dueNow : styles.dueLater}>
-                        {dueLabel(skill.card.dueAt, now)}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            : <p className={styles.empty}>
-                Nothing scheduled yet. Skills show up here once you have practiced them.
-              </p>
+        <div className={styles.title}>
+          <h1>{content.languageName}</h1>
+          <p>
+            {firstRun ?
+              `${summary.total} skills${intro ? `, ${intro.range}` : ''}`
+            : <>
+                <span className={summary.due > 0 ? styles.due : undefined}>
+                  {summary.due > 0 ? `${summary.due} due` : 'Nothing due'}
+                </span>
+                {counts.map((c) => ` · ${c}`)}
+              </>
             }
-          </section>
-        </section>
+          </p>
+        </div>
 
-        <section
-          className={styles.stats}
-          aria-label="Progress"
-        >
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              className={`${styles.stat} ${s.tone}`}
+        {firstRun ?
+          <GetStarted
+            firstSkill={newSkill}
+            onStartPlacement={onStartPlacement}
+            onStartSession={() => setChoosingOptions(true)}
+          />
+        : <TodayPanel
+            scheduled={scheduledSkills(state, content)}
+            newSkill={newSkill}
+            now={now}
+            onStartSession={() => setChoosingOptions(true)}
+          />
+        }
+
+        <SkillMap state={state} />
+
+        {/* Placement only tests skills not started yet, so it's offered while there are any. */}
+        {!firstRun && summary.notStarted > 0 && (
+          <p className={styles.note}>
+            Know more than this shows?{' '}
+            <button
+              className={`link ${styles.placementLink}`}
+              onClick={onStartPlacement}
             >
-              <span className={styles.statLabel}>{s.label}</span>
-              <span className={styles.statValue}>{s.value}</span>
-              <span
-                className={styles.bar}
-                aria-hidden="true"
-              >
-                <span style={{ width: `${total ? (s.value / total) * 100 : 0}%` }} />
-              </span>
-            </div>
-          ))}
-        </section>
+              {state.placementTaken ? 'Retake the placement test' : 'Take the placement test'}
+            </button>
+          </p>
+        )}
       </main>
 
       {choosingOptions && (
         <SessionOptionsDialog
-          onStart={onStartPractice}
+          state={state}
           onClose={() => setChoosingOptions(false)}
         />
       )}

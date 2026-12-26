@@ -67,57 +67,209 @@
   font-size: 14px;
 }
 
-/* ---------------------------------------------------------------- hero */
+/* ---------------------------------------------------------------- title */
 
-.hero {
+.title {
   display: flex;
   flex-wrap: wrap;
-  gap: 40px;
-  align-items: stretch;
+  align-items: baseline;
+  gap: 4px 18px;
 }
 
-.intro {
-  flex: 1 1 460px;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 20px;
+.title h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
 }
 
-.eyebrow {
-  font-family: var(--font-code);
-  font-size: 13px;
+.title p {
+  margin: 0;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.due {
   color: var(--accent-text);
 }
 
-.intro h1 {
-  margin: 0;
-  font-size: 52px;
-  line-height: 1.05;
-  font-weight: 700;
-  letter-spacing: -0.035em;
+/* ---------------------------------------------------------------- today, get started */
+
+.card {
+  min-width: 0;
+  padding: 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
 }
 
-.lede {
+.today {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.columns {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr));
+  gap: 24px 40px;
+}
+
+.columns > * {
+  min-width: 0;
+}
+
+.card h2,
+.map h2 {
   margin: 0;
-  max-width: 460px;
-  font-size: 18px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 14px;
+}
+
+.option {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* Lines up the two options' buttons. */
+.option > button {
+  margin-top: auto;
+}
+
+.reviews {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+}
+
+.reviews li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 44px;
+  border-top: 1px solid var(--divider);
+  font-size: 14px;
   color: var(--text-muted);
 }
 
-.actions {
+.reviews li:first-child {
+  border-top: none;
+}
+
+.reviewName {
+  flex: 1;
+  min-width: 0;
+  font-family: var(--font-code);
+  font-weight: 500;
+  color: var(--text);
+}
+
+.newSkillName {
+  font-family: var(--font-code);
+}
+
+.sample {
+  width: 100%;
+  margin: 12px 0;
+  padding: 4px 10px;
+  border: 1px solid var(--divider);
+  border-radius: 10px;
+  background: var(--surface-sunken);
+}
+
+.option .sample {
+  margin: 0;
+}
+
+.sample :global(.cm-editor) {
+  font-size: 13px;
+}
+
+/* The font would draw `->` as an arrow. */
+.sample :global(.cm-content) {
+  font-variant-ligatures: none;
+}
+
+/* ---------------------------------------------------------------- skill map */
+
+.map {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mapHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.areas {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 14px 28px;
+}
+
+.areas dt {
+  padding-top: 4px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.areas dd {
+  margin: 0;
+}
+
+.skills,
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: 12px;
-  margin-top: 8px;
+  gap: 8px;
+}
+
+.chip {
+  display: block;
+  padding: 4px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-small);
+  font-size: 13px;
+}
+
+.new {
+  color: var(--text-muted);
+}
+
+.learning {
+  border-color: transparent;
+  background: var(--learning-bg);
+  color: var(--learning);
+}
+
+.mastered {
+  border-color: transparent;
+  background: var(--mastered-bg);
+  color: var(--mastered);
 }
 
 .note {
   margin: 0;
-  flex-basis: 100%;
-  max-width: 520px;
   color: var(--text-muted);
   font-size: 14px;
 }
@@ -129,184 +281,22 @@
   text-underline-offset: 3px;
 }
 
-/* ---------------------------------------------------------------- review queue */
-
-.queue {
-  flex: 1 1 400px;
-  min-width: 0;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow);
-  padding: 8px;
-}
-
-.queueHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: 12px 14px 8px;
-}
-
-.queueHead h2 {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.queueHead button {
-  font-size: 13px;
-}
-
-.queue ul {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.queue li {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 52px;
-  padding: 8px 14px;
-  border-radius: 10px;
-}
-
-.queue li + li {
-  border-top: 1px solid var(--divider);
-}
-
-.queueName {
-  flex: 1;
-  min-width: 0;
-  font-family: var(--font-code);
-  font-size: 14px;
-  font-weight: 500;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chip {
-  font-size: 12px;
-  color: var(--text-muted);
-  padding: 3px 9px;
-  border-radius: 6px;
-  background: var(--surface-raised);
-}
-
-.dueNow,
-.dueLater {
-  width: 72px;
-  text-align: right;
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-}
-
-.dueNow {
-  color: var(--accent-text);
-}
-
-.dueLater {
-  color: var(--text-muted);
-}
-
-.empty {
-  margin: 0;
-  padding: 8px 14px 14px;
-  color: var(--text-muted);
-  font-size: 14px;
-}
-
-/* ---------------------------------------------------------------- stats */
-
-.stats {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.stat {
-  --tone: var(--text-faint);
-
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  box-shadow: var(--shadow);
-  padding: 18px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.toneAccent {
-  --tone: var(--accent);
-}
-
-.toneLearning {
-  --tone: var(--learning);
-}
-
-.toneMastered {
-  --tone: var(--mastered);
-}
-
-.toneNew {
-  --tone: var(--border-strong);
-}
-
-.statLabel {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--text-muted);
-}
-
-.statLabel::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: var(--tone);
-}
-
-.statValue {
-  font-size: 34px;
-  font-weight: 650;
-  line-height: 1;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
-}
-
-.bar {
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--track);
-  overflow: hidden;
-}
-
-.bar span {
-  display: block;
-  height: 100%;
-  border-radius: 2px;
-  background: var(--tone);
-}
-
 @media (max-width: 720px) {
   .main {
     padding: 32px 16px 56px;
     gap: 28px;
   }
 
-  .intro h1 {
-    font-size: 38px;
+  .card {
+    padding: 18px;
   }
 
-  .stats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .areas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+
+  .areas dd {
+    margin-bottom: 10px;
   }
 }

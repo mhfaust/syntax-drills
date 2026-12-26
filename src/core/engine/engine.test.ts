@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { createEngine, type Engine } from '@/core/engine/engine';
-import { pickFor, type SessionEntry } from '@/core/engine/selection';
+import type { Focus } from '@/core/engine/focus';
+import { nextNewSkill, pickFor, type SessionEntry } from '@/core/engine/selection';
 import { failed, makeAttempt, testContent } from '@/core/engine/testFixtures';
 
 let engine: Engine;
@@ -143,6 +144,23 @@ describe('placement', () => {
       random,
     });
     expect(afterFail?.focusSkillId).toBe('t/enum');
+  });
+});
+
+describe('nextNewSkill', () => {
+  const next = (attempts: Parameters<Engine['replay']>[0], now: string) =>
+    nextNewSkill(engine.replay(attempts), testContent, new Date(now))?.skillId ?? null;
+
+  it('is the first skill for a brand-new learner', () => {
+    expect(next([], day(1))).toBe('t/loop');
+  });
+
+  it('is the next unlocked skill, and none once two were started that day', () => {
+    const one = [makeAttempt({ templateId: 't/loop-a', startedAt: day(1) })];
+    expect(next(one, day(1))).toBe('t/fstr');
+    const two = [...one, makeAttempt({ templateId: 't/fstr-a', startedAt: day(1) })];
+    expect(next(two, day(1))).toBeNull();
+    expect(next(two, day(2))).toBe('t/enum');
   });
 });
 
@@ -330,6 +348,74 @@ describe('pickNext', () => {
     expect(engine.pickNext(state, { now, entries, random })).toMatchObject({
       focusSkillId: 't/comp',
       reason: 'due',
+    });
+  });
+
+  describe('with a focus', () => {
+    const skill = (id: string): Focus => ({ kind: 'skill', skillId: `t/${id}` });
+    const warmup = (id: string) => entry(id, { reason: 'warmup', scaffold: 'copy' });
+
+    it('sticks to one skill, even when another is due', () => {
+      const state = engine.replay([
+        makeAttempt({ templateId: 't/loop-a', startedAt: day(1), ...failed }),
+        makeAttempt({ templateId: 't/fstr-a', startedAt: day(8) }),
+      ]);
+      const entries = [warmup('loop'), warmup('loop')];
+      for (let i = 0; i < 6; i++) {
+        const pick = engine.pickNext(state, { now, entries, random, focus: skill('fstr') });
+        expect(pick?.focusSkillId).toBe('t/fstr');
+        entries.push(entry('fstr', { templateId: pick!.template.id, reason: pick!.reason }));
+      }
+    });
+
+    it('warms up outside the focus', () => {
+      const state = engine.replay([
+        makeAttempt({ templateId: 't/fstr-a', mode: 'placement', startedAt: day(8) }),
+        makeAttempt({ templateId: 't/loop-a', startedAt: day(1), ...failed }),
+      ]);
+      const soon = new Date(day(8));
+      const pick = engine.pickNext(state, { now: soon, entries: [], random, focus: skill('fstr') });
+      expect(pick).toMatchObject({ reason: 'warmup', focusSkillId: 't/loop' });
+    });
+
+    it('starts a chosen new skill despite the daily cap and time left', () => {
+      const state = engine.replay([
+        makeAttempt({ templateId: 't/loop-a', startedAt: day(8) }),
+        makeAttempt({ templateId: 't/fstr-a', startedAt: day(8) }),
+      ]);
+      const pick = engine.pickNext(state, {
+        now: new Date(Date.parse(day(8)) + 60 * 60_000),
+        entries: [warmup('loop'), warmup('fstr')],
+        random,
+        session: { lengthMs: 10 * 60_000, remainingMs: 60_000 },
+        focus: skill('enum'),
+      });
+      expect(pick).toMatchObject({ reason: 'introduce', focusSkillId: 't/enum' });
+    });
+
+    it('practices a started skill whose prerequisites are not ready, but not a new one', () => {
+      const state = engine.replay([makeAttempt({ templateId: 't/comp-a', ...failed })]);
+      const ctx = { now, entries: [], random };
+      expect(engine.pickNext(state, { ...ctx, focus: skill('comp') })?.focusSkillId).toBe('t/comp');
+      expect(engine.pickNext(state, { ...ctx, focus: skill('enum') })).toBeNull();
+    });
+
+    it('covers a whole area, and introduces one new skill a session there', async () => {
+      const inArea = new Set(['t/loop', 't/enum', 't/comp']);
+      const areaEngine = await createEngine({
+        ...testContent,
+        skills: testContent.skills.map((s) => ({ ...s, group: inArea.has(s.id) ? 'A' : 'B' })),
+      });
+      const state = areaEngine.replay([
+        makeAttempt({ templateId: 't/loop-a', mode: 'placement', startedAt: day(8) }),
+      ]);
+      const ctx = { now: new Date(day(8)), random, focus: { kind: 'area', area: 'A' } } as const;
+      const entries = [warmup('loop'), warmup('loop')];
+      const first = areaEngine.pickNext(state, { ...ctx, entries });
+      expect(first).toMatchObject({ reason: 'introduce', focusSkillId: 't/enum' });
+      entries.push(entry('enum', { reason: 'introduce' }));
+      const next = areaEngine.pickNext(state, { ...ctx, entries });
+      expect(next).toMatchObject({ reason: 'ahead', focusSkillId: 't/loop' });
     });
   });
 

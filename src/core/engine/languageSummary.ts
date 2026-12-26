@@ -1,5 +1,5 @@
 import type { ReviewCard } from '@/core/engine/reviewScheduler';
-import { prerequisitesReady } from '@/core/engine/selection';
+import { prerequisitesReady } from '@/core/engine/focus';
 import type { LearnerState, SkillState } from '@/core/engine/learnerState';
 import type { ContentPack, Skill } from '@/core/model/content';
 

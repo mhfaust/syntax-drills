@@ -115,6 +115,28 @@
   color: var(--text-muted);
 }
 
+.practice {
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  font-size: 13px;
+}
+
+.groupHead .practice {
+  margin-left: auto;
+}
+
+.practiceCell {
+  text-align: right;
+}
+
+.needs {
+  display: block;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 .card {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -126,7 +148,7 @@
 
 .table {
   width: 100%;
-  min-width: 760px;
+  min-width: 880px;
   border-collapse: separate;
   border-spacing: 0;
   table-layout: fixed;
@@ -157,6 +179,10 @@
 .table th:nth-child(5) {
   width: 160px;
   text-align: right;
+}
+
+.table th:nth-child(6) {
+  width: 140px;
 }
 
 .table td {

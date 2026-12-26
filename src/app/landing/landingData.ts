@@ -1,5 +1,7 @@
 import type { SharedServices } from '@/app/services';
+import { activityByDay, type DayActivity } from '@/core/engine/activity';
 import { summarizeLanguage, type LanguageSummary } from '@/core/engine/languageSummary';
+import { localDay } from '@/core/engine/progress';
 import type { LanguageId } from '@/core/model/ids';
 
 export type LanguageCard = {
@@ -9,6 +11,8 @@ export type LanguageCard = {
   summary: LanguageSummary | null;
   /** When it was last practiced; null if it never was. */
   lastPracticedAt: Date | null;
+  /** What was practiced on each day ('YYYY-MM-DD') that had any practice. */
+  activity: Map<string, DayActivity>;
 };
 
 /** Every language with the learner's progress in it. Starts no language runtimes. */
@@ -31,6 +35,7 @@ export async function loadLanguageCards({
         name,
         summary: services && summarizeLanguage(services.engine.replay(own), services.content, now),
         lastPracticedAt: last ? new Date(last.startedAt) : null,
+        activity: activityByDay(own, localDay),
       };
     }),
   );

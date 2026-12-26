@@ -20,9 +20,9 @@ import { ProgressScreen } from '@/app/progress/ProgressScreen';
 import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
 import { loadLanguageCards } from '@/app/landing/landingData';
 import { LandingScreen } from '@/app/landing/LandingScreen';
-import { ServicesProvider, type SharedServices } from '@/app/services';
+import { ServicesProvider, useServices, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
-import { orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
+import { focusFrom, orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
 import { SkillsScreen } from '@/app/skills/SkillsScreen';
 import { SummaryScreen } from '@/app/summary/SummaryScreen';
 import { LearnerProvider, useLearnerHandle } from '@/app/useLearner';
@@ -46,6 +46,7 @@ import type { SessionMode, SessionSummary } from '@/core/engine/summary';
  *   /python/reference/zip      one skill's overview
  *   /python/how-it-works       the same page as /how-it-works, with Python's header
  *   /python/practice?minutes=5 a practice session (5, 10 or 20 minutes; 10 by default)
+ *                              &focus=zip sticks to a skill, &focus=area-loops to an area
  *   /python/placement          a placement session
  *   /python/summary            the summary of the session just finished
  *
@@ -132,9 +133,6 @@ const homeRoute = createRoute({
     return (
       <HomeScreen
         learner={useLearnerHandle()}
-        onStartPractice={(minutes) =>
-          void navigate({ to: '/$lang/practice', params: { lang }, search: { minutes } })
-        }
         onStartPlacement={() => void navigate({ to: '/$lang/placement', params: { lang } })}
       />
     );
@@ -208,9 +206,10 @@ const howItWorksRoute = createRoute({
   component: () => <HowItWorksScreen header={<AppHeader />} />,
 });
 
-/* An unknown length falls back to the default rather than failing the page. */
+/* An unknown length or focus falls back to the default rather than failing the page. */
 const sessionSearch = z.object({
   minutes: z.custom<SessionMinutes>(isSessionMinutes).optional().catch(undefined),
+  focus: z.string().optional().catch(undefined),
 });
 
 function sessionRoute(path: 'practice' | 'placement', mode: SessionMode) {
@@ -221,11 +220,13 @@ function sessionRoute(path: 'practice' | 'placement', mode: SessionMode) {
     component: function SessionRoute() {
       const navigate = useNavigate();
       const { lang } = useParams({ from: '/$lang' });
-      const { minutes } = useSearch({ strict: false });
+      const { minutes, focus } = useSearch({ strict: false });
+      const { content } = useServices();
       return (
         <SessionScreen
           mode={mode}
           lengthMs={minutesToMs(minutes ?? DEFAULT_SESSION_MINUTES)}
+          focus={mode === 'practice' ? focusFrom(content, focus) : undefined}
           learner={useLearnerHandle()}
           /* Replace, so Back from the summary skips the finished session. */
           onFinish={(summary) =>

@@ -41,14 +41,16 @@ there is one.
 
 ## Using it
 
-- **Home page:** every language, with what's due and your progress in each. The logo brings you
-  back to it.
+- **Home page:** every language, with what's due and your progress in each, and which ones
+  you practiced on each day of the last 12 weeks. The logo brings you back to it.
 - **First time:** pick a language, then take the placement test (up to 15 exercises) or start
   from the beginning. You can retake it from the Practice screen while there are skills you
   haven't started.
 - **Sessions:** 5, 10 or 20 minutes, chosen when you start one. Two warm-ups (one in a
   5-minute session), then reviews and at most one new skill: two a day at most, and none
   started in a session's last 2 minutes.
+- **Focus:** a session can stick to one skill or a whole area. Choose it when you start, or use
+  the Practice buttons on the Skills and Reference screens.
 - **Levels:** each skill moves through _Copy_ (type shown code), _Fill in_ (complete the
   blanks) and _Write_ (from scratch). Misses move it down; two clean passes move it up.
 - **Keys:** <kbd>⌘</kbd><kbd>↵</kbd> checks your code, <kbd>↵</kbd> moves on after a pass.

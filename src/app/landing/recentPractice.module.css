@@ -1,0 +1,138 @@
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.chart {
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr) 104px;
+  align-items: center;
+  column-gap: 16px;
+}
+
+.name {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  font-weight: 500;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.name:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.last {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* One column per day; the days set how many there are. */
+.track {
+  position: relative;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 2px;
+}
+
+.day {
+  height: 20px;
+  border-radius: 2px;
+  background: var(--track);
+}
+
+.low {
+  background: color-mix(in srgb, var(--accent-text) 35%, var(--surface));
+}
+
+.medium {
+  background: color-mix(in srgb, var(--accent-text) 65%, var(--surface));
+}
+
+.high {
+  background: var(--accent-text);
+}
+
+.axis {
+  font-size: 12px;
+}
+
+.axis .name {
+  min-height: 24px;
+}
+
+/* A label is wider than its day, and runs on over the days after it. */
+.axis .track > span {
+  height: 18px;
+  white-space: nowrap;
+}
+
+.tooltipDay {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin-top: 14px;
+  font-size: 12px;
+}
+
+.legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend .day {
+  width: 10px;
+  height: 10px;
+}
+
+@media (max-width: 720px) {
+  .chart {
+    padding: 18px;
+  }
+
+  /* The name and when it was last practiced, with the days below. */
+  .row {
+    grid-template-columns: 1fr auto;
+  }
+
+  .track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+
+  .axis .name,
+  .axis .last {
+    display: none;
+  }
+
+  /* Leaves the last 35 of the 84 days. */
+  .track > span:nth-child(-n + 49) {
+    display: none;
+  }
+}

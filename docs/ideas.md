@@ -57,13 +57,6 @@ The same can happen within one 20-minute session.
 - Possibly the same inside a session, at an exercise boundary once only ahead practice is
   left: offer to end early. It interrupts the countdown, so home may be enough.
 
-## Weekly activity on home
-
-The redesign mockup (canvas "Syntax Drills Redesign") has a "This week" card on home: a
-bar per day of how many exercises were done, plus streak and fluent rate. All of it can be
-derived from the attempt log (`attempts.listAll`), so no new storage is needed; it only
-needs a small summary function in `src/core/engine/` and a card on the home screen.
-
 ## Per-exercise strip in a session
 
 The mockup also shows a strip of segments under the practice exercise, one per exercise
@@ -75,8 +68,6 @@ already sees each result; it would need to keep the list and expose it to the sc
 The Progress screen (`src/app/progress/`) has skills by stage, sessions and speed. Other
 charts that could join it, all derivable from `buildProgress` or the replay it does:
 
-- **Activity calendar**: a grid with one square per day shaded by exercise count, plus a
-  streak. A long-range version of the "This week" card above.
 - **Skill timeline**: one row per skill with a segment for each stage, which also shows
   skills that dropped back a stage after a miss.
 - **Typing speed over time**: the characters-per-second estimate from `updateTypingSpeed`.

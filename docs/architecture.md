@@ -149,7 +149,8 @@ Java 25. Skills that need more than Java 11 say so in their summary.
 2. The engine picks the next exercise (`selection.ts`): warm-ups (two, or one in a 5-minute
    session), then retries, then the rest of the session's new skill, then due reviews, then
    a new skill (at most one a session, two a day, and not with under 2 minutes left), then
-   practice ahead of schedule.
+   practice ahead of schedule. A session can have a focus (`focus.ts`), one skill or one area,
+   and everything but the warm-ups then sticks to it.
 3. The language runtime turns the template into a concrete exercise with a random seed
    (`instantiate`), and grades submissions (`grade`) by running the learner's code and the
    reference solution side by side and comparing results.
@@ -157,6 +158,7 @@ Java 25. Skills that need more than Java 11 say so in their summary.
    (`engine.apply`), which emits domain events.
 5. The Progress screen replays the log once more (`buildProgress` in `progress.ts`),
    recording state at the end of each day, so history needs no storage of its own.
+   The home page's Recent practice counts the same log by day (`activityByDay` in `activity.ts`).
 
 ## Routes
 
@@ -168,12 +170,13 @@ the general How it works page sit outside one:
 | --------------------------------------- | ------------------------------------------------------------------------- |
 | `/`                                     | the home page: what the app is for, and every language with your progress |
 | `/how-it-works`                         | `docs/how-it-works.md`, up to its "repo only" marker                      |
-| `/python`                               | Practice: start a session, and see what's due                             |
+| `/python`                               | Practice: start a session, see what's in it, and a map of every skill     |
 | `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
 | `/python/progress`                      | progress                                                                  |
 | `/python/reference/<skill>`             | one overview; `/python/reference` opens the first                         |
 | `/python/how-it-works`                  | the same page, with Python's header                                       |
 | `/python/practice`, `/python/placement` | a session                                                                 |
+| `/python/practice?focus=zip`            | practice sticking to one skill, or an area with `focus=area-loops`        |
 | `/python/summary`                       | the session just finished                                                 |
 
 A skill appears in a URL by its id without the language prefix (`python/zip` → `zip`;

@@ -11,6 +11,7 @@ import {
 } from '@/app/landing/landingData';
 import { LANGUAGE_INTROS } from '@/app/landing/languageIntros';
 import styles from '@/app/landing/landing.module.css';
+import { RecentPractice } from '@/app/landing/RecentPractice';
 
 type Props = {
   cards: LanguageCard[];
@@ -80,6 +81,11 @@ export function LandingScreen({ cards, now }: Props) {
             ))}
           </div>
         </section>
+
+        <RecentPractice
+          cards={cards}
+          now={now}
+        />
 
         <section
           className={styles.why}

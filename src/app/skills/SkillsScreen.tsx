@@ -1,12 +1,14 @@
 import { Link } from '@tanstack/react-router';
 import { AppHeader } from '@/app/header/AppHeader';
 import { dueLabel, SCAFFOLD_LABEL, STATUS_LABEL } from '@/app/labels';
+import { PracticeButton } from '@/app/home/PracticeButton';
 import { SkillLink } from '@/app/reference/SkillLink';
 import { useServices } from '@/app/services';
+import { skillName } from '@/app/skillRoutes';
 import styles from '@/app/skills/skills.module.css';
 import type { LearnerHandle } from '@/app/useLearner';
+import { canFocusOn, missingPrerequisites, prerequisitesReady } from '@/core/engine/focus';
 import { MASTERY, type SkillStatus } from '@/core/engine/learnerState';
-import { prerequisitesReady } from '@/core/engine/selection';
 import type { Scaffold } from '@/core/model/content';
 import type { SkillId } from '@/core/model/ids';
 
@@ -98,6 +100,13 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
                 <span>
                   {mastered} of {all.length} mastered
                 </span>
+                {all.some((s) => canFocusOn(state, s)) && (
+                  <PracticeButton
+                    state={state}
+                    focus={{ kind: 'area', area: group }}
+                    className={styles.practice}
+                  />
+                )}
               </div>
               <div className={styles.card}>
                 <table className={styles.table}>
@@ -108,6 +117,9 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
                       <th>Level</th>
                       <th>Fluent</th>
                       <th>Next review</th>
+                      <th>
+                        <span className="visually-hidden">Practice</span>
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
@@ -167,6 +179,21 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
                             </span>
                           </td>
                           <td className={due === 'Due now' ? styles.dueNow : styles.due}>{due}</td>
+                          <td className={styles.practiceCell}>
+                            {canFocusOn(state, skill) ?
+                              <PracticeButton
+                                state={state}
+                                focus={{ kind: 'skill', skillId: skill.id }}
+                                className={styles.practice}
+                              />
+                            : <span className={styles.needs}>
+                                Needs{' '}
+                                {missingPrerequisites(state, skill)
+                                  .map((id) => skillName(content, id))
+                                  .join(', ')}
+                              </span>
+                            }
+                          </td>
                         </tr>
                       );
                     })}

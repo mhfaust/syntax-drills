@@ -5,6 +5,7 @@ import { SessionClock } from '@/app/session/sessionClock';
 import { useServices } from '@/app/services';
 import type { LearnerHandle } from '@/app/useLearner';
 import { targetMs, targetParts, type Performance, type TargetParts } from '@/core/engine/fluency';
+import type { Focus } from '@/core/engine/focus';
 import type { SkillChange } from '@/core/engine/learnerState';
 import type { Pick as ExercisePick, SessionEntry } from '@/core/engine/selection';
 import { summarizeSession, type SessionMode, type SessionSummary } from '@/core/engine/summary';
@@ -53,6 +54,7 @@ export function useDrillSession(
   learner: LearnerHandle,
   onFinish: (summary: SessionSummary) => void,
   lengthMs: number,
+  focus?: Focus,
 ) {
   const { engine, runtime, clock, events, learner: who, content } = useServices();
   const [phase, setPhase] = useState<Phase>('loading');
@@ -99,7 +101,7 @@ export function useDrillSession(
     const pick =
       mode === 'placement' ?
         engine.pickPlacement(state, ctx)
-      : engine.pickNext(state, { ...ctx, now: at, session: { lengthMs, remainingMs } });
+      : engine.pickNext(state, { ...ctx, now: at, session: { lengthMs, remainingMs }, focus });
     if (!pick) {
       finish();
       return;
@@ -121,7 +123,7 @@ export function useDrillSession(
     } catch (e) {
       setError(`Could not load the next exercise (${pick.template.id}): ${String(e)}`);
     }
-  }, [clock, engine, finish, learner.state, lengthMs, mode, runtime]);
+  }, [clock, engine, finish, focus, learner.state, lengthMs, mode, runtime]);
 
   /* Start once the learner state is loaded. The ref guard keeps StrictMode from starting twice. */
   useEffect(() => {

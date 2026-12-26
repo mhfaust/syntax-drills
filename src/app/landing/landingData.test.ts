@@ -9,6 +9,7 @@ import {
 import { createLanguages } from '@/app/languages';
 import type { SharedServices } from '@/app/services';
 import { createEventBus } from '@/core/events';
+import { localDay } from '@/core/engine/progress';
 import { makeAttempt, testContent } from '@/core/engine/testFixtures';
 
 function card(name: string, due: number | null, lastPracticed?: string): LanguageCard {
@@ -17,6 +18,7 @@ function card(name: string, due: number | null, lastPracticed?: string): Languag
     name,
     summary: due === null ? null : { total: 9, notStarted: 0, learning: 9, mastered: 0, due },
     lastPracticedAt: lastPracticed ? new Date(lastPracticed) : null,
+    activity: new Map(),
   };
 }
 
@@ -49,6 +51,7 @@ describe('loadLanguageCards', () => {
       name: 'Test',
       summary: { total: 5, notStarted: 4, learning: 1, mastered: 0, due: 1 },
       lastPracticedAt: new Date('2026-01-01T10:00:00Z'),
+      activity: new Map([[localDay('2026-01-01T10:00:00Z'), { exercises: 1, sessions: 1 }]]),
     });
     expect(broken).toMatchObject({ name: 'Broken', summary: null, lastPracticedAt: null });
   });

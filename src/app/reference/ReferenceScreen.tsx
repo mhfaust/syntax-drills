@@ -2,11 +2,13 @@ import { useEffect } from 'react';
 import { Link, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
 import { AppHeader } from '@/app/header/AppHeader';
 import { STATUS_LABEL } from '@/app/labels';
+import { PracticeButton } from '@/app/home/PracticeButton';
 import { Markdown } from '@/app/reference/Markdown';
 import styles from '@/app/reference/reference.module.css';
 import { useServices } from '@/app/services';
-import { orderedSkills, skillSlug } from '@/app/skillRoutes';
+import { orderedSkills, skillName, skillSlug } from '@/app/skillRoutes';
 import type { LearnerHandle } from '@/app/useLearner';
+import { canFocusOn, missingPrerequisites } from '@/core/engine/focus';
 import type { SkillId } from '@/core/model/ids';
 
 type Props = {
@@ -48,6 +50,10 @@ export function ReferenceScreen({ learner, skillId }: Props) {
         replace: true,
       });
     function onKey(event: KeyboardEvent) {
+      /* While the practice options are open, these keys belong to the dialog. */
+      if (document.querySelector('dialog[open]')) {
+        return;
+      }
       if (event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey) {
         return;
       }
@@ -147,6 +153,20 @@ export function ReferenceScreen({ learner, skillId }: Props) {
               <span className={`${styles.status} ${styles[status]}`}>
                 {status === 'new' ? 'Not started yet' : STATUS_LABEL[status]}
               </span>
+              {learner.state &&
+                (canFocusOn(learner.state, skill) ?
+                  <PracticeButton
+                    key={skill.id}
+                    state={learner.state}
+                    focus={{ kind: 'skill', skillId: skill.id }}
+                    className={styles.practice}
+                  />
+                : <span className={styles.needs}>
+                    To practice this, first learn{' '}
+                    {missingPrerequisites(learner.state, skill)
+                      .map((id) => skillName(content, id))
+                      .join(', ')}
+                  </span>)}
             </header>
             {skill.overview ?
               <Markdown

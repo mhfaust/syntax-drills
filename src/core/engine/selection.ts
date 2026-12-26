@@ -1,4 +1,5 @@
 import type { Performance } from '@/core/engine/fluency';
+import { focusSkills, prerequisitesReady, type Focus } from '@/core/engine/focus';
 import type { LearnerState, SkillState } from '@/core/engine/learnerState';
 import { expectedSuccess, meanRating, TARGET_SUCCESS } from '@/core/engine/rating';
 import type { ContentPack, ExerciseTemplate, Scaffold, Skill } from '@/core/model/content';
@@ -35,6 +36,8 @@ export type SelectionContext = {
   random: () => number;
   /** The session's length and the time left in it. Defaults to a 10-minute session just begun. */
   session?: { lengthMs: number; remainingMs: number };
+  /** Sticks to these skills, apart from warm-ups. Defaults to every skill. */
+  focus?: Focus;
 };
 
 export const MAX_NEW_SKILLS_PER_SESSION = 1;
@@ -58,6 +61,10 @@ const AHEAD_EXCLUDE_RECENT = 3;
  *   due (skills whose review date has passed, most overdue first)
  *   introduce (start a new skill, within the per-session and per-day caps and time left)
  *   ahead (earliest-due skill, practiced early)
+ *
+ * With a focus, everything but the warm-up sticks to its skills. Started ones are practiced
+ * even if their prerequisites aren't solid. If none are started, one is introduced whatever
+ * the daily cap and time left, since there is nothing else to practice.
  */
 export function pickNext(
   state: LearnerState,
@@ -65,12 +72,14 @@ export function pickNext(
   ctx: SelectionContext,
 ): Pick | null {
   const lastSkills = new Set(ctx.entries.at(-1)?.skillIds ?? []);
+  const focused = ctx.focus && new Set(focusSkills(content, ctx.focus).map((s) => s.id));
+  const inFocus = (s: SkillState) => !focused || focused.has(s.skillId);
+  const started = (skills: Skill[]) =>
+    skills.map((s) => state.skills.get(s.id)!).filter((s) => s.status !== 'new');
   /* Started skills whose prerequisites aren't solid yet are parked until they are. */
-  const learned = content.skills
-    .filter((s) => prerequisitesReady(state, s))
-    .map((s) => state.skills.get(s.id)!)
-    .filter((s) => s.status !== 'new');
-  const byDue = [...learned].sort((a, b) => dueTime(a) - dueTime(b));
+  const reviewable = started(content.skills.filter((s) => prerequisitesReady(state, s)));
+  const learned = ctx.focus ? started(focusSkills(content, ctx.focus)) : reviewable;
+  const byDue = learned.toSorted((a, b) => dueTime(a) - dueTime(b));
 
   const usedTemplates = new Set(ctx.entries.map((i) => i.templateId));
   const make = (skill: SkillState, reason: PickReason, scaffold = skill.scaffold) =>
@@ -79,13 +88,19 @@ export function pickNext(
   const defaultLengthMs = minutesToMs(DEFAULT_SESSION_MINUTES);
   const session = ctx.session ?? { lengthMs: defaultLengthMs, remainingMs: defaultLengthMs };
 
-  /* Warm up on skills that aren't due, so the warm-up doesn't hand over a review's answer. */
+  /*
+   * Warm up on skills this session won't ask about, so the warm-up doesn't hand over the
+   * answer: ones outside the focus, then ones that aren't due.
+   */
   const warmups = warmupsFor(session.lengthMs);
   if (ctx.entries.length < warmups && ctx.entries.every((i) => i.reason === 'warmup')) {
-    const notDue = learned
+    const notDue = reviewable
       .filter((s) => dueTime(s) > ctx.now.getTime())
       .sort((a, b) => (a.lastPracticedAt ?? '').localeCompare(b.lastPracticedAt ?? ''));
-    const skill = [...notDue, ...byDue].find((s) => !lastSkills.has(s.skillId));
+    const due = reviewable.toSorted((a, b) => dueTime(a) - dueTime(b));
+    const candidates = [...notDue, ...due];
+    const outside = focused ? candidates.filter((s) => !inFocus(s)) : [];
+    const skill = [...outside, ...candidates].find((s) => !lastSkills.has(s.skillId));
     const pick = skill && make(skill, 'warmup', 'copy');
     if (pick) {
       return pick;
@@ -134,12 +149,14 @@ export function pickNext(
     }
   }
 
+  const onlyNew = ctx.focus !== undefined && learned.length === 0;
   if (
     introduced.length < MAX_NEW_SKILLS_PER_SESSION &&
-    introducedOn(state, localDay(ctx.now)) < MAX_NEW_SKILLS_PER_DAY &&
-    session.remainingMs >= MIN_TIME_TO_INTRODUCE_MS
+    (onlyNew ||
+      (introducedOn(state, localDay(ctx.now)) < MAX_NEW_SKILLS_PER_DAY &&
+        session.remainingMs >= MIN_TIME_TO_INTRODUCE_MS))
   ) {
-    for (const skill of unlockedNewSkills(state, content)) {
+    for (const skill of unlockedNewSkills(state, content).filter(inFocus)) {
       const pick = make(skill, 'introduce');
       if (pick) {
         return pick;
@@ -153,6 +170,17 @@ export function pickNext(
     byDue.find((s) => !lastSkills.has(s.skillId)) ??
     byDue[0];
   return ahead ? make(ahead, 'ahead') : null;
+}
+
+/** The new skill a session with no focus would start now; null at the daily cap or if none is unlocked. */
+export function nextNewSkill(
+  state: LearnerState,
+  content: ContentPack,
+  now: Date,
+): SkillState | null {
+  return introducedOn(state, localDay(now)) < MAX_NEW_SKILLS_PER_DAY ?
+      (unlockedNewSkills(state, content)[0] ?? null)
+    : null;
 }
 
 /** How many skills were first practiced on the given local day. */
@@ -175,17 +203,6 @@ export function unlockedNewSkills(state: LearnerState, content: ContentPack): Sk
     ...unlocked.filter((s) => s.idiomMissedAt !== null),
     ...unlocked.filter((s) => s.idiomMissedAt === null),
   ];
-}
-
-/**
- * True when every prerequisite has been learned to compose level. New skills unlock then,
- * and started skills are only reviewed then.
- */
-export function prerequisitesReady(state: LearnerState, skill: Skill): boolean {
-  return skill.prerequisites.every((p) => {
-    const prereq = state.skills.get(p);
-    return prereq !== undefined && prereq.status !== 'new' && prereq.scaffold === 'compose';
-  });
 }
 
 export function pickFor(
