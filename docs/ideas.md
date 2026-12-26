@@ -2,6 +2,23 @@
 
 Improvements to consider later. Nothing here is planned or built yet.
 
+## A page about privacy and security
+
+A page of its own that tells people who might use the app how it keeps their data private and
+secure. In plain language first, with technical detail for those who want it.
+
+- **What it can say today**: there's no account, and practice history stays in the browser. The code
+  they write runs in their browser, limited in what it can contact, and Java runs apart from their history
+  (see [architecture.md](architecture.md#security-policies)).
+- **If sync is built**: it's optional, and history is encrypted before it's sent, so our server can't read
+  it. The page could also hold the [privacy notice](sync-design.md#privacy-notice) that sync needs.
+- **Be honest about the limits**: anyone who can use their browser can see their history, clearing browser
+  data deletes it, the host sees IP addresses, and Java is loaded from another company's servers, which
+  can see the Java code being checked.
+- **Claim only what's built and tested**, and update the page in the same change as anything it
+  describes.
+- Likely place: beside How it works, linked from the home page and from the sync dialog.
+
 ## Resuming a session after a reload
 
 A session lives only in memory, so closing or reloading the tab (paused or not) loses the
