@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Connect, Plugin, ResolvedConfig } from 'vite';
 import { defineConfig } from 'vitest/config';
+import { syncServer } from './server/vitePlugin.ts';
 import { appPolicy, headersFor } from './src/securityPolicies.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -44,7 +45,7 @@ function securityPolicies(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), securityPolicies()],
+  plugins: [react(), securityPolicies(), syncServer(path.join(root, '.data/sync.db'))],
   resolve: {
     alias: {
       '@': path.join(root, 'src'),
@@ -67,6 +68,6 @@ export default defineConfig({
     },
   },
   test: {
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.ts'],
+    include: ['src/**/*.test.ts', 'server/**/*.test.ts', 'scripts/**/*.test.ts'],
   },
 });

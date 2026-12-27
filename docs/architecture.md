@@ -25,6 +25,7 @@ src/
                         screen), session, summary, skills, progress, reference, editor;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
+server/                 the sync API, which the app doesn't use yet (see sync-design.md)
 content/<language>/core/ skills.yaml + templates/*.yaml + overviews/<skill-id>.md
 scripts/                validate-content.ts; validation/ has shared and per-language checks
 ```

@@ -5,6 +5,7 @@
  *   languages/   language runtimes; may import core/model and core/ports only
  *   adapters/    storage, identity; may import core/model and core/ports only
  *   app/         React UI; may import core/ but never languages/ or adapters/ directly
+ *   ../server/   the sync API; shares nothing with src/, only the format of its requests
  *   composition-root.ts and main.tsx wire everything together and may import anything
  */
 module.exports = {
@@ -32,6 +33,18 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/app/' },
       to: { path: '^src/(languages|adapters|composition-root)' },
+    },
+    {
+      name: 'server-and-app-are-separate',
+      severity: 'error',
+      from: { path: '^server/' },
+      to: { path: '^src/' },
+    },
+    {
+      name: 'app-and-server-are-separate',
+      severity: 'error',
+      from: { path: '^src/' },
+      to: { path: '^server/' },
     },
     {
       name: 'no-circular',

@@ -1,6 +1,7 @@
 # Sync design
 
-**Status: proposed, nothing built yet.** This replaces the
+**Status: the server is built and runs locally** (step 2 of the [build order](#build-order)). The app
+doesn't use it yet. This replaces the
 [local server design](sync-design-local.md), which is kept for reference.
 
 Optional sync, so a learner can practice in several browsers and on several devices with one history.
@@ -170,22 +171,25 @@ The live site was then tested in Chrome and Firefox, with the same results. See
 
 JSON over HTTPS, under `/api/v1`. `Authorization: Bearer <accessToken>` says which vault
 a request is for. There are no cookies, so another site can't act as the learner,
-and no CORS headers.
+and no CORS headers. The API answers only at the app's own address, not at the one that runs Java, which
+the same deployment serves.
 
-| Request                                  | Does                                                          |
-| ---------------------------------------- | ------------------------------------------------------------- |
-| `POST /api/v1/vault`                     | Creates the vault for the token in the header. Safe to repeat |
-| `GET /api/v1/vault`                      | Checks a code when a browser joins                            |
-| `DELETE /api/v1/vault`                   | Erases every item and marks the vault as deleted              |
-| `POST /api/v1/items`                     | Adds up to 500 items                                          |
-| `GET /api/v1/items?after=1234&limit=500` | Returns items in the order the server received them           |
+`accessToken` is 32 bytes, and it, the hidden ids, nonces and data are all sent as base64url without padding.
+
+| Request                                  | Does                                                             |
+| ---------------------------------------- | ---------------------------------------------------------------- |
+| `POST /api/v1/vault`                     | Creates the vault for the token in the header. Safe to repeat    |
+| `GET /api/v1/vault`                      | Checks a code when a browser joins                               |
+| `DELETE /api/v1/vault`                   | Erases every item and marks the vault as deleted. Safe to repeat |
+| `POST /api/v1/items`                     | Adds up to 500 items                                             |
+| `GET /api/v1/items?after=1234&limit=500` | Returns items in the order the server received them              |
 
 Creating and checking a vault return `{ "vaultId": "…", "itemCount": 0 }`.
 
 **Sending items**
 
 ```json
-{ "items": [{ "v": 1, "id": "<hidden id>", "nonce": "<base64>", "data": "<base64>" }] }
+{ "items": [{ "v": 1, "id": "<hidden id>", "nonce": "<base64url>", "data": "<base64url>" }] }
 ```
 
 ```json
@@ -194,7 +198,8 @@ Creating and checking a vault return `{ "vaultId": "…", "itemCount": 0 }`.
 
 - `stored` includes items the server already had, so sending a batch twice is safe. The first copy is
   kept.
-- One bad item doesn't fail the batch. The browser keeps a rejected attempt but stops sending it.
+- One bad item doesn't fail the batch. The browser keeps a rejected attempt but stops sending it. The
+  reason is `too_large` or `invalid`.
 
 **Receiving items**
 
@@ -215,12 +220,15 @@ ends a page early if it has to.
 
 | Status   | Meaning                            | What the browser does                                                                                        |
 | -------- | ---------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| 400, 401 | A malformed request or token       | Nothing useful: it's a bug in the app                                                                        |
+| 403      | Not the app's address              | The same                                                                                                     |
 | 404      | No such vault                      | When joining: _"No synced history for this code"_. Otherwise it asks whether to upload again or stop syncing |
 | 410      | Deleted, or replaced by a new code | Stops syncing, keeps local history and says why                                                              |
 | 413, 507 | Batch too large, or vault full     | Sends smaller batches, or says the vault is full                                                             |
 | 429, 5xx | Too busy, or something broke       | Keeps its queue and tries again later, waiting longer each time                                              |
 
-A reply that isn't JSON counts as a server error.
+The `code` tells apart replies with the same status: a missing vault is `no_vault`, and a path that doesn't
+exist is `not_found`. A reply that isn't JSON counts as a server error.
 
 **Only the learner can create a vault.** Sending items never does. Otherwise a browser that had been
 offline could bring back history that was deleted elsewhere.
@@ -235,7 +243,6 @@ CREATE TABLE vaults (
   token_hash      BLOB NOT NULL UNIQUE,
   item_count      INTEGER NOT NULL DEFAULT 0,
   bytes           INTEGER NOT NULL DEFAULT 0,
-  last_used_month TEXT NOT NULL,         -- '2026-12', no finer, for retention
   deleted         INTEGER NOT NULL DEFAULT 0
 );
 
@@ -249,10 +256,11 @@ CREATE TABLE items (
   UNIQUE (vault_id, item_id)
 );
 CREATE INDEX items_by_vault ON items (vault_id, seq);
+-- and a trigger that keeps item_count and bytes right as items are added
 ```
 
 - **Deleting a vault** removes its items and sets `deleted`. The row stays, so other browsers learn that it
-  was deleted. It holds nothing but a random id, a hash, the month and zeroed counts.
+  was deleted. It holds nothing but a random id, a hash and zeroed counts.
 - **Queries go behind a small interface**, so the database can be replaced. PostgreSQL would need more care
   with the cursor, since simultaneous writes can finish out of order. SQLite does one write at a time.
 - **If the database is lost, we start an empty one** instead of restoring a backup, which could bring back
@@ -326,7 +334,8 @@ Other browsers get a 410 and ask for the new code. Attempts they hadn't sent are
 
 ## Limits against abuse
 
-Anyone can create a vault, so there have to be limits. These are starting points:
+Anyone can create a vault, so there have to be limits. These are starting points. **Only the first two are
+built**, since there is one user so far. The rest are needed [before inviting others](#before-inviting-others).
 
 | Limit                         | Value                                                                            |
 | ----------------------------- | -------------------------------------------------------------------------------- |
@@ -354,7 +363,8 @@ errors to an outside service.
 ## Where the code goes
 
 - `api/`: the Vercel functions, kept thin.
-- `server/`: request handling, limits and the SQL store. It imports nothing from `src/`.
+- `server/` (built): request handling, limits and the SQL store. It imports nothing from `src/`. The SQL store uses
+  `@libsql/client`, which opens both a local file and Turso.
 - `src/core/ports/`: a small interface for turning sync on and off, its status, and "pull now".
 - `src/adapters/sync/`: the code, encryption, API client and syncing.
 - `src/adapters/storage/`: the new IndexedDB stores.
@@ -366,7 +376,8 @@ errors to an outside service.
 ## Development and deployment
 
 - **`npm run dev` stays on port 5199 and needs no cloud account.** A small Vite plugin, like the one that
-  serves Pyodide, runs the same `server/` code against a local SQLite file that git ignores.
+  serves Pyodide, runs the same `server/` code against `.data/sync.db`, which git ignores. The API is at
+  `localhost` only, since `127.0.0.1` is Java's address.
 - **Three separate databases:** the local file, one for preview deployments, and production. Only
   production deployments get the production password.
 - **Vercel functions and the Turso database go in the same region**, since each request makes several queries.
@@ -385,12 +396,20 @@ errors to an outside service.
 ## Build order
 
 1. Isolate the code runners. **Done**, and tested on the live site.
-2. The server, running locally: vaults, items, deletion
-   and limits.
+2. The server, running locally: vaults, items, deletion and size limits. **Done.**
 3. Encryption, the new IndexedDB stores and syncing.
-4. The screens: turn on, join, status, change code, stop and delete.
+4. The screens: turn on, join, status, stop and delete.
 5. Deploy with the menu entry hidden, and use it for real across a few browsers.
-6. The privacy notice, then show sync to everyone.
+6. Everything in the next list, then show sync to everyone.
+
+### Before inviting others
+
+Left out for now, because there is one user:
+
+- the daily limit on new vaults, the limit on the whole database and the firewall rule
+- deleting vaults that aren't used, which needs a `last_used_month` column ('2026-12', no finer)
+- changing the code, and joining by QR code
+- the privacy notice, and whether we need a data processing agreement
 
 The app can be public without sync at any point. When sync ships, update [privacy.md](privacy.md), "Everything stays
 in your browser" in [how-it-works.md](how-it-works.md), and the hosting and login rows in
