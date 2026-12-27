@@ -1,0 +1,109 @@
+# Privacy and security
+
+## The short version
+
+- **There's no account.** The app never asks for your name, email or anything else about you.
+- **Your practice history stays in your browser.** It isn't sent to us, so we can't see it.
+- **There are no ads, cookies or analytics.**
+- **The code you write runs on your own computer**, and is kept from sending your history to other
+  websites.
+
+Since we don't have a copy of your history, we can't restore it either. Use **Export history** to back
+it up.
+
+## What the app saves
+
+The app saves a record of each exercise in your browser's storage: the code you wrote, how long it took
+and the mistakes you made. It also saves your theme and session length.
+
+All of it belongs to one browser on one device. A different browser starts with an empty history, and
+so does a private window, which forgets everything when you close it.
+
+## What other companies can see
+
+Like any website, the app has to be downloaded from somewhere. That shows a company your IP address,
+your browser's type and which files you asked for, which can reveal the language you opened.
+
+| Company              | When                         | Why                                       |
+| -------------------- | ---------------------------- | ----------------------------------------- |
+| Vercel               | When you open or use the app | It hosts the app                          |
+| Leaning Technologies | Only when you open Java      | It makes CheerpJ, which runs Java for you |
+
+Neither one is sent your practice history.
+
+## How your code is kept in check
+
+Your answers run in your browser, in a separate worker for each kind of code. Your browser enforces
+strict limits on what each worker can contact:
+
+| Language         | What its code can contact             |
+| ---------------- | ------------------------------------- |
+| JavaScript, Bash | Nothing                               |
+| Python, SQL      | Only this app's own address           |
+| Java             | Its own address and CheerpJ's servers |
+
+This matters most if you paste in code that someone else wrote. It can't send your history to them.
+
+It could still damage the history saved in this browser, though. Read code before you run it, here as
+anywhere, and export your history now and then.
+
+## Why Java is separate
+
+Java needs CheerpJ, a program that comes from another company's servers. So the app runs it at a web
+address of its own. Browsers keep each address's storage apart, so CheerpJ can't read your history.
+
+It does handle the Java code you write, because running that code is its job. CheerpJ runs in your
+browser, but it can also contact its own servers, so we can't promise that your Java code never leaves
+your computer. Don't put anything private in it.
+
+## What this doesn't protect against
+
+- **People who use your browser.** Your history isn't locked or encrypted there.
+- **Browser extensions and harmful software** on your computer. They may be able to read what any website
+  shows or saves.
+- **Changes to the app itself.** You get the latest version each time you open it, so you're trusting
+  whoever publishes it, as with any website.
+
+We've tested these protections ourselves in Chrome, Firefox and Safari. No outside security expert has
+reviewed them.
+
+## Keeping or deleting your history
+
+- **To back it up or move it**, open the **History** menu on a Practice screen. Export history saves a
+  file, and Import history adds one to the browser you're using. The file isn't encrypted, and it
+  includes the code you wrote.
+- **To delete it**, clear this site's data in your browser's settings. We have no copy to delete.
+- **It can also disappear by itself.** Clearing your browsing data removes it, and some browsers, such as
+  Safari, may delete a site's data if you don't visit for a while.
+
+## The technical details
+
+- History is in IndexedDB. The theme and session length are in localStorage.
+- Each worker is served with its own Content Security Policy, which blocks every connection that isn't
+  listed. The app's pages have one too, and only run the app's own scripts.
+- Java runs in a hidden frame on a different origin. It exchanges messages with the app, and each side
+  checks where messages come from.
+- Other websites can't show the app inside their own pages.
+- Everything is sent over HTTPS.
+
+## Questions and problems
+
+The code is public, so you can check any of this: github.com/mhfaust/syntax-drills. You can also open an
+issue there with a question. Issues are public, so leave out anything private.
+
+<!-- repo only: the app's Privacy page stops here -->
+
+## Keeping this page true
+
+The app shows this file as its Privacy and security page. Claim only what is built and tested, and change
+the page together with anything it describes:
+
+| Claim                                 | Where it comes from                                                       |
+| ------------------------------------- | ------------------------------------------------------------------------- |
+| What each language's code can contact | `src/securityPolicies.ts`; a test compares it with the table above        |
+| Java's separate address               | `src/languages/java/runner`                                               |
+| What is saved                         | `src/core/model/attempt.ts`, `src/app/theme.ts`, `sessionLengthChoice.ts` |
+| No cookies or analytics               | nothing adds them, including Vercel's own analytics, which is optional    |
+
+If sync is built, most of this page changes. See the [privacy notice](sync-design.md#privacy-notice) in
+its design.

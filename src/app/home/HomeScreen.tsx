@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import { Link } from '@tanstack/react-router';
 import { AppHeader } from '@/app/header/AppHeader';
 import { GetStarted } from '@/app/home/GetStarted';
 import styles from '@/app/home/home.module.css';
@@ -116,6 +117,12 @@ export function HomeScreen({ learner, onStartPlacement }: Props) {
           >
             Import history
           </button>
+          <Link
+            to="/privacy"
+            className="button"
+          >
+            Privacy and security
+          </Link>
         </div>
         <input
           ref={fileInput}

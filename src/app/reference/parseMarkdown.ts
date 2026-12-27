@@ -1,5 +1,5 @@
 /*
- * The small Markdown subset that skill overviews and the How it works page use: headings,
+ * The small Markdown subset that skill overviews and the app's docs pages use: headings,
  * paragraphs, bullet and numbered lists, tables, quotes and fenced code blocks. Inline formatting (`code`, **bold**) is left in
  * the text for the renderer. Shared by the reference screen and the content validator, so
  * both agree on what counts as a code block.

@@ -58,7 +58,7 @@
   flex-direction: column;
 }
 
-.menu button {
+.menu :is(button, a) {
   justify-content: flex-start;
   border-color: transparent;
   min-height: 40px;

@@ -193,13 +193,14 @@ Java 25. Skills that need more than Java 11 say so in their summary.
 ## Routes
 
 Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes). The
-language is the first segment, so each language gets its own subtree. Only the home page and
-the general How it works page sit outside one:
+language is the first segment, so each language gets its own subtree. Only the home page,
+the general How it works page and the Privacy page sit outside one:
 
 | URL                                     | Screen                                                                    |
 | --------------------------------------- | ------------------------------------------------------------------------- |
 | `/`                                     | the home page: what the app is for, and every language with your progress |
 | `/how-it-works`                         | `docs/how-it-works.md`, up to its "repo only" marker                      |
+| `/privacy`                              | `docs/privacy.md`, the same way                                           |
 | `/python`                               | Practice: start a session, see what's in it, and a map of every skill     |
 | `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
 | `/python/progress`                      | progress                                                                  |

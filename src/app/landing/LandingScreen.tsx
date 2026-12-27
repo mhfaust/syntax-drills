@@ -151,6 +151,12 @@ export function LandingScreen({ cards, now }: Props) {
             Each skill comes back for review around the time you're likely to forget it. Your
             answers are run and checked in your browser, and your history stays there too.
           </p>
+          <Link
+            to="/privacy"
+            className={styles.textLink}
+          >
+            Privacy and security
+          </Link>
         </section>
       </main>
     </div>

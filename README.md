@@ -84,4 +84,5 @@ also needs an overview card in `content/<language>/core/overviews/<skill-id>.md`
 
 - [How it works](docs/how-it-works.md): how the app scores answers, picks exercises, schedules
   reviews and decides you've mastered a skill, in plain language.
+- [Privacy and security](docs/privacy.md): what the app stores, who can see it, and how it's protected.
 - [Architecture](docs/architecture.md): how the code is put together.

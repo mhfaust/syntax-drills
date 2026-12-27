@@ -12,10 +12,11 @@ import {
   useSearch,
 } from '@tanstack/react-router';
 import { z } from 'zod';
+import { HOW_IT_WORKS, PRIVACY } from '@/app/doc-page/docPages';
+import { DocScreen } from '@/app/doc-page/DocScreen';
 import { AppHeader } from '@/app/header/AppHeader';
 import { HeaderFrame } from '@/app/header/HeaderFrame';
 import { HomeScreen } from '@/app/home/HomeScreen';
-import { HowItWorksScreen } from '@/app/how-it-works/HowItWorksScreen';
 import { ProgressScreen } from '@/app/progress/ProgressScreen';
 import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
 import { loadLanguageCards } from '@/app/landing/landingData';
@@ -35,10 +36,11 @@ import {
 import type { SessionMode, SessionSummary } from '@/core/engine/summary';
 
 /*
- * Every screen has a URL. Apart from the first two, the language is the first segment:
+ * Every screen has a URL. Apart from the first three, the language is the first segment:
  *
  *   /                          the home page: what the app is for, and every language
  *   /how-it-works              how the app teaches, scores and schedules
+ *   /privacy                   what the app stores, who can see it, and how it's protected
  *   /python                    Python's Practice screen, where sessions start
  *   /python/skills?filter=due  skills table, optionally filtered by status
  *   /python/progress           progress charts
@@ -90,7 +92,23 @@ const indexRoute = createRoute({
 const generalHowItWorksRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/how-it-works',
-  component: () => <HowItWorksScreen header={<HeaderFrame />} />,
+  component: () => (
+    <DocScreen
+      page={HOW_IT_WORKS}
+      header={<HeaderFrame />}
+    />
+  ),
+});
+
+const privacyRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/privacy',
+  component: () => (
+    <DocScreen
+      page={PRIVACY}
+      header={<HeaderFrame />}
+    />
+  ),
 });
 
 /**
@@ -203,7 +221,12 @@ const referenceRoute = createRoute({
 const howItWorksRoute = createRoute({
   getParentRoute: () => languageRoute,
   path: 'how-it-works',
-  component: () => <HowItWorksScreen header={<AppHeader />} />,
+  component: () => (
+    <DocScreen
+      page={HOW_IT_WORKS}
+      header={<AppHeader />}
+    />
+  ),
 });
 
 /* An unknown length or focus falls back to the default rather than failing the page. */
@@ -291,6 +314,7 @@ function NotFound() {
 const routeTree = rootRoute.addChildren([
   indexRoute,
   generalHowItWorksRoute,
+  privacyRoute,
   languageRoute.addChildren([
     homeRoute,
     skillsRoute,

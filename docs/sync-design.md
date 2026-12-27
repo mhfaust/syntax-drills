@@ -164,7 +164,7 @@ in a prototype and then with the app's own code:
 - **A sandboxed frame on the app's own address doesn't work.** It would have avoided a second address, but
   the browser gives it no storage, and CheerpJ never finishes loading.
 
-This was all on local addresses, so repeat the checks on the real ones. See
+The live site was then tested in Chrome and Firefox, with the same results. See
 [architecture.md](architecture.md#java) for how it's set up.
 
 ## API
@@ -342,6 +342,7 @@ existing ones. The app and local history would keep working.
 
 ## Privacy notice
 
+The app's [Privacy page](privacy.md) describes the app without sync, and has to change when sync ships.
 Needed before launch, in plain language: what is stored and where, that Vercel and Turso process it,
 what the server can see, how long it is kept, how to delete it, and how to contact us.
 
@@ -384,7 +385,7 @@ errors to an outside service.
 
 ## Build order
 
-1. Isolate the code runners. Done, except on the real addresses.
+1. Isolate the code runners. **Done**, and tested on the live site.
 2. Stop Python code from reaching the API, then the server, running locally: vaults, items, deletion
    and limits.
 3. Encryption, the new IndexedDB stores and syncing.
@@ -392,8 +393,8 @@ errors to an outside service.
 5. Deploy with the menu entry hidden, and use it for real across a few browsers.
 6. The privacy notice, then show sync to everyone.
 
-The app can be public without sync at any point. When sync ships, update "Everything stays in your browser"
-in [how-it-works.md](how-it-works.md), and the hosting and login rows in
+The app can be public without sync at any point. When sync ships, update [privacy.md](privacy.md), "Everything stays
+in your browser" in [how-it-works.md](how-it-works.md), and the hosting and login rows in
 [architecture.md](architecture.md).
 
 ## Later

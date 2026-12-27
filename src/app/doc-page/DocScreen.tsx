@@ -1,28 +1,29 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
-import { HOW_IT_WORKS } from '@/app/how-it-works/howItWorks';
-import styles from '@/app/how-it-works/howItWorks.module.css';
+import type { DocPage } from '@/app/doc-page/docPages';
+import styles from '@/app/doc-page/docScreen.module.css';
 import { Markdown } from '@/app/reference/Markdown';
 
 type Props = {
+  page: DocPage;
   /** A language's header, or the home page's when no language is open. */
   header: ReactNode;
 };
 
-/** How the app teaches, scores and schedules, in plain language. The same for every language. */
-export function HowItWorksScreen({ header }: Props) {
+/** A page written in docs/, with links to its sections. */
+export function DocScreen({ page, header }: Props) {
   return (
     <div className={styles.page}>
       {header}
       <main className={styles.main}>
-        <h1>{HOW_IT_WORKS.title}</h1>
+        <h1>{page.title}</h1>
         <div className={styles.layout}>
           <nav
             className={styles.contents}
             aria-label="On this page"
           >
             <ul>
-              {HOW_IT_WORKS.sections.map((section) => (
+              {page.sections.map((section) => (
                 <li key={section.id}>
                   <Link
                     to="."
@@ -37,7 +38,7 @@ export function HowItWorksScreen({ header }: Props) {
             </ul>
           </nav>
           <Markdown
-            source={HOW_IT_WORKS.body}
+            source={page.body}
             className={styles.article}
           />
         </div>
