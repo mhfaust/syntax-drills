@@ -4,6 +4,7 @@ import type { EventBus } from '@/core/events';
 import type { Clock } from '@/core/ports/clock';
 import type { Learner } from '@/core/ports/identity';
 import type { AttemptStore } from '@/core/ports/stores';
+import type { Sync } from '@/core/ports/sync';
 
 /**
  * Everything the UI depends on, typed by ports only. The concrete implementations are
@@ -12,6 +13,7 @@ import type { AttemptStore } from '@/core/ports/stores';
 export type SharedServices = {
   learner: Learner;
   attempts: AttemptStore;
+  sync: Sync;
   events: EventBus;
   clock: Clock;
   languages: Languages;

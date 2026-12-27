@@ -20,12 +20,12 @@ src/
   languages/bash/       just-bash worker, Bash harness (grade), runtime
   languages/javascript/ JavaScript worker, harness (parse, run, grade), runtime
   languages/python/     Python harness (generate + grade), runtime
-  adapters/             IndexedDB attempt store, local identity
+  adapters/             IndexedDB attempt store, syncing, local identity
   app/                  React UI: landing (the home page), home (a language's Practice
                         screen), session, summary, skills, progress, reference, editor;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
-server/                 the sync API, which the app doesn't use yet (see sync-design.md)
+server/                 the sync API; there are no screens to turn sync on yet (see sync-design.md)
 content/<language>/core/ skills.yaml + templates/*.yaml + overviews/<skill-id>.md
 scripts/                validate-content.ts; validation/ has shared and per-language checks
 ```

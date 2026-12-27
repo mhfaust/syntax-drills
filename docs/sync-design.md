@@ -1,7 +1,7 @@
 # Sync design
 
-**Status: the server is built and runs locally** (step 2 of the [build order](#build-order)). The app
-doesn't use it yet. This replaces the
+**Status: the server and the syncing are built, and work locally** (step 3 of the
+[build order](#build-order)). There are no screens for it yet, so nobody can turn it on. This replaces the
 [local server design](sync-design-local.md), which is kept for reference.
 
 Optional sync, so a learner can practice in several browsers and on several devices with one history.
@@ -85,7 +85,10 @@ the sync server"_.
 The code is 24 characters: 22 random ones (110 bits) and 2 that catch typos. It uses the Crockford
 base32 alphabet, which leaves out letters that look like digits. Case and dashes don't matter.
 
-The browser derives three values from it with HKDF-SHA-256, using a different label for each. A slow
+The check characters catch any two wrong characters and any two that were swapped.
+
+The browser derives three values from the 24 characters, without dashes, with HKDF-SHA-256, no salt and a
+different label for each (`syntax-drills/v1/access-token`, `…/encryption-key` and `…/id-key`). A slow
 password hash isn't needed, because the code is random and too long to guess.
 
 | Value           | Used for                              | Sent to the server |
@@ -101,7 +104,7 @@ password hash isn't needed, because the code is random and too long to guess.
 - **Attempt ids are hidden.** They are ULIDs, which contain the time they were made. The server gets
   `HMAC-SHA-256(idKey, attempt.id)` instead. Every browser computes the same value, so duplicates are
   still recognized.
-- **Attempts are padded** to the next full KB before encryption, so their size says little about the code
+- **Attempts are padded** with spaces to the next full KB before encryption, so their size says little about the code
   that was typed.
 
 All of this is in the browser's built-in Web Crypto, so it needs no library. It works only over HTTPS or
@@ -224,7 +227,7 @@ ends a page early if it has to.
 | 403      | Not the app's address              | The same                                                                                                     |
 | 404      | No such vault                      | When joining: _"No synced history for this code"_. Otherwise it asks whether to upload again or stop syncing |
 | 410      | Deleted, or replaced by a new code | Stops syncing, keeps local history and says why                                                              |
-| 413, 507 | Batch too large, or vault full     | Sends smaller batches, or says the vault is full                                                             |
+| 413, 507 | Batch too large, or vault full     | Says the vault is full, and keeps receiving. Batches are made small enough never to get a 413                |
 | 429, 5xx | Too busy, or something broke       | Keeps its queue and tries again later, waiting longer each time                                              |
 
 The `code` tells apart replies with the same status: a missing vault is `no_vault`, and a path that doesn't
@@ -280,12 +283,12 @@ IndexedDB goes from version 1 to 2, with two new stores:
 
 - An attempt and its outbox entry are written in one transaction, so neither can exist alone.
 - The cursor is saved in the same transaction as the attempts it covers.
-- **Joining pulls first**, then puts every local attempt the server didn't have in the outbox.
+- **Joining puts every local attempt in the outbox**, then pulls first, which takes out the ones the server
+  has. An interruption at any point loses nothing.
 - **If `vaultId` changes**, the vault was made again, so the browser joins it from the start.
-- Imported attempts go in the outbox. Import and pull both skip ids the browser already has; import
-  replaces them today.
+- Imported attempts go in the outbox. Import and pull both skip ids the browser already has.
 - With several tabs open, a Web Lock lets only one sync at a time. A tab still running the old version
-  has to close before the database can be upgraded, and the app should say so.
+  has to close before the database can be upgraded, and the app says so.
 
 Theme and session length stay in each browser.
 
@@ -304,9 +307,8 @@ Since old and new versions of the app will meet:
 3. A browser that pulls a version it doesn't know keeps the attempt, leaves it out of the replay, and
    says that the app needs updating.
 
-The server can't check attempts, so the browser does: it validates each one with a zod schema after
-decrypting it, and sets aside any that fail. Import should use the same schema. Today it checks only
-the file's `format` and that `attempts` is a list.
+The server can't check attempts, so the browser does: it validates each one with a zod schema
+(`core/model/attemptFormat.ts`) after decrypting it, and skips any that fail. Import uses the same schema.
 
 ## When the browser syncs
 
@@ -365,10 +367,10 @@ errors to an outside service.
 - `api/`: the Vercel functions, kept thin.
 - `server/` (built): request handling, limits and the SQL store. It imports nothing from `src/`. The SQL store uses
   `@libsql/client`, which opens both a local file and Turso.
-- `src/core/ports/`: a small interface for turning sync on and off, its status, and "pull now".
-- `src/adapters/sync/`: the code, encryption, API client and syncing.
-- `src/adapters/storage/`: the new IndexedDB stores.
-- `composition-root.ts`: wires them together.
+- `src/core/ports/sync.ts` (built): a small interface for turning sync on and off, its status, and "sync now".
+- `src/adapters/sync/` (built): the code, encryption, API client and syncing.
+- `src/adapters/storage/` (built): the new IndexedDB stores.
+- `composition-root.ts` (built): wires them together, and decides when to sync.
 
 `vercel.json` has to leave `/api/` out of its rewrite. Otherwise an unknown API path answers with
 `index.html` and a 200.
@@ -397,7 +399,7 @@ errors to an outside service.
 
 1. Isolate the code runners. **Done**, and tested on the live site.
 2. The server, running locally: vaults, items, deletion and size limits. **Done.**
-3. Encryption, the new IndexedDB stores and syncing.
+3. Encryption, the new IndexedDB stores and syncing. **Done.**
 4. The screens: turn on, join, status, stop and delete.
 5. Deploy with the menu entry hidden, and use it for real across a few browsers.
 6. Everything in the next list, then show sync to everyone.

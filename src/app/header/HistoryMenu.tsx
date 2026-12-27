@@ -2,7 +2,7 @@ import { useRef } from 'react';
 import { Link, useRouteContext, useRouter } from '@tanstack/react-router';
 import styles from '@/app/header/header.module.css';
 import { useOptionalLearnerHandle } from '@/app/useLearner';
-import type { Attempt } from '@/core/model/attempt';
+import { readAttempt } from '@/core/model/attemptFormat';
 
 const EXPORT_FORMAT = 'syntax-drills/attempts';
 
@@ -16,7 +16,7 @@ type Props = {
  * it's called Menu, and holds the app's other links too.
  */
 export function HistoryMenu({ onNotice }: Props) {
-  const { attempts, learner: who, clock } = useRouteContext({ from: '__root__' }).services;
+  const { attempts, learner: who, clock, sync } = useRouteContext({ from: '__root__' }).services;
   const learner = useOptionalLearnerHandle();
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -39,16 +39,19 @@ export function HistoryMenu({ onNotice }: Props) {
 
   async function importLog(file: File) {
     try {
-      const data = JSON.parse(await file.text()) as { format?: string; attempts?: Attempt[] };
+      const data = JSON.parse(await file.text()) as { format?: string; attempts?: unknown[] };
       if (data.format !== EXPORT_FORMAT || !Array.isArray(data.attempts)) {
         throw new Error('not an export file');
       }
-      /* Imported attempts belong to whoever is practicing here now. */
-      await attempts.putMany(data.attempts.map((a) => ({ ...a, learnerId: who.id })));
+      const valid = data.attempts
+        .map((raw) => readAttempt(raw, who.id))
+        .filter((attempt) => attempt !== null);
+      const added = await attempts.addMissing(valid);
+      void sync.push();
       /* The open language's state, and what routes loaded, such as the home page's counts. */
       await learner?.reload();
       await router.invalidate();
-      onNotice(`Imported ${data.attempts.length} attempts.`);
+      onNotice(importResult(added, valid.length - added, data.attempts.length - valid.length));
     } catch (error) {
       onNotice(`Import failed: ${String(error)}`);
     }
@@ -121,4 +124,14 @@ export function HistoryMenu({ onNotice }: Props) {
       />
     </>
   );
+}
+
+function importResult(added: number, alreadyHere: number, unreadable: number): string {
+  return [
+    `Imported ${added} ${added === 1 ? 'attempt' : 'attempts'}.`,
+    alreadyHere > 0 && `${alreadyHere} already here.`,
+    unreadable > 0 && `Skipped ${unreadable} that couldn't be read.`,
+  ]
+    .filter((part) => part !== false)
+    .join(' ');
 }

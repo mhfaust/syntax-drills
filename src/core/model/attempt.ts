@@ -15,6 +15,8 @@ export type AttemptMode = 'warmup' | 'practice' | 'placement';
  * (skill state, schedules, mastery, summaries) is derived by replaying them.
  */
 export type Attempt = {
+  /** The format's version; missing means 1 (see attemptFormat.ts). */
+  v?: number;
   id: AttemptId;
   learnerId: LearnerId;
   languageId: LanguageId;

@@ -4,6 +4,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';
 import { router } from '@/app/router';
+import type { SharedServices } from '@/app/services';
 import '@/app/styles/global.css';
 import { startTheme } from '@/app/theme';
 import { watchVersion } from '@/app/version';
@@ -14,8 +15,17 @@ watchVersion();
 
 const root = createRoot(document.getElementById('root')!);
 
-createServices().then(
-  (services) =>
+let services: SharedServices | null = null;
+let blocked = false;
+
+function render() {
+  if (blocked) {
+    root.render(
+      <p className="fatal">
+        Syntax Drills has been updated. Close its other tabs to continue here.
+      </p>,
+    );
+  } else if (services) {
     root.render(
       <StrictMode>
         <RouterProvider
@@ -23,6 +33,19 @@ createServices().then(
           context={{ services }}
         />
       </StrictMode>,
-    ),
+    );
+  }
+}
+
+createServices({
+  onBlocked(now) {
+    blocked = now;
+    render();
+  },
+}).then(
+  (created) => {
+    services = created;
+    render();
+  },
   (error: unknown) => root.render(<pre className="fatal">Could not start: {String(error)}</pre>),
 );

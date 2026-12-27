@@ -1,25 +1,41 @@
+import {
+  addMissing,
+  ATTEMPTS,
+  BY_LEARNER,
+  OUTBOX,
+  request,
+  SYNC,
+  SYNC_STATE,
+  write,
+} from '@/adapters/storage/indexeddb/database';
 import type { Attempt } from '@/core/model/attempt';
+import { isReadable, type StoredAttempt } from '@/core/model/attemptFormat';
 import type { LanguageId, LearnerId } from '@/core/model/ids';
 import type { AttemptStore } from '@/core/ports/stores';
 
-const DB_NAME = 'syntax-drills';
-const DB_VERSION = 1;
-const STORE = 'attempts';
-const BY_LEARNER = 'byLearner';
-
-/** The attempt log in the browser's IndexedDB. Lives only in this browser profile. */
+/**
+ * The attempt log in the browser's IndexedDB. While sync is on, everything added here also goes
+ * in the outbox, in the same transaction, so nothing can be saved without being sent later.
+ */
 export class IndexedDbAttemptStore implements AttemptStore {
-  private db: Promise<IDBDatabase> | null = null;
+  private readonly db: Promise<IDBDatabase>;
 
-  async add(attempt: Attempt): Promise<void> {
-    await this.write((store) => store.add(attempt));
+  constructor(db: Promise<IDBDatabase>) {
+    this.db = db;
   }
 
-  async putMany(attempts: Attempt[]): Promise<void> {
-    await this.write((store) => {
-      for (const attempt of attempts) {
-        store.put(attempt);
-      }
+  async add(attempt: Attempt): Promise<void> {
+    await write(await this.db, [ATTEMPTS, OUTBOX, SYNC], async (tx) => {
+      await request(tx.objectStore(ATTEMPTS).add(attempt));
+      await putInOutbox(tx, [attempt.id]);
+    });
+  }
+
+  async addMissing(attempts: readonly StoredAttempt[]): Promise<number> {
+    return write(await this.db, [ATTEMPTS, OUTBOX, SYNC], async (tx) => {
+      const added = await addMissing(tx, attempts);
+      await putInOutbox(tx, added);
+      return added.length;
     });
   }
 
@@ -28,44 +44,21 @@ export class IndexedDbAttemptStore implements AttemptStore {
   }
 
   async listAll(learnerId: LearnerId): Promise<Attempt[]> {
-    const db = await this.open();
-    const attempts = await request<Attempt[]>(
-      db.transaction(STORE).objectStore(STORE).index(BY_LEARNER).getAll(learnerId),
+    const db = await this.db;
+    const attempts = await request<StoredAttempt[]>(
+      db.transaction(ATTEMPTS).objectStore(ATTEMPTS).index(BY_LEARNER).getAll(learnerId),
     );
     /* ULIDs sort by creation time; startedAt breaks ties from imported data. */
-    return attempts.sort(
-      (a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id),
-    );
-  }
-
-  private async write(fn: (store: IDBObjectStore) => void): Promise<void> {
-    const db = await this.open();
-    const tx = db.transaction(STORE, 'readwrite');
-    fn(tx.objectStore(STORE));
-    await new Promise<void>((resolve, reject) => {
-      tx.oncomplete = () => resolve();
-      tx.onerror = () => reject(tx.error);
-      tx.onabort = () => reject(tx.error);
-    });
-  }
-
-  private open(): Promise<IDBDatabase> {
-    this.db ??= new Promise((resolve, reject) => {
-      const req = indexedDB.open(DB_NAME, DB_VERSION);
-      req.onupgradeneeded = () => {
-        const store = req.result.createObjectStore(STORE, { keyPath: 'id' });
-        store.createIndex(BY_LEARNER, 'learnerId');
-      };
-      req.onsuccess = () => resolve(req.result);
-      req.onerror = () => reject(req.error);
-    });
-    return this.db;
+    return attempts
+      .filter(isReadable)
+      .sort((a, b) => a.startedAt.localeCompare(b.startedAt) || a.id.localeCompare(b.id));
   }
 }
 
-function request<T>(req: IDBRequest): Promise<T> {
-  return new Promise((resolve, reject) => {
-    req.onsuccess = () => resolve(req.result as T);
-    req.onerror = () => reject(req.error);
-  });
+async function putInOutbox(tx: IDBTransaction, ids: readonly string[]): Promise<void> {
+  if ((await request(tx.objectStore(SYNC).getKey(SYNC_STATE))) !== undefined) {
+    for (const id of ids) {
+      tx.objectStore(OUTBOX).put(true, id);
+    }
+  }
 }

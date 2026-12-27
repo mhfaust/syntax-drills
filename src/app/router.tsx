@@ -22,8 +22,10 @@ import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
 import { loadLanguageCards } from '@/app/landing/landingData';
 import { LandingScreen } from '@/app/landing/LandingScreen';
 import { currentPath } from '@/app/oldUrls';
+import { RefreshOnSync } from '@/app/RefreshOnSync';
 import { ServicesProvider, useServices, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
+import { SyncFirst } from '@/app/session/SyncFirst';
 import { focusFrom, orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
 import { SkillsScreen } from '@/app/skills/SkillsScreen';
 import { SummaryScreen } from '@/app/summary/SummaryScreen';
@@ -75,6 +77,7 @@ const rootRoute = createRootRouteWithContext<RouterContext>()({
   component: () => (
     <>
       <UpdateNotice />
+      <RefreshOnSync />
       <Outlet />
     </>
   ),
@@ -254,22 +257,25 @@ function sessionRoute(path: 'practice' | 'placement', mode: SessionMode) {
       const { lang } = useParams({ from: '/lang/$lang' });
       const { minutes, focus } = useSearch({ strict: false });
       const { content } = useServices();
+      const learner = useLearnerHandle();
       return (
-        <SessionScreen
-          mode={mode}
-          lengthMs={minutesToMs(minutes ?? DEFAULT_SESSION_MINUTES)}
-          focus={mode === 'practice' ? focusFrom(content, focus) : undefined}
-          learner={useLearnerHandle()}
-          /* Replace, so Back from the summary skips the finished session. */
-          onFinish={(summary) =>
-            void navigate({
-              to: '/lang/$lang/summary',
-              params: { lang },
-              state: { summary },
-              replace: true,
-            })
-          }
-        />
+        <SyncFirst learner={learner}>
+          <SessionScreen
+            mode={mode}
+            lengthMs={minutesToMs(minutes ?? DEFAULT_SESSION_MINUTES)}
+            focus={mode === 'practice' ? focusFrom(content, focus) : undefined}
+            learner={learner}
+            /* Replace, so Back from the summary skips the finished session. */
+            onFinish={(summary) =>
+              void navigate({
+                to: '/lang/$lang/summary',
+                params: { lang },
+                state: { summary },
+                replace: true,
+              })
+            }
+          />
+        </SyncFirst>
       );
     },
   });

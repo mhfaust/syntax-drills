@@ -5,7 +5,7 @@ import type { Attempt } from '@/core/model/attempt';
 import type { SessionId } from '@/core/model/ids';
 
 /*
- * Domain events. Nothing listens yet; gamification, analytics and sync will subscribe here
+ * Domain events. Sync listens (see composition-root.ts), and gamification can subscribe here too
  * instead of being wired into the session flow.
  */
 export type DomainEvent =
