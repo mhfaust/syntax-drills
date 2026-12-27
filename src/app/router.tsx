@@ -17,6 +17,8 @@ import { DocScreen } from '@/app/doc-page/DocScreen';
 import { AppHeader } from '@/app/header/AppHeader';
 import { HeaderFrame } from '@/app/header/HeaderFrame';
 import { HomeScreen } from '@/app/home/HomeScreen';
+import { LoadError } from '@/app/notices/LoadError';
+import { UpdateNotice } from '@/app/notices/UpdateNotice';
 import { ProgressScreen } from '@/app/progress/ProgressScreen';
 import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
 import { loadLanguageCards } from '@/app/landing/landingData';
@@ -68,7 +70,12 @@ declare module '@tanstack/react-router' {
 type RouterContext = { services: SharedServices };
 
 const rootRoute = createRootRouteWithContext<RouterContext>()({
-  component: Outlet,
+  component: () => (
+    <>
+      <UpdateNotice />
+      <Outlet />
+    </>
+  ),
   notFoundComponent: NotFound,
 });
 
@@ -292,10 +299,6 @@ const summaryRoute = createRoute({
     );
   },
 });
-
-function LoadError({ error }: { error: unknown }) {
-  return <pre className="fatal">Something went wrong: {String(error)}</pre>;
-}
 
 function NotFound() {
   return (

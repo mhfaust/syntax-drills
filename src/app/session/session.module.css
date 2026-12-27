@@ -90,15 +90,10 @@
   padding: 40px 24px 72px;
 }
 
-.loading,
-.error {
+.loading {
   padding: 48px 0;
   text-align: center;
   color: var(--text-muted);
-}
-
-.error {
-  color: var(--danger);
 }
 
 .paused {

@@ -56,17 +56,22 @@ export class HarnessWorker<HarnessName extends string> {
    */
   restart(): void {
     const harnesses = [...this.loading.keys()];
+    this.discard(new WorkerReplaced());
+    for (const harness of harnesses) {
+      /* A failure here surfaces in the next call, which awaits the same promise. */
+      this.ready(harness).catch(() => {});
+    }
+  }
+
+  /** Ends the worker and everything waiting on it. The next call starts a new one. */
+  private discard(reason: Error): void {
     this.worker?.terminate();
     this.worker = null;
     this.loading.clear();
     const waiting = [...this.pending.values()];
     this.pending.clear();
     for (const call of waiting) {
-      call.reject(new WorkerReplaced());
-    }
-    for (const harness of harnesses) {
-      /* A failure here surfaces in the next call, which awaits the same promise. */
-      this.ready(harness).catch(() => {});
+      call.reject(reason);
     }
   }
 
@@ -86,8 +91,15 @@ export class HarnessWorker<HarnessName extends string> {
     let loading = this.loading.get(harness);
     if (!loading) {
       /* The first load downloads a whole language runtime, so this has no timeout. */
-      loading = this.send({ type: 'load', harness }, null);
-      this.loading.set(harness, loading);
+      const started = this.send({ type: 'load', harness }, null);
+      loading = started;
+      this.loading.set(harness, started);
+      /* A worker that failed to load stays broken, so trying again needs a new one. */
+      started.catch(() => {
+        if (this.loading.get(harness) === started) {
+          this.discard(new WorkerReplaced());
+        }
+      });
     }
     return loading;
   }
@@ -125,10 +137,8 @@ export class HarnessWorker<HarnessName extends string> {
     worker.onmessage = (event: MessageEvent<WorkerResponse>) => this.receive(event.data);
     /* A worker that can't start never answers, so fail what's waiting on it. */
     worker.onerror = (event) => {
-      const waiting = [...this.pending.values()];
-      this.pending.clear();
-      for (const call of waiting) {
-        call.reject(new Error(`The worker failed: ${event.message || 'it could not start'}`));
+      if (this.worker === worker && this.pending.size > 0) {
+        this.discard(new Error(`The worker failed: ${event.message || 'it could not start'}`));
       }
     };
     return worker;

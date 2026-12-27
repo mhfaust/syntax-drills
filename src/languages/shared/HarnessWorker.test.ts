@@ -10,6 +10,7 @@ class FakeWorker {
   onerror: ((event: { message: string }) => void) | null = null;
   requests: WorkerRequest<Harness>[] = [];
   terminated = false;
+  failLoads = false;
   private stuck = false;
 
   postMessage(request: WorkerRequest<Harness>) {
@@ -20,7 +21,9 @@ class FakeWorker {
     }
     const result = request.type === 'load' ? null : `${request.harness}:${request.method}`;
     queueMicrotask(() => {
-      if (!this.terminated) {
+      if (this.failLoads && request.type === 'load') {
+        this.onmessage?.({ data: { id: request.id, ok: false, error: 'offline' } });
+      } else if (!this.terminated) {
         this.onmessage?.({ data: { id: request.id, ok: true, result } });
       }
     });
@@ -32,13 +35,16 @@ class FakeWorker {
 }
 
 let workers: FakeWorker[];
+let failLoads: boolean;
 let worker: HarnessWorker<Harness>;
 
 beforeEach(() => {
   vi.useFakeTimers();
   workers = [];
+  failLoads = false;
   worker = new HarnessWorker<Harness>(() => {
     const fake = new FakeWorker();
+    fake.failLoads = failLoads;
     workers.push(fake);
     return fake as unknown as Worker;
   });
@@ -102,5 +108,27 @@ describe('HarnessWorker', () => {
     await vi.advanceTimersByTimeAsync(0);
     workers[0]!.onerror!({ message: 'no such file' });
     await waiting;
+  });
+
+  it('starts a new worker for the next call after one breaks', async () => {
+    await worker.load('python');
+    const waiting = expect(worker.call('python', 'hang', [], null)).rejects.toThrow('no such file');
+    await vi.advanceTimersByTimeAsync(0);
+    workers[0]!.onerror!({ message: 'no such file' });
+    await waiting;
+    expect(workers[0]!.terminated).toBe(true);
+    expect(await worker.call('python', 'grade', [], 100)).toBe('python:grade');
+    expect(workers).toHaveLength(2);
+  });
+
+  it('tries again with a new worker after a load fails, for every language', async () => {
+    failLoads = true;
+    const both = [worker.load('python'), worker.load('other')];
+    await expect(both[0]).rejects.toThrow('offline');
+    await expect(both[1]).rejects.toThrow('offline');
+    expect(workers.every((w) => w.terminated)).toBe(true);
+    failLoads = false;
+    expect(await worker.call('python', 'grade', [], 100)).toBe('python:grade');
+    expect(await worker.call('other', 'grade', [], 100)).toBe('other:grade');
   });
 });

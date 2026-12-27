@@ -11,6 +11,7 @@ import {
   SCAFFOLD_LABEL,
   seconds,
 } from '@/app/labels';
+import { SessionProblem } from '@/app/notices/SessionProblem';
 import { Prose } from '@/app/Prose';
 import { useServices } from '@/app/services';
 import { DataTable } from '@/app/session/DataTable';
@@ -74,6 +75,12 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
     : Math.min(1, session.elapsedMs / lengthMs);
   const timingScale = pass ? Math.max(pass.totalMs, pass.targetMs) * TIMING_HEADROOM : 1;
   const fluent = pass?.performance === 'fluent';
+  const problem = session.error && (
+    <SessionProblem
+      error={session.error}
+      onRetry={() => session.retry(code.current)}
+    />
+  );
 
   return (
     <div className={styles.page}>
@@ -136,11 +143,9 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
       </header>
 
       <div className={styles.main}>
-        {session.error && <p className={styles.error}>{session.error}</p>}
+        {!current && problem}
 
-        {!current && !session.error && (
-          <p className={styles.loading}>Starting {content.languageName}…</p>
-        )}
+        {!current && !problem && <p className={styles.loading}>Starting {content.languageName}…</p>}
 
         {paused && !openSkill && (
           <section
@@ -292,7 +297,9 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
               </div>
             </section>
 
-            {failed && (
+            {problem}
+
+            {failed && !problem && (
               <section
                 className={styles.feedbackError}
                 role="alert"

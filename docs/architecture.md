@@ -195,6 +195,18 @@ Java 25. Skills that need more than Java 11 say so in their summary.
    recording state at the end of each day, so history needs no storage of its own.
    The home page's Recent practice counts the same log by day (`activityByDay` in `activity.ts`).
 
+### When the app fails
+
+- **During a session**, a failed check, save or load shows a message with a Try again button
+  (`SessionProblem.tsx`). It doesn't use up a try, and the time until the next key or try isn't
+  counted.
+- **A language worker that fails** to load or stops working is thrown away, so the next call starts
+  a new one (`HarnessWorker.ts`).
+- **After an update**, files of the build before it are gone, so a page that was already open can fail. The
+  page compares its entry script with the live one (`version.ts`) when something fails to load, when
+  the learner comes back to it, and every 30 minutes. If they differ it asks for a reload. In a session it
+  only asks if something fails, because reloading ends the session.
+
 ## Routes
 
 Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes). The

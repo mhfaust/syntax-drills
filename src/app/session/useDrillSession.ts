@@ -23,6 +23,9 @@ export const MAX_SUBMISSIONS = 3;
  * Practice can be paused in `passed` and `retype`, once the attempt is recorded and before
  * the next exercise is shown. That stops the session clock but leaves every attempt's own
  * timing alone.
+ *
+ * If the app itself fails, `error` says so and the phase goes back to the one before, except that a
+ * failed load stays in `loading`. `retry` tries again.
  */
 export type Phase = 'loading' | 'working' | 'grading' | 'passed' | 'retype' | 'done';
 
@@ -46,6 +49,9 @@ export type PassInfo = {
   idiomFlags: string[];
 };
 
+/** The app failed, not the learner. Whatever it was can be tried again. */
+export type SessionError = { kind: 'check' | 'save' | 'load'; detail: string };
+
 type Result = { attempt: Attempt; performance: Performance; cps: number };
 type Timing = ReturnType<KeystrokeTimer['snapshot']>;
 
@@ -60,7 +66,7 @@ export function useDrillSession(
   const [phase, setPhase] = useState<Phase>('loading');
   const [current, setCurrent] = useState<CurrentExercise | null>(null);
   const [pass, setPass] = useState<PassInfo | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<SessionError | null>(null);
   const [now, setNow] = useState(() => clock.now());
   const [paused, setPaused] = useState(false);
 
@@ -91,6 +97,7 @@ export function useDrillSession(
     }
     setPhase('loading');
     setPass(null);
+    setError(null);
     const at = clock.now();
     const remainingMs = lengthMs - s.clock.elapsedMs(at);
     if (mode === 'practice' && remainingMs <= 0) {
@@ -121,7 +128,7 @@ export function useDrillSession(
       });
       setPhase('working');
     } catch (e) {
-      setError(`Could not load the next exercise (${pick.template.id}): ${String(e)}`);
+      setError({ kind: 'load', detail: `${pick.template.id}: ${String(e)}` });
     }
   }, [clock, engine, finish, focus, learner.state, lengthMs, mode, runtime]);
 
@@ -252,12 +259,21 @@ export function useDrillSession(
       const retyping = phase === 'retype';
       /* Timed at submit, so the time spent grading isn't counted as the learner's. */
       const timing = current.timer.snapshot();
+      const submittedAt = performance.now();
       setPhase('grading');
+      setError(null);
+      /* Back to how it was before this submission, so it isn't counted. */
+      const undo = (kind: SessionError['kind'], e: unknown) => {
+        current.timer.stopFrom(submittedAt);
+        setCurrent(current);
+        setError({ kind, detail: String(e) });
+        setPhase(phase);
+      };
       let result: GradeResult;
       try {
         result = await runtime.grade(current.exercise, code);
       } catch (e) {
-        setError(`Grading failed: ${String(e)}`);
+        undo('check', e);
         return;
       }
 
@@ -280,31 +296,35 @@ export function useDrillSession(
       };
       setCurrent(updated);
 
-      if (result.outcome === 'pass') {
-        const { attempt, performance, cps } = await record(
-          updated,
-          {
-            passed: true,
-            revealed: false,
+      try {
+        if (result.outcome === 'pass') {
+          const { attempt, performance, cps } = await record(
+            updated,
+            {
+              passed: true,
+              revealed: false,
+              idiomFlags: result.idiomFlags,
+              finalCode: code,
+              submissions: updated.submissions,
+              errorClasses: updated.errorClasses,
+            },
+            timing,
+          );
+          setPass({
+            performance,
+            totalMs: attempt.totalMs,
+            targetMs: targetMs(attempt.scaffold, attempt.targetChars, cps),
+            targetParts: targetParts(attempt.scaffold, attempt.targetChars, cps),
             idiomFlags: result.idiomFlags,
-            finalCode: code,
-            submissions: updated.submissions,
-            errorClasses: updated.errorClasses,
-          },
-          timing,
-        );
-        setPass({
-          performance,
-          totalMs: attempt.totalMs,
-          targetMs: targetMs(attempt.scaffold, attempt.targetChars, cps),
-          targetParts: targetParts(attempt.scaffold, attempt.targetChars, cps),
-          idiomFlags: result.idiomFlags,
-        });
-        setPhase('passed');
-      } else if (updated.submissions >= MAX_SUBMISSIONS) {
-        await reveal(updated, code, timing);
-      } else {
-        setPhase('working');
+          });
+          setPhase('passed');
+        } else if (updated.submissions >= MAX_SUBMISSIONS) {
+          await reveal(updated, code, timing);
+        } else {
+          setPhase('working');
+        }
+      } catch (e) {
+        undo('save', e);
       }
     },
     [current, next, paused, phase, record, reveal, runtime],
@@ -324,9 +344,12 @@ export function useDrillSession(
     submit,
     reveal: (code: string) => {
       if (current && phase === 'working') {
-        void reveal(current, code);
+        setError(null);
+        reveal(current, code).catch((e: unknown) => setError({ kind: 'save', detail: String(e) }));
       }
     },
+    /** Tries again whatever failed. */
+    retry: (code: string) => void (error?.kind === 'load' ? loadNext() : submit(code)),
     next,
     end: finish,
   };

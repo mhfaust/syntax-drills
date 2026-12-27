@@ -6,9 +6,11 @@ import { RouterProvider } from '@tanstack/react-router';
 import { router } from '@/app/router';
 import '@/app/styles/global.css';
 import { startTheme } from '@/app/theme';
+import { watchVersion } from '@/app/version';
 import { createServices } from '@/composition-root';
 
 startTheme();
+watchVersion();
 
 const root = createRoot(document.getElementById('root')!);
 

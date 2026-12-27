@@ -51,7 +51,8 @@ export function createLanguages(
       /* Start the runtime downloading right away; the first exercise needs it. */
       if (!started.has(id)) {
         started.add(id);
-        void services.runtime.load();
+        /* If this fails, the first exercise tries again and shows the error. */
+        services.runtime.load().catch(() => {});
       }
       return services;
     },
