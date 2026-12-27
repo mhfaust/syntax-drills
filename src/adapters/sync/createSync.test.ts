@@ -269,7 +269,34 @@ describe('deleting the synced history', () => {
   });
 });
 
+describe('opening the app again', () => {
+  it('knows the last status before it has reached the server', async () => {
+    const { a } = await pair();
+    a.network.online = false;
+    await a.attempts.add(attempt());
+    const reopened = browser(a.factory);
+    await reopened.sync.ready();
+    expect(reopened.sync.status()).toEqual({
+      on: true,
+      busy: false,
+      syncedAt: at,
+      waiting: 1,
+      problem: null,
+    });
+    expect(reopened.sent).toEqual([]);
+  });
+});
+
 describe('stopping', () => {
+  it('also dismisses that the synced history was deleted', async () => {
+    const { a, b } = await pair();
+    await a.sync.deleteSynced();
+    await b.sync.syncNow();
+    expect(b.sync.status()).toEqual({ on: false, deleted: true });
+    await b.sync.stop();
+    expect(b.sync.status()).toEqual({ on: false, deleted: false });
+  });
+
   it('forgets the code here and leaves the other browser syncing', async () => {
     const { a, b, code } = await pair();
     await a.sync.stop();

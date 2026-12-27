@@ -37,6 +37,7 @@ export function createSync({ storage, learnerId, clock, fetch, exclusively }: Op
   const statusListeners = new Set<() => void>();
   const receivedListeners = new Set<() => void>();
 
+  let remembered: Promise<void> | null = null;
   let requested: 'push' | 'full' | null = null;
   let running: Promise<void> | null = null;
   let failures = 0;
@@ -45,6 +46,32 @@ export function createSync({ storage, learnerId, clock, fetch, exclusively }: Op
   function setStatus(next: SyncStatus) {
     status = next;
     statusListeners.forEach((notify) => notify());
+  }
+
+  /** Outside the lock, which another tab may hold for as long as its request takes. */
+  async function remember(): Promise<void> {
+    try {
+      const { state, deleted } = await storage.read();
+      const { syncedAt } = state ?? {};
+      setStatus(
+        syncedAt === undefined ?
+          { on: false, deleted }
+        : {
+            on: true,
+            busy: false,
+            syncedAt,
+            waiting: await storage.waitingCount(),
+            problem: null,
+          },
+      );
+    } catch (error) {
+      console.error('Sync:', error);
+    }
+  }
+
+  function ready(): Promise<void> {
+    remembered ??= remember();
+    return remembered;
   }
 
   async function connect(code: string) {
@@ -62,6 +89,7 @@ export function createSync({ storage, learnerId, clock, fetch, exclusively }: Op
 
   /** One pass at a time. Asking during a pass adds one more after it. */
   async function drain(): Promise<void> {
+    await ready();
     while (requested) {
       const kind = requested;
       requested = null;
@@ -268,6 +296,7 @@ export function createSync({ storage, learnerId, clock, fetch, exclusively }: Op
 
   return {
     status: () => status,
+    ready,
     subscribe(listener) {
       statusListeners.add(listener);
       return () => statusListeners.delete(listener);

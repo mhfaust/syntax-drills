@@ -1,7 +1,7 @@
 # Sync design
 
-**Status: the server and the syncing are built, and work locally** (step 3 of the
-[build order](#build-order)). There are no screens for it yet, so nobody can turn it on. This replaces the
+**Status: sync is built and works locally** (step 4 of the [build order](#build-order)). It isn't deployed
+yet. This replaces the
 [local server design](sync-design-local.md), which is kept for reference.
 
 Optional sync, so a learner can practice in several browsers and on several devices with one history.
@@ -37,12 +37,15 @@ browser B: IndexedDB ──encrypt──▶ │  /api/v1         │ ◀──�
 
 ## What the learner sees
 
-Sync lives in the History menu. The wording here is a draft.
+Everything is on the Sync page, `/sync` (`src/app/sync/`). The History menu links to it and shows the
+current state in one line. A dot on the menu's button says that syncing can't go on without the learner.
+For now the hosted app's menu has the link only in browsers that already sync, so elsewhere it starts by
+opening `/sync`.
 
 **Off, the default.** The menu says _"Saved in this browser only"_ and offers _"Sync with other
-browsers"_. The app may mention sync once, after a few sessions, but never on a first visit.
+browsers"_.
 
-**Turning it on** opens one dialog:
+**Turning it on** takes one step:
 
 > **Sync your history**
 >
@@ -51,34 +54,34 @@ browsers"_. The app may mention sync once, after a few sessions, but never on a 
 >
 > `K7QF-9M2X-TR4H-W8PD-3VNC-6JYA`
 >
-> [Copy] [Download] [Show QR code]
+> [Copy] [Download]
 >
 > ☐ I've saved my code
 >
 > [Turn on sync]
 
-The dialog links to the [privacy notice](#privacy-notice). Nothing is sent before the last button. The
-code is in a password field, so password managers can offer to save it.
+Nothing is sent before the last button. The code is also in a hidden password field, so password managers
+can offer to save it.
 
-**Adding a browser.** The learner chooses _"I have a sync code"_ and enters it, or scans the QR code on a
-phone. The app always asks before combining: _"Combine the 40 exercises here with the synced history?
-Only continue if this is your own code."_ See [Joining by link](#joining-by-link) for why.
+**Adding a browser.** The learner chooses _"I have a sync code"_ and enters it. The app always says how many
+exercises each side has and asks before combining: _"Only continue if this is your own code."_ See
+[Joining by link](#joining-by-link) for why.
 
 **Day to day** the menu shows _"Synced 2 minutes ago"_, _"3 exercises waiting to send"_ or _"Can't reach
 the sync server"_.
 
-| Situation                               | What happens                                                              |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| The code has a typo                     | The app says so before contacting the server                              |
-| The code is lost, a browser still syncs | _"Show my sync code"_ in that browser                                     |
-| The code and every browser are lost     | The history is gone, unless there is an export                            |
-| Someone else has the code               | _"Change my code"_ makes a new one. It can't undo what was already copied |
+| Situation                               | What happens                                                                     |
+| --------------------------------------- | -------------------------------------------------------------------------------- |
+| The code has a typo                     | The app says so before contacting the server                                     |
+| The code is lost, a browser still syncs | _"Show my sync code"_ in that browser                                            |
+| The code and every browser are lost     | The history is gone, unless there is an export                                   |
+| Someone else has the code               | Later, _"Change my code"_ makes a new one. It can't undo what was already copied |
 
 **Leaving** has two separate choices, and neither removes history from any browser:
 
 - **Stop syncing this browser** forgets the code here. Other browsers carry on. If attempts are still
   waiting, the app offers to send them first.
-- **Delete my synced data** erases the server's copy and stops sync in every browser.
+- **Delete synced history** erases the server's copy and stops sync in every browser.
 
 ## Sync code and encryption
 
@@ -400,7 +403,7 @@ errors to an outside service.
 1. Isolate the code runners. **Done**, and tested on the live site.
 2. The server, running locally: vaults, items, deletion and size limits. **Done.**
 3. Encryption, the new IndexedDB stores and syncing. **Done.**
-4. The screens: turn on, join, status, stop and delete.
+4. The screens: turn on, join, status, stop and delete. **Done.**
 5. Deploy with the menu entry hidden, and use it for real across a few browsers.
 6. Everything in the next list, then show sync to everyone.
 
@@ -411,7 +414,9 @@ Left out for now, because there is one user:
 - the daily limit on new vaults, the limit on the whole database and the firewall rule
 - deleting vaults that aren't used, which needs a `last_used_month` column ('2026-12', no finer)
 - changing the code, and joining by QR code
-- the privacy notice, and whether we need a data processing agreement
+- offering sync in the hosted app's menu (`OFFERED` in `SyncMenuItem.tsx`), and mentioning it once after a
+  few sessions, but never on a first visit
+- the privacy notice, linked from the Sync page, and whether we need a data processing agreement
 
 The app can be public without sync at any point. When sync ships, update [privacy.md](privacy.md), "Everything stays
 in your browser" in [how-it-works.md](how-it-works.md), and the hosting and login rows in

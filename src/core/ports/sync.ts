@@ -1,6 +1,8 @@
 /** Keeps this browser's history the same as in the learner's other browsers. Off by default. */
 export interface Sync {
   status(): SyncStatus;
+  /** Resolves once the status is what this browser remembers, without waiting for the server. */
+  ready(): Promise<void>;
   /** Calls back when the status changes. Returns a function that stops it. */
   subscribe(listener: () => void): () => void;
   /** Calls back when attempts from other browsers have been added here. */
@@ -19,7 +21,7 @@ export interface Sync {
   lookUp(code: string): Promise<{ itemCount: number }>;
   /** Combines this browser's history with a code's. */
   join(code: string): Promise<void>;
-  /** Forgets the code here. No history is removed anywhere. */
+  /** Forgets the code here, or that the synced history was deleted. No history is removed. */
   stop(): Promise<void>;
   /** Erases the server's copy, which stops sync in every browser. None loses its history. */
   deleteSynced(): Promise<void>;

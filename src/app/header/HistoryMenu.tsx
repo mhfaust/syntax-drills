@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { Link, useRouteContext, useRouter } from '@tanstack/react-router';
 import styles from '@/app/header/header.module.css';
+import { SyncAlert, SyncMenuItem } from '@/app/sync/SyncMenuItem';
 import { useOptionalLearnerHandle } from '@/app/useLearner';
 import { readAttempt } from '@/core/model/attemptFormat';
 
@@ -65,6 +66,7 @@ export function HistoryMenu({ onNotice }: Props) {
       >
         <span className={styles.wideOnly}>History</span>
         <span className={styles.narrowOnly}>Menu</span>
+        <SyncAlert />
         <svg
           aria-hidden="true"
           width="14"
@@ -92,6 +94,7 @@ export function HistoryMenu({ onNotice }: Props) {
         >
           How it works
         </Link>
+        <SyncMenuItem onFollow={() => menu.current?.hidePopover()} />
         <button
           onClick={() => {
             menu.current?.hidePopover();

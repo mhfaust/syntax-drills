@@ -29,6 +29,7 @@ import { SyncFirst } from '@/app/session/SyncFirst';
 import { focusFrom, orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
 import { SkillsScreen } from '@/app/skills/SkillsScreen';
 import { SummaryScreen } from '@/app/summary/SummaryScreen';
+import { SyncScreen } from '@/app/sync/SyncScreen';
 import { LearnerProvider, useLearnerHandle } from '@/app/useLearner';
 import {
   DEFAULT_SESSION_MINUTES,
@@ -45,6 +46,7 @@ import type { SessionMode, SessionSummary } from '@/core/engine/summary';
  *   /                               the home page: what the app is for, and every language
  *   /how-it-works                   how the app teaches, scores and schedules
  *   /privacy                        what the app stores, who can see it, and how it's protected
+ *   /sync                           share one history between browsers
  *   /lang                           → redirects to the home page's languages
  *   /lang/python                    Python's Practice screen, where sessions start
  *   /lang/python/skills?filter=due  skills table, optionally filtered by status
@@ -132,6 +134,14 @@ const oldUrlRoute = createRoute({
     }
     throw redirect({ to, search: location.search, hash: location.hash, replace: true });
   },
+});
+
+const syncRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sync',
+  /* So the page doesn't first say that sync is off. */
+  beforeLoad: ({ context }) => context.services.sync.ready(),
+  component: SyncScreen,
 });
 
 /**
@@ -326,6 +336,7 @@ const routeTree = rootRoute.addChildren([
   indexRoute,
   howItWorksRoute,
   privacyRoute,
+  syncRoute,
   languagesRoute,
   oldUrlRoute,
   languageRoute.addChildren([

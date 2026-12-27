@@ -22,10 +22,10 @@ src/
   languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, syncing, local identity
   app/                  React UI: landing (the home page), home (a language's Practice
-                        screen), session, summary, skills, progress, reference, editor;
+                        screen), session, summary, skills, progress, reference, sync, editor;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
-server/                 the sync API; there are no screens to turn sync on yet (see sync-design.md)
+server/                 the sync API (see sync-design.md)
 content/<language>/core/ skills.yaml + templates/*.yaml + overviews/<skill-id>.md
 scripts/                validate-content.ts; validation/ has shared and per-language checks
 ```
@@ -219,6 +219,7 @@ is for pages about the whole app:
 | `/`                                               | the home page: what the app is for, and every language with your progress |
 | `/how-it-works`                                   | `docs/how-it-works.md`, up to its "repo only" marker                      |
 | `/privacy`                                        | `docs/privacy.md`, the same way                                           |
+| `/sync`                                           | share one history between browsers                                        |
 | `/lang`                                           | redirects to the languages on the home page                               |
 | `/lang/python`                                    | Practice: start a session, see what's in it, and a map of every skill     |
 | `/lang/python/skills?filter=new`                  | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
