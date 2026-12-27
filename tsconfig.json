@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "jsx": "react-jsx",
     "types": ["vite/client", "node"],
     "strict": true,
@@ -20,5 +21,5 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "scripts", "server", "vite.config.ts"]
+  "include": ["src", "scripts", "server", "api", "vite.config.ts"]
 }

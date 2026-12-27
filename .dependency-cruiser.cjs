@@ -6,6 +6,7 @@
  *   adapters/    storage, identity; may import core/model and core/ports only
  *   app/         React UI; may import core/ but never languages/ or adapters/ directly
  *   ../server/   the sync API; shares nothing with src/, only the format of its requests
+ *   ../api/      Vercel's entry points to server/
  *   composition-root.ts and main.tsx wire everything together and may import anything
  */
 module.exports = {
@@ -37,14 +38,14 @@ module.exports = {
     {
       name: 'server-and-app-are-separate',
       severity: 'error',
-      from: { path: '^server/' },
+      from: { path: '^(server|api)/' },
       to: { path: '^src/' },
     },
     {
       name: 'app-and-server-are-separate',
       severity: 'error',
       from: { path: '^src/' },
-      to: { path: '^server/' },
+      to: { path: '^(server|api)/' },
     },
     {
       name: 'no-circular',

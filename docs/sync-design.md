@@ -367,7 +367,8 @@ errors to an outside service.
 
 ## Where the code goes
 
-- `api/`: the Vercel functions, kept thin.
+- `api/` (built): the Vercel functions, one file per path. They only call `server/hosted.ts`, which connects
+  the API to Turso.
 - `server/` (built): request handling, limits and the SQL store. It imports nothing from `src/`. The SQL store uses
   `@libsql/client`, which opens both a local file and Turso.
 - `src/core/ports/sync.ts` (built): a small interface for turning sync on and off, its status, and "sync now".
@@ -375,7 +376,7 @@ errors to an outside service.
 - `src/adapters/storage/` (built): the new IndexedDB stores.
 - `composition-root.ts` (built): wires them together, and decides when to sync.
 
-`vercel.json` has to leave `/api/` out of its rewrite. Otherwise an unknown API path answers with
+`vercel.json` leaves `/api/` out of its rewrite. Otherwise an unknown API path answers with
 `index.html` and a 200.
 
 ## Development and deployment
@@ -383,12 +384,16 @@ errors to an outside service.
 - **`npm run dev` stays on port 5199 and needs no cloud account.** A small Vite plugin, like the one that
   serves Pyodide, runs the same `server/` code against `.data/sync.db`, which git ignores. The API is at
   `localhost` only, since `127.0.0.1` is Java's address.
-- **Three separate databases:** the local file, one for preview deployments, and production. Only
-  production deployments get the production password.
+- **Two separate databases:** the local file, and production. Preview deployments have no sync: without the
+  settings below the API answers 503.
 - **Vercel functions and the Turso database go in the same region**, since each request makes several queries.
+  Both are in Oregon: `pdx1` in `vercel.json`, and `aws-us-west-2` at Turso.
+- **The hosted API needs three settings, in Vercel's Production environment only:** `VITE_APP_ORIGIN`, which the
+  build already uses, `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`. The tables are created by the first request.
 - **Existing history moves by export and import.** IndexedDB belongs to an exact address, so history at
   `http://localhost:5199` isn't visible on the hosted site. For the same reason, choose the permanent
-  address before inviting anyone.
+  address before inviting anyone. Until then it's `syntax-drills.vercel.app`, with Java at
+  `syntax-drills-java.vercel.app`. A browser moves by entering its sync code at the new address.
 
 **Tests that matter most:**
 
@@ -434,4 +439,5 @@ in your browser" in [how-it-works.md](how-it-works.md), and the hosting and logi
 
 1. **Unused vaults are deleted after 2 years.** Without this, a vault whose code was lost would be kept
    forever. The whole row goes, so a browser that comes back gets a 404 and can upload its copy again.
-2. **The permanent addresses**, one for the app and one for running Java.
+2. **The permanent addresses**, one for the app and one for running Java. The free `vercel.app` ones are used
+   until others are invited.

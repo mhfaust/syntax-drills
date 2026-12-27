@@ -11,7 +11,7 @@
     "typecheck": "tsc",
     "test": "vitest run",
     "test:watch": "vitest",
-    "boundaries": "depcruise src server --config .dependency-cruiser.cjs",
+    "boundaries": "depcruise src server api --config .dependency-cruiser.cjs",
     "validate-content": "tsx scripts/validate-content.ts",
     "build-java-harness": "tsx scripts/build-java-harness.ts",
     "format": "prettier --write .",
