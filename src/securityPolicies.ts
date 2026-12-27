@@ -35,11 +35,11 @@ const LEARNER_WORKERS = {
   'src/languages/bash/workerBash.ts': "'none'",
 };
 
-const learnerPolicies = (scripts: (own: string) => string) =>
+const learnerPolicies = (scripts: (own: string) => string, workers: string) =>
   Object.fromEntries(
     Object.entries(LEARNER_WORKERS).map(([file, own]) => [
       file,
-      policy({ 'script-src': scripts(own), 'worker-src': "'none'" }),
+      policy({ 'script-src': scripts(own), 'worker-src': workers }),
     ]),
   );
 
@@ -49,13 +49,16 @@ const learnerPolicies = (scripts: (own: string) => string) =>
  */
 export const WORKER_POLICIES: Record<string, string> = {
   'src/languages/java/runner/cheerpjWorker.ts': JAVA_POLICY,
-  ...learnerPolicies((own) => own),
+  ...learnerPolicies((own) => own, "'none'"),
 };
 
-/** The dev server serves every source file separately, so there the workers have to load scripts. */
+/**
+ * The dev server serves every source file separately, so there the workers have to load scripts.
+ * Safari checks a worker's imports against worker-src too, so that has to allow them as well.
+ */
 export const DEV_WORKER_POLICIES: Record<string, string> = {
   ...WORKER_POLICIES,
-  ...learnerPolicies((own) => (own === "'none'" ? "'self'" : `'self' ${own}`)),
+  ...learnerPolicies((own) => (own === "'none'" ? "'self'" : `'self' ${own}`), "'self'"),
 };
 
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };

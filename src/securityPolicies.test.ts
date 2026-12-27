@@ -45,6 +45,8 @@ it.each(['pyodide/workerPyodide', 'javascript/workerJs', 'bash/workerBash'])(
     expect(WORKER_POLICIES[file]).not.toMatch(/connect-src|'self'|https?:/);
     expect(WORKER_POLICIES[file]).toContain("worker-src 'none'");
     expect(DEV_WORKER_POLICIES[file]).not.toContain('connect-src');
+    /* In dev the workers import their source files, and Safari checks those against both. */
+    expect(DEV_WORKER_POLICIES[file]).toMatch(/script-src 'self'.*worker-src 'self'/);
   },
 );
 
