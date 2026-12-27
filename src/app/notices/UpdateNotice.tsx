@@ -1,4 +1,4 @@
-import { useLocation } from '@tanstack/react-router';
+import { useMatches } from '@tanstack/react-router';
 import styles from '@/app/notices/notices.module.css';
 import { useOutdated } from '@/app/version';
 
@@ -6,8 +6,12 @@ import { useOutdated } from '@/app/version';
 export function UpdateNotice() {
   const outdated = useOutdated();
   /* Reloading ends a session, so there it's only suggested when something fails. */
-  const inSession = useLocation({
-    select: ({ pathname }) => /^\/[^/]+\/(practice|placement)\/?$/.test(pathname),
+  const inSession = useMatches({
+    select: (matches) =>
+      matches.some(
+        ({ fullPath }) =>
+          fullPath === '/lang/$lang/practice' || fullPath === '/lang/$lang/placement',
+      ),
   });
   if (!outdated || inSession) {
     return null;

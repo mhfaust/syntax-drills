@@ -84,3 +84,8 @@ export function useLearnerHandle(): LearnerHandle {
   }
   return learner;
 }
+
+/** The same, or null on pages outside a language. */
+export function useOptionalLearnerHandle(): LearnerHandle | null {
+  return useContext(LearnerContext);
+}

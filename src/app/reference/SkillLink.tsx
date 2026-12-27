@@ -9,7 +9,7 @@ export function SkillLink({ skillId, className }: { skillId: SkillId; className?
   const name = content.skills.find((s) => s.id === skillId)?.name ?? skillId;
   return (
     <Link
-      to="/$lang/reference/$skill"
+      to="/lang/$lang/reference/$skill"
       params={{ lang: content.languageId, skill: skillSlug(skillId) }}
       className={className ? `skill-link ${className}` : 'skill-link'}
     >

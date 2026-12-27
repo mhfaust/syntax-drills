@@ -1,4 +1,4 @@
-.header {
+.row {
   border-bottom: 1px solid var(--divider);
 }
 
@@ -9,7 +9,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 20px;
+  gap: 8px 16px;
 }
 
 .brand,
@@ -38,8 +38,9 @@
 
 .language {
   font-family: var(--font-code);
-  font-size: 12px;
-  color: var(--text-muted);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
   border: 1px solid var(--border);
   border-radius: 999px;
   padding: 0 8px;
@@ -49,30 +50,29 @@
 }
 
 .language:hover {
-  color: var(--text);
+  border-color: var(--border-strong);
 }
 
-.nav {
+.appNav {
   margin-left: auto;
   display: flex;
-  flex-wrap: wrap;
   gap: 4px;
 }
 
-.navLink {
+.appLink {
   border-color: transparent;
-  padding: 0 14px;
+  padding: 0 12px;
   min-height: 40px;
   border-radius: var(--radius-small);
   font-size: 14px;
   color: var(--text-soft);
 }
 
-.navLink:hover:not(:disabled) {
+.appLink:hover {
   border-color: transparent;
 }
 
-.navLink[aria-current='page'] {
+.appLink[aria-current='page'] {
   background: var(--surface-raised);
   color: var(--text);
 }
@@ -85,9 +85,104 @@
   color: var(--text-soft);
 }
 
-/* With no nav between them, the theme button still goes at the end. */
-.brand + .themeButton {
-  margin-left: auto;
+.narrowOnly {
+  display: none;
+}
+
+/* ---------------------------------------------------------------- language */
+
+.languageRow {
+  padding-block: 0;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 0 12px;
+  /* The current tab's line covers the row's border. */
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  color: var(--text-muted);
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab:focus-visible {
+  outline-offset: -2px;
+}
+
+.tab[aria-current='page'] {
+  border-bottom-color: var(--accent-text);
+  color: var(--text);
+}
+
+/* ---------------------------------------------------------------- history menu */
+
+.menuButton,
+.menuButton:hover:not(:disabled) {
+  border-color: transparent;
+}
+
+.menuButton {
+  min-height: 40px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: var(--radius-small);
+  font-size: 14px;
+  color: var(--text-soft);
+  anchor-name: --history;
+}
+
+.menu {
+  position-anchor: --history;
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  margin: 6px 0 0;
+  padding: 6px;
+  min-width: 190px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.3);
+}
+
+.menu:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.menu :is(button, a) {
+  justify-content: flex-start;
+  border-color: transparent;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  font-size: 14px;
+}
+
+.notice {
+  flex-basis: 100%;
+  margin: 8px 0 0;
+  padding: 12px 16px;
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  color: var(--text-soft);
+  font-size: 14px;
 }
 
 @media (max-width: 560px) {
@@ -95,14 +190,28 @@
     padding: 10px 16px;
   }
 
-  /* The nav gets its own rows, below the logo, language and theme button. */
-  .nav {
-    order: 1;
-    flex-basis: 100%;
-    margin-left: 0;
+  .wideOnly {
+    display: none;
   }
 
-  .themeButton {
-    margin-left: auto;
+  .narrowOnly {
+    display: inline-flex;
+  }
+
+  .languageRow {
+    padding-bottom: 0;
+    gap: 4px;
+  }
+
+  /* The tabs get their own row, below the language. */
+  .tabs {
+    flex-basis: 100%;
+    gap: 0;
+  }
+
+  .tab {
+    flex: 1 1 auto;
+    padding: 0 4px;
+    min-height: 44px;
   }
 }

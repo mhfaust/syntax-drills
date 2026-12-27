@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
 import { CodeEditor } from '@/app/editor/CodeEditor';
-import { HeaderFrame } from '@/app/header/HeaderFrame';
 import { SCAFFOLD_LABEL } from '@/app/labels';
 import {
   daysAgo,
@@ -11,6 +10,7 @@ import {
 } from '@/app/landing/landingData';
 import { LANGUAGE_INTROS } from '@/app/landing/languageIntros';
 import styles from '@/app/landing/landing.module.css';
+import { Page } from '@/app/page/Page';
 import { RecentPractice } from '@/app/landing/RecentPractice';
 
 type Props = {
@@ -26,8 +26,7 @@ export function LandingScreen({ cards, now }: Props) {
   useEffect(() => continueLink.current?.focus({ preventScroll: true }), []);
 
   return (
-    <div className={styles.page}>
-      <HeaderFrame />
+    <Page>
       <main className={styles.main}>
         <section className={styles.hero}>
           <span className={styles.eyebrow}>
@@ -47,7 +46,7 @@ export function LandingScreen({ cards, now }: Props) {
               <>
                 <Link
                   ref={continueLink}
-                  to="/$lang"
+                  to="/lang/$lang"
                   params={{ lang: current.id }}
                   className={`button large ${styles.primary}`}
                 >
@@ -151,15 +150,9 @@ export function LandingScreen({ cards, now }: Props) {
             Each skill comes back for review around the time you're likely to forget it. Your
             answers are run and checked in your browser, and your history stays there too.
           </p>
-          <Link
-            to="/privacy"
-            className={styles.textLink}
-          >
-            Privacy and security
-          </Link>
         </section>
       </main>
-    </div>
+    </Page>
   );
 }
 
@@ -219,7 +212,7 @@ function Card({ card: { id, name, summary, lastPracticedAt } }: { card: Language
         }
       </div>
       <Link
-        to="/$lang"
+        to="/lang/$lang"
         params={{ lang: id }}
         className="button"
       >

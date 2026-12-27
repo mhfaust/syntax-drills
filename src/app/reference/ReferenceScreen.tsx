@@ -1,8 +1,8 @@
 import { useEffect } from 'react';
 import { Link, useCanGoBack, useNavigate, useRouter } from '@tanstack/react-router';
-import { AppHeader } from '@/app/header/AppHeader';
 import { STATUS_LABEL } from '@/app/labels';
 import { PracticeButton } from '@/app/home/PracticeButton';
+import { LanguagePage } from '@/app/page/Page';
 import { Markdown } from '@/app/reference/Markdown';
 import styles from '@/app/reference/reference.module.css';
 import { useServices } from '@/app/services';
@@ -45,7 +45,7 @@ export function ReferenceScreen({ learner, skillId }: Props) {
   useEffect(() => {
     const show = (id: SkillId) =>
       void navigate({
-        to: '/$lang/reference/$skill',
+        to: '/lang/$lang/reference/$skill',
         params: { lang, skill: skillSlug(id) },
         replace: true,
       });
@@ -65,7 +65,7 @@ export function ReferenceScreen({ learner, skillId }: Props) {
         if (canGoBack) {
           router.history.back();
         } else {
-          void navigate({ to: '/$lang', params: { lang } });
+          void navigate({ to: '/lang/$lang', params: { lang } });
         }
       }
     }
@@ -75,7 +75,7 @@ export function ReferenceScreen({ learner, skillId }: Props) {
 
   const linkTo = (id: SkillId) =>
     ({
-      to: '/$lang/reference/$skill',
+      to: '/lang/$lang/reference/$skill',
       params: { lang, skill: skillSlug(id) },
       replace: true,
     }) as const;
@@ -83,8 +83,7 @@ export function ReferenceScreen({ learner, skillId }: Props) {
   const isNew = (id: SkillId) => (learner.state?.skills.get(id)?.status ?? 'new') === 'new';
 
   return (
-    <div className={styles.page}>
-      <AppHeader />
+    <LanguagePage>
       <div className={styles.screen}>
         <header className={styles.header}>
           <h1>Reference</h1>
@@ -197,6 +196,6 @@ export function ReferenceScreen({ learner, skillId }: Props) {
           </article>
         </div>
       </div>
-    </div>
+    </LanguagePage>
   );
 }

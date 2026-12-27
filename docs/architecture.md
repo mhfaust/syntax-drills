@@ -61,8 +61,8 @@ it uses `open`, which skips that last step.
 
 - **Shared services** (`SharedServices`): learner, attempt store, events, clock, and the
   languages themselves. **Per language** (`LanguageServices`): content, engine, runtime.
-  Screens under `/<language>` get both from `useServices()`.
-- **Learner state is per language.** `LearnerProvider` sits under the `$lang` route, keyed by
+  Screens under `/lang/<language>` get both from `useServices()`.
+- **Learner state is per language.** `LearnerProvider` sits under the `lang/$lang` route, keyed by
   language, so switching replays that language's own attempts.
 - **A runtime doesn't own its worker.** The composition root creates one `PyodideWorker` and
   passes it to each runtime that needs Pyodide; the worker installs a harness per language
@@ -209,29 +209,37 @@ Java 25. Skills that need more than Java 11 say so in their summary.
 
 ## Routes
 
-Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes). The
-language is the first segment, so each language gets its own subtree. Only the home page,
-the general How it works page and the Privacy page sit outside one:
+Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes). Everything
+in a language is under `/lang/<language>`, so each language gets its own subtree and the top level
+is for pages about the whole app:
 
-| URL                                     | Screen                                                                    |
-| --------------------------------------- | ------------------------------------------------------------------------- |
-| `/`                                     | the home page: what the app is for, and every language with your progress |
-| `/how-it-works`                         | `docs/how-it-works.md`, up to its "repo only" marker                      |
-| `/privacy`                              | `docs/privacy.md`, the same way                                           |
-| `/python`                               | Practice: start a session, see what's in it, and a map of every skill     |
-| `/python/skills?filter=new`             | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
-| `/python/progress`                      | progress                                                                  |
-| `/python/reference/<skill>`             | one overview; `/python/reference` opens the first                         |
-| `/python/how-it-works`                  | the same page, with Python's header                                       |
-| `/python/practice`, `/python/placement` | a session                                                                 |
-| `/python/practice?focus=zip`            | practice sticking to one skill, or an area with `focus=area-loops`        |
-| `/python/summary`                       | the session just finished                                                 |
+| URL                                               | Screen                                                                    |
+| ------------------------------------------------- | ------------------------------------------------------------------------- |
+| `/`                                               | the home page: what the app is for, and every language with your progress |
+| `/how-it-works`                                   | `docs/how-it-works.md`, up to its "repo only" marker                      |
+| `/privacy`                                        | `docs/privacy.md`, the same way                                           |
+| `/lang`                                           | redirects to the languages on the home page                               |
+| `/lang/python`                                    | Practice: start a session, see what's in it, and a map of every skill     |
+| `/lang/python/skills?filter=new`                  | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
+| `/lang/python/progress`                           | progress                                                                  |
+| `/lang/python/reference/<skill>`                  | one overview; `/lang/python/reference` opens the first                    |
+| `/lang/python/practice`, `/lang/python/placement` | a session                                                                 |
+| `/lang/python/practice?focus=zip`                 | practice sticking to one skill, or an area with `focus=area-loops`        |
+| `/lang/python/summary`                            | the session just finished                                                 |
 
 A skill appears in a URL by its id without the language prefix (`python/zip` → `zip`;
 see `skillRoutes.ts`). Sessions live only in memory, so the summary travels in history
-state and a cold `/python/summary` goes to `/python`. Stepping between overviews replaces the
+state and a cold `/lang/python/summary` goes to `/lang/python`. Stepping between overviews replaces the
 history entry, so Back and <kbd>Esc</kbd> return to wherever the reference was opened
 from. Routes are history-mode, so a host must serve `index.html` for unknown paths.
+
+Languages used to be at the top level. `oldUrls.ts` redirects `/python` and everything below it.
+
+The header has the same two levels (`src/app/header/`). Its first row is on every page and only has
+what belongs to the whole app: How it works, the History menu and the theme. A language's screens add
+a second row with the language picker and its sections; switching language stays in the same section.
+`Page` and `LanguagePage` (`src/app/page/`) put the header and footer around a screen. A session and
+its summary have neither.
 
 ## The adaptive model
 

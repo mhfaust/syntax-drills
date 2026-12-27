@@ -68,9 +68,9 @@ reviewed them.
 
 ## Keeping or deleting your history
 
-- **To back it up or move it**, open the **History** menu on a Practice screen. Export history saves a
-  file, and Import history adds one to the browser you're using. The file isn't encrypted, and it
-  includes the code you wrote.
+- **To back it up or move it**, open the **History** menu at the top of the page (**Menu** on
+  a phone). Export history saves a file, and Import history adds one to the browser you're using. The
+  file isn't encrypted, and it includes the code you wrote.
 - **To delete it**, clear this site's data in your browser's settings. We have no copy to delete.
 - **It can also disappear by itself.** Clearing your browsing data removes it, and some browsers, such as
   Safari, may delete a site's data if you don't visit for a while.

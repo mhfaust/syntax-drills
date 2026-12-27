@@ -1,72 +1,60 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import styles from '@/app/header/header.module.css';
-import { HeaderFrame } from '@/app/header/HeaderFrame';
-import { LanguagePicker } from '@/app/header/LanguagePicker';
-import { useServices } from '@/app/services';
+import { HistoryMenu } from '@/app/header/HistoryMenu';
+import { ThemeButton } from '@/app/header/ThemeButton';
 
 type Props = {
-  /** Extra controls at the end of the nav, such as the history menu on Practice. */
+  /** A second row for the part of the app this page is in, such as a language's nav. */
   children?: ReactNode;
 };
 
-/* Search is ignored so a filtered Skills page still marks Skills as current. */
-const SECTION = { includeSearch: false } as const;
-
-/** The header on a language's screens: the shared one plus the language picker and nav. */
+/** The header every page has. Its first row is only for what belongs to the whole app. */
 export function AppHeader({ children }: Props) {
-  const { content } = useServices();
-  const lang = content.languageId;
+  const [notice, setNotice] = useState<string | null>(null);
 
   return (
-    <HeaderFrame>
-      <LanguagePicker />
-      <nav
-        className={styles.nav}
-        aria-label="Main"
-      >
-        <Link
-          to="/$lang"
-          params={{ lang }}
-          activeOptions={{ exact: true, includeSearch: false }}
-          className={`button ${styles.navLink}`}
-        >
-          Practice
-        </Link>
-        <Link
-          to="/$lang/skills"
-          params={{ lang }}
-          activeOptions={SECTION}
-          className={`button ${styles.navLink}`}
-        >
-          Skills
-        </Link>
-        <Link
-          to="/$lang/progress"
-          params={{ lang }}
-          activeOptions={SECTION}
-          className={`button ${styles.navLink}`}
-        >
-          Progress
-        </Link>
-        <Link
-          to="/$lang/reference"
-          params={{ lang }}
-          activeOptions={SECTION}
-          className={`button ${styles.navLink}`}
-        >
-          Reference
-        </Link>
-        <Link
-          to="/$lang/how-it-works"
-          params={{ lang }}
-          activeOptions={SECTION}
-          className={`button ${styles.navLink}`}
-        >
-          How it works
-        </Link>
-        {children}
-      </nav>
-    </HeaderFrame>
+    <header>
+      <div className={styles.row}>
+        <div className={styles.inner}>
+          <Link
+            to="/"
+            className={`button ${styles.brand}`}
+          >
+            <span
+              className={styles.mark}
+              aria-hidden="true"
+            >
+              &gt;_
+            </span>
+            syntax-drills
+          </Link>
+          <nav
+            className={styles.appNav}
+            aria-label="App"
+          >
+            <Link
+              to="/how-it-works"
+              className={`button ${styles.appLink} ${styles.wideOnly}`}
+            >
+              How it works
+            </Link>
+            <HistoryMenu onNotice={setNotice} />
+          </nav>
+          <ThemeButton />
+        </div>
+      </div>
+      {children}
+      {notice && (
+        <div className={styles.inner}>
+          <p
+            className={styles.notice}
+            role="status"
+          >
+            {notice}
+          </p>
+        </div>
+      )}
+    </header>
   );
 }

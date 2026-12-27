@@ -1,0 +1,39 @@
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.content {
+  flex-grow: 1;
+}
+
+.footer {
+  border-top: 1px solid var(--divider);
+}
+
+.footer > div {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 10px 24px;
+}
+
+.footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 14px;
+  text-decoration: none;
+  color: var(--text-muted);
+}
+
+.footer a:hover,
+.footer a[aria-current='page'] {
+  color: var(--text);
+}
+
+@media (max-width: 720px) {
+  .footer > div {
+    padding: 6px 16px;
+  }
+}

@@ -35,7 +35,7 @@ export function ServicesProvider({
   return <ServicesContext value={services}>{children}</ServicesContext>;
 }
 
-/** The services for the language in the URL. Only works in screens under /<language>. */
+/** The services for the language in the URL. Only works in screens under /lang/<language>. */
 export function useServices(): AppServices {
   const services = useContext(ServicesContext);
   if (!services) {

@@ -25,7 +25,7 @@ export function SkillMap({ state }: { state: LearnerState }) {
       <div className={styles.mapHead}>
         <h2 id="map-title">{firstRun ? "What you'll cover" : 'Skill map'}</h2>
         <Link
-          to="/$lang/skills"
+          to="/lang/$lang/skills"
           params={{ lang: content.languageId }}
           className="button link"
         >

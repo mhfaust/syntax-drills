@@ -51,7 +51,7 @@ it.each(['pyodide/workerPyodide', 'javascript/workerJs', 'bash/workerBash'])(
 it('only the Java page can be shown in a frame', () => {
   expect(csp(RUNNER_PATH)).toHaveLength(1);
   expect(header(RUNNER_PATH, 'X-Frame-Options')).toEqual([]);
-  for (const path of ['/', '/java/practice', '/index.html']) {
+  for (const path of ['/', '/lang/java/practice', '/index.html']) {
     expect(header(path, 'X-Frame-Options')).toEqual(['DENY']);
   }
 });

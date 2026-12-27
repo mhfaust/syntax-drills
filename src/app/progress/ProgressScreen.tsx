@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { AppHeader } from '@/app/header/AppHeader';
+import { LanguagePage } from '@/app/page/Page';
 import styles from '@/app/progress/progress.module.css';
 import { SessionChart } from '@/app/progress/SessionChart';
 import { SpeedTable } from '@/app/progress/SpeedTable';
@@ -42,9 +42,7 @@ export function ProgressScreen({ learner }: Props) {
   const latest = progress?.days.at(-1)?.counts;
 
   return (
-    <div className={styles.page}>
-      <AppHeader />
-
+    <LanguagePage>
       <main className={styles.main}>
         <div className={styles.title}>
           <h1>Progress</h1>
@@ -102,6 +100,6 @@ export function ProgressScreen({ learner }: Props) {
           </>
         )}
       </main>
-    </div>
+    </LanguagePage>
   );
 }

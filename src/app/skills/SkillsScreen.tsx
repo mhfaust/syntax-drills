@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { AppHeader } from '@/app/header/AppHeader';
 import { dueLabel, SCAFFOLD_LABEL, STATUS_LABEL } from '@/app/labels';
 import { PracticeButton } from '@/app/home/PracticeButton';
+import { LanguagePage } from '@/app/page/Page';
 import { SkillLink } from '@/app/reference/SkillLink';
 import { useServices } from '@/app/services';
 import { skillName } from '@/app/skillRoutes';
@@ -45,9 +45,7 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
   const dots = Array.from({ length: MASTERY.fluentAttempts }, (_, i) => i);
 
   return (
-    <div className={styles.page}>
-      <AppHeader />
-
+    <LanguagePage>
       <main className={styles.main}>
         <div className={styles.header}>
           <div className={styles.title}>
@@ -57,8 +55,7 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
               {MASTERY.distinctTemplates} different exercises, over {MASTERY.distinctDays} different
               days.{' '}
               <Link
-                to="/$lang/how-it-works"
-                params={{ lang: content.languageId }}
+                to="/how-it-works"
                 hash="mastery"
               >
                 How scoring works
@@ -204,6 +201,6 @@ export function SkillsScreen({ learner, filter, onFilter }: Props) {
           );
         })}
       </main>
-    </div>
+    </LanguagePage>
   );
 }

@@ -111,7 +111,7 @@ function LanguageRow({ card, days, now }: { card: LanguageCard; days: string[]; 
   return (
     <li className={styles.row}>
       <Link
-        to="/$lang"
+        to="/lang/$lang"
         params={{ lang: card.id }}
         className={styles.name}
       >

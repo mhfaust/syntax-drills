@@ -14,8 +14,6 @@ import {
 import { z } from 'zod';
 import { HOW_IT_WORKS, PRIVACY } from '@/app/doc-page/docPages';
 import { DocScreen } from '@/app/doc-page/DocScreen';
-import { AppHeader } from '@/app/header/AppHeader';
-import { HeaderFrame } from '@/app/header/HeaderFrame';
 import { HomeScreen } from '@/app/home/HomeScreen';
 import { LoadError } from '@/app/notices/LoadError';
 import { UpdateNotice } from '@/app/notices/UpdateNotice';
@@ -23,6 +21,7 @@ import { ProgressScreen } from '@/app/progress/ProgressScreen';
 import { ReferenceScreen } from '@/app/reference/ReferenceScreen';
 import { loadLanguageCards } from '@/app/landing/landingData';
 import { LandingScreen } from '@/app/landing/LandingScreen';
+import { currentPath } from '@/app/oldUrls';
 import { ServicesProvider, useServices, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
 import { focusFrom, orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
@@ -38,24 +37,27 @@ import {
 import type { SessionMode, SessionSummary } from '@/core/engine/summary';
 
 /*
- * Every screen has a URL. Apart from the first three, the language is the first segment:
+ * Every screen has a URL. A language's are all under /lang/<language>, which leaves the top level
+ * for pages about the whole app:
  *
- *   /                          the home page: what the app is for, and every language
- *   /how-it-works              how the app teaches, scores and schedules
- *   /privacy                   what the app stores, who can see it, and how it's protected
- *   /python                    Python's Practice screen, where sessions start
- *   /python/skills?filter=due  skills table, optionally filtered by status
- *   /python/progress           progress charts
- *   /python/reference          → redirects to the first skill's overview
- *   /python/reference/zip      one skill's overview
- *   /python/how-it-works       the same page as /how-it-works, with Python's header
- *   /python/practice?minutes=5 a practice session (5, 10 or 20 minutes; 10 by default)
- *                              &focus=zip sticks to a skill, &focus=area-loops to an area
- *   /python/placement          a placement session
- *   /python/summary            the summary of the session just finished
+ *   /                               the home page: what the app is for, and every language
+ *   /how-it-works                   how the app teaches, scores and schedules
+ *   /privacy                        what the app stores, who can see it, and how it's protected
+ *   /lang                           → redirects to the home page's languages
+ *   /lang/python                    Python's Practice screen, where sessions start
+ *   /lang/python/skills?filter=due  skills table, optionally filtered by status
+ *   /lang/python/progress           progress charts
+ *   /lang/python/reference          → redirects to the first skill's overview
+ *   /lang/python/reference/zip      one skill's overview
+ *   /lang/python/practice?minutes=5 a practice session (5, 10 or 20 minutes; 10 by default)
+ *                                   &focus=zip sticks to a skill, &focus=area-loops to an area
+ *   /lang/python/placement          a placement session
+ *   /lang/python/summary            the summary of the session just finished
  *
  * A session lives only in memory, so its summary travels in history state; opening
- * /python/summary cold (no state) goes to /python.
+ * /lang/python/summary cold (no state) goes to /lang/python.
+ *
+ * Languages used to be at the top level, so /python and everything below it redirects.
  */
 
 declare module '@tanstack/react-router' {
@@ -96,26 +98,37 @@ const indexRoute = createRoute({
   errorComponent: LoadError,
 });
 
-const generalHowItWorksRoute = createRoute({
+const howItWorksRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/how-it-works',
-  component: () => (
-    <DocScreen
-      page={HOW_IT_WORKS}
-      header={<HeaderFrame />}
-    />
-  ),
+  component: () => <DocScreen page={HOW_IT_WORKS} />,
 });
 
 const privacyRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/privacy',
-  component: () => (
-    <DocScreen
-      page={PRIVACY}
-      header={<HeaderFrame />}
-    />
-  ),
+  component: () => <DocScreen page={PRIVACY} />,
+});
+
+const languagesRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/lang',
+  beforeLoad: () => {
+    throw redirect({ to: '/', hash: 'languages', replace: true });
+  },
+});
+
+/** Sends the URLs from before /lang to where those pages are now. */
+const oldUrlRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '$',
+  beforeLoad: ({ context, location }) => {
+    const to = currentPath(location.pathname, context.services.languages.ids);
+    if (!to) {
+      throw notFound();
+    }
+    throw redirect({ to, search: location.search, hash: location.hash, replace: true });
+  },
 });
 
 /**
@@ -124,7 +137,7 @@ const privacyRoute = createRoute({
  */
 const languageRoute = createRoute({
   getParentRoute: () => rootRoute,
-  path: '$lang',
+  path: 'lang/$lang',
   beforeLoad: async ({ context, params }) => {
     const { languages } = context.services;
     if (!languages.ids.includes(params.lang)) {
@@ -154,11 +167,11 @@ const homeRoute = createRoute({
   path: '/',
   component: function HomeRoute() {
     const navigate = useNavigate();
-    const { lang } = useParams({ from: '/$lang' });
+    const { lang } = useParams({ from: '/lang/$lang' });
     return (
       <HomeScreen
         learner={useLearnerHandle()}
-        onStartPlacement={() => void navigate({ to: '/$lang/placement', params: { lang } })}
+        onStartPlacement={() => void navigate({ to: '/lang/$lang/placement', params: { lang } })}
       />
     );
   },
@@ -198,7 +211,7 @@ const referenceIndexRoute = createRoute({
   beforeLoad: ({ context, params }) => {
     const first = orderedSkills(context.language.content.skills)[0]!;
     throw redirect({
-      to: '/$lang/reference/$skill',
+      to: '/lang/$lang/reference/$skill',
       params: { lang: params.lang, skill: skillSlug(first.id) },
       replace: true,
     });
@@ -225,17 +238,6 @@ const referenceRoute = createRoute({
   },
 });
 
-const howItWorksRoute = createRoute({
-  getParentRoute: () => languageRoute,
-  path: 'how-it-works',
-  component: () => (
-    <DocScreen
-      page={HOW_IT_WORKS}
-      header={<AppHeader />}
-    />
-  ),
-});
-
 /* An unknown length or focus falls back to the default rather than failing the page. */
 const sessionSearch = z.object({
   minutes: z.custom<SessionMinutes>(isSessionMinutes).optional().catch(undefined),
@@ -249,7 +251,7 @@ function sessionRoute(path: 'practice' | 'placement', mode: SessionMode) {
     validateSearch: sessionSearch,
     component: function SessionRoute() {
       const navigate = useNavigate();
-      const { lang } = useParams({ from: '/$lang' });
+      const { lang } = useParams({ from: '/lang/$lang' });
       const { minutes, focus } = useSearch({ strict: false });
       const { content } = useServices();
       return (
@@ -261,7 +263,7 @@ function sessionRoute(path: 'practice' | 'placement', mode: SessionMode) {
           /* Replace, so Back from the summary skips the finished session. */
           onFinish={(summary) =>
             void navigate({
-              to: '/$lang/summary',
+              to: '/lang/$lang/summary',
               params: { lang },
               state: { summary },
               replace: true,
@@ -281,12 +283,12 @@ const summaryRoute = createRoute({
   path: 'summary',
   beforeLoad: ({ location, params }) => {
     if (!location.state.summary) {
-      throw redirect({ to: '/$lang', params, replace: true });
+      throw redirect({ to: '/lang/$lang', params, replace: true });
     }
   },
   component: function SummaryRoute() {
     const navigate = useNavigate();
-    const { lang } = useParams({ from: '/$lang' });
+    const { lang } = useParams({ from: '/lang/$lang' });
     const summary = useLocation({ select: (l) => l.state.summary });
     if (!summary) {
       return null;
@@ -294,7 +296,7 @@ const summaryRoute = createRoute({
     return (
       <SummaryScreen
         summary={summary}
-        onDone={() => void navigate({ to: '/$lang', params: { lang } })}
+        onDone={() => void navigate({ to: '/lang/$lang', params: { lang } })}
       />
     );
   },
@@ -316,15 +318,16 @@ function NotFound() {
 
 const routeTree = rootRoute.addChildren([
   indexRoute,
-  generalHowItWorksRoute,
+  howItWorksRoute,
   privacyRoute,
+  languagesRoute,
+  oldUrlRoute,
   languageRoute.addChildren([
     homeRoute,
     skillsRoute,
     progressRoute,
     referenceIndexRoute,
     referenceRoute,
-    howItWorksRoute,
     practiceRoute,
     placementRoute,
     summaryRoute,

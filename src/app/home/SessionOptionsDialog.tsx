@@ -70,7 +70,7 @@ export function SessionOptionsDialog({ state, focus: initialFocus, onClose }: Pr
             saveSessionMinutes(minutes);
           }
           void navigate({
-            to: '/$lang/practice',
+            to: '/lang/$lang/practice',
             params: { lang: content.languageId },
             search: { minutes, focus: focus && focusSlug(focus) },
           });

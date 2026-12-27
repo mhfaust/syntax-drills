@@ -1,38 +1,18 @@
 import type { ReactNode } from 'react';
-import { Link } from '@tanstack/react-router';
 import styles from '@/app/header/header.module.css';
 import { nextThemeChoice, useTheme, type ThemeChoice } from '@/app/theme';
 
-/** The header every page has: the logo, which links to the home page, and the theme button. */
-export function HeaderFrame({ children }: { children?: ReactNode }) {
+export function ThemeButton() {
   const theme = useTheme();
-
   return (
-    <header className={styles.header}>
-      <div className={styles.inner}>
-        <Link
-          to="/"
-          className={`button ${styles.brand}`}
-        >
-          <span
-            className={styles.mark}
-            aria-hidden="true"
-          >
-            &gt;_
-          </span>
-          syntax-drills
-        </Link>
-        {children}
-        <button
-          className={styles.themeButton}
-          aria-label={`Theme: ${THEME_LABEL[theme.choice]}. Switch to ${THEME_LABEL[nextThemeChoice(theme.choice)]}.`}
-          title={`Theme: ${THEME_LABEL[theme.choice]}`}
-          onClick={theme.cycle}
-        >
-          <ThemeIcon choice={theme.choice} />
-        </button>
-      </div>
-    </header>
+    <button
+      className={styles.themeButton}
+      aria-label={`Theme: ${THEME_LABEL[theme.choice]}. Switch to ${THEME_LABEL[nextThemeChoice(theme.choice)]}.`}
+      title={`Theme: ${THEME_LABEL[theme.choice]}`}
+      onClick={theme.cycle}
+    >
+      <ThemeIcon choice={theme.choice} />
+    </button>
   );
 }
 

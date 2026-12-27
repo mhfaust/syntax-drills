@@ -1,20 +1,13 @@
-import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import type { DocPage } from '@/app/doc-page/docPages';
 import styles from '@/app/doc-page/docScreen.module.css';
+import { Page } from '@/app/page/Page';
 import { Markdown } from '@/app/reference/Markdown';
 
-type Props = {
-  page: DocPage;
-  /** A language's header, or the home page's when no language is open. */
-  header: ReactNode;
-};
-
 /** A page written in docs/, with links to its sections. */
-export function DocScreen({ page, header }: Props) {
+export function DocScreen({ page }: { page: DocPage }) {
   return (
-    <div className={styles.page}>
-      {header}
+    <Page>
       <main className={styles.main}>
         <h1>{page.title}</h1>
         <div className={styles.layout}>
@@ -43,6 +36,6 @@ export function DocScreen({ page, header }: Props) {
           />
         </div>
       </main>
-    </div>
+    </Page>
   );
 }
