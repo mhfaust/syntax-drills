@@ -37,15 +37,14 @@ it('Privacy says what each language’s code can really contact', () => {
   );
   expect(table).toMatchObject({
     rows: [
-      ['JavaScript, Bash', 'Nothing'],
-      ['Python, SQL', "Only this app's own address"],
+      ['Python, SQL, JavaScript, Bash', 'Nothing'],
       ['Java', "Its own address and CheerpJ's servers"],
     ],
   });
   expect(contacts).toEqual({
     workerJs: undefined,
     workerBash: undefined,
-    workerPyodide: "'self'",
+    workerPyodide: undefined,
     cheerpjWorker: "'self' https://cjrtnc.leaningtech.com",
   });
 });

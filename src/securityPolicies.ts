@@ -23,17 +23,39 @@ const JAVA_POLICY = policy({
   'connect-src': `'self' ${CHEERPJ}`,
 });
 
-/** A worker follows the policy its own file was served with, not its page's. */
+/**
+ * The workers that run learner code on the app's own address, and how each may run code it
+ * creates. They can't contact any address, the app's included. Loading a script or starting
+ * another worker would do that too, so they can't do those either.
+ */
+const LEARNER_WORKERS = {
+  'src/languages/pyodide/workerPyodide.ts': "'wasm-unsafe-eval'",
+  /* The learner's JavaScript is run with eval. */
+  'src/languages/javascript/workerJs.ts': "'unsafe-eval'",
+  'src/languages/bash/workerBash.ts': "'none'",
+};
+
+const learnerPolicies = (scripts: (own: string) => string) =>
+  Object.fromEntries(
+    Object.entries(LEARNER_WORKERS).map(([file, own]) => [
+      file,
+      policy({ 'script-src': scripts(own), 'worker-src': "'none'" }),
+    ]),
+  );
+
+/**
+ * By source file, for a build, where each worker is a single file. A worker follows the policy
+ * its own file was served with, not its page's.
+ */
 export const WORKER_POLICIES: Record<string, string> = {
   'src/languages/java/runner/cheerpjWorker.ts': JAVA_POLICY,
-  /* Pyodide downloads its files from the app's address. */
-  'src/languages/pyodide/workerPyodide.ts': policy({
-    'script-src': "'self' 'wasm-unsafe-eval'",
-    'connect-src': "'self'",
-  }),
-  /* The learner's JavaScript is run with eval. */
-  'src/languages/javascript/workerJs.ts': policy({ 'script-src': "'self' 'unsafe-eval'" }),
-  'src/languages/bash/workerBash.ts': policy({ 'script-src': "'self'" }),
+  ...learnerPolicies((own) => own),
+};
+
+/** The dev server serves every source file separately, so there the workers have to load scripts. */
+export const DEV_WORKER_POLICIES: Record<string, string> = {
+  ...WORKER_POLICIES,
+  ...learnerPolicies((own) => (own === "'none'" ? "'self'" : `'self' ${own}`)),
 };
 
 type HeaderRule = { source: string; headers: { key: string; value: string }[] };
@@ -58,7 +80,7 @@ function workerName(file: string): string {
 
 /** The headers for a path, on the dev server (which serves source files) or in a build. */
 export function headersFor(path: string): [name: string, value: string][] {
-  const worker = WORKER_POLICIES[path.slice(1)];
+  const worker = DEV_WORKER_POLICIES[path.slice(1)];
   return [
     ...HEADER_RULES.filter(({ source }) => new RegExp(`^${source}$`).test(path)).flatMap(
       ({ headers }) => headers.map(({ key, value }): [string, string] => [key, value]),

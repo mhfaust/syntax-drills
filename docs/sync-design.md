@@ -144,11 +144,10 @@ Leaning Technologies' servers. Its free license doesn't allow hosting a copy our
   their own address and CheerpJ's servers. CheerpJ can still see the Java code being graded.
 - **The app has a Content Security Policy (built)** that allows scripts and connections only from its own
   address, plus the Java frame.
-- **The other language workers have their own policies (built).** Bash and JavaScript can't contact
-  anything. Python and SQL can contact only the app's address, where Pyodide's files are.
-- **Still open: Python code could call the sync API**, since it's on the app's address. Code pasted from
-  someone else could then read local history and upload it to that person's vault. Before the API goes
-  live, remove the worker's network functions once Pyodide has loaded, and test it.
+- **The other language workers can't contact anything (built)**, including the app's own address. Otherwise
+  code pasted from someone else could read local history and upload it to that person's vault.
+  Loading a script and starting another worker are blocked too, because each sends a request. This was
+  tested in Chrome, Firefox and Safari by trying each way out from Python and JavaScript.
 
 **Moving Java was tested** (December 2026) with the 74 grading cases in Chrome, Firefox and Safari, first
 in a prototype and then with the app's own code:
@@ -386,7 +385,7 @@ errors to an outside service.
 ## Build order
 
 1. Isolate the code runners. **Done**, and tested on the live site.
-2. Stop Python code from reaching the API, then the server, running locally: vaults, items, deletion
+2. The server, running locally: vaults, items, deletion
    and limits.
 3. Encryption, the new IndexedDB stores and syncing.
 4. The screens: turn on, join, status, change code, stop and delete.

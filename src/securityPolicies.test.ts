@@ -1,7 +1,13 @@
 import { globSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { RUNNER_PATH } from '@/languages/java/runner/messages';
-import { appPolicy, HEADER_RULES, headersFor, WORKER_POLICIES } from '@/securityPolicies';
+import {
+  appPolicy,
+  DEV_WORKER_POLICIES,
+  HEADER_RULES,
+  headersFor,
+  WORKER_POLICIES,
+} from '@/securityPolicies';
 
 const header = (path: string, name: string) =>
   headersFor(path)
@@ -26,10 +32,21 @@ describe('workers', () => {
 
   it.each(Object.entries(WORKER_POLICIES))('%s gets it in dev and in a build', (file, policy) => {
     const name = /([^/]+)\.ts$/.exec(file)![1];
-    expect(csp(`/${file}`)).toEqual([policy]);
+    expect(csp(`/${file}`)).toEqual([DEV_WORKER_POLICIES[file]]);
     expect(csp(`/assets/${name}-Ab_1-x.js`)).toEqual([policy]);
   });
 });
+
+it.each(['pyodide/workerPyodide', 'javascript/workerJs', 'bash/workerBash'])(
+  'learner code in %s can’t contact any address',
+  (worker) => {
+    const file = `src/languages/${worker}.ts`;
+    /* Loading a script or starting a worker is a request too. */
+    expect(WORKER_POLICIES[file]).not.toMatch(/connect-src|'self'|https?:/);
+    expect(WORKER_POLICIES[file]).toContain("worker-src 'none'");
+    expect(DEV_WORKER_POLICIES[file]).not.toContain('connect-src');
+  },
+);
 
 it('only the Java page can be shown in a frame', () => {
   expect(csp(RUNNER_PATH)).toHaveLength(1);

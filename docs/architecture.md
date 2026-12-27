@@ -78,16 +78,21 @@ They are all in `src/securityPolicies.ts`.
 | -------------- | ------------------------------------------ | ----------------------------- |
 | App pages      | its own scripts                            | its own address               |
 | Java frame     | its own scripts, CheerpJ's, generated code | its own address and CheerpJ's |
-| Python and SQL | its own scripts, WebAssembly               | the app's address             |
-| JavaScript     | its own scripts, the learner's with `eval` | nothing                       |
-| Bash           | its own scripts                            | nothing                       |
+| Python and SQL | its own file, WebAssembly                  | nothing                       |
+| JavaScript     | its own file, the learner's with `eval`    | nothing                       |
+| Bash           | its own file                               | nothing                       |
 
 - **App pages** carry theirs in a `<meta>` tag, written when the page is built because it names the Java
   address. It allows inline scripts by hash.
 - **Workers and the Java frame** get theirs as a header, because a worker ignores its page's policy. The dev
   server sends it, and `vercel.json` has a copy. Another host needs the same headers.
 - **Tests** fail if a worker has no policy or `vercel.json` differs. To update it, copy `HEADER_RULES`.
-- **In development** the console shows one blocked inline script in the Java frame. It comes from Vite's React
+- **Learner code can't load scripts or start workers** either, since each is a request that could carry
+  data to the app's address. So each of those workers is built as a single file, and the page downloads
+  Pyodide's large files and passes them to its worker (`PyodideWorker.ts`).
+- **The dev server is looser**: it serves source files separately, so there the workers may load scripts from
+  the app's address. The console shows a blocked connection from each one, which is Vite's live reload.
+- **In development** the console also shows one blocked inline script in the Java frame. It comes from Vite's React
   plugin and is harmless.
 - Other sites can't show the app in a frame.
 
@@ -165,7 +170,7 @@ Java 25. Skills that need more than Java 11 say so in their summary.
 - **Running** (`run.ts`): the setup, the code and the checks become one strict-mode async function, so
   top-level `await` works and nothing is left behind. `console` and `setTimeout` are replaced, to
   collect output and to wait for timers. A promise that never resolves is given up on after 1 second.
-- **Not a sandbox**: code can reach what a worker can, such as `fetch`, and could change
+- **Not a sandbox**: code can reach what a worker can, such as IndexedDB, though not the network, and could change
   built-ins like `Array.prototype` until the page is reloaded. It only ever runs what the learner typed.
 - **Not caught**: `import` and `export` can't run this way, so an answer that uses them is refused.
 - **Overview cards**: each ` ```js ` block is a program. `// → text` after a statement shows its value or
