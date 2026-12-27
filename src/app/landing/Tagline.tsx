@@ -11,13 +11,28 @@ const TAGLINES: ReactNode[] = [
     <code>slice</code> or <code>splice</code>? You used to know this.
   </>,
   'Hand-typed, small batch, artisanal syntax.',
+  "It's on the tip of your tab key.",
   'Runs locally. On you.',
+  <>
+    It's <code>elif</code>. It was always <code>elif</code>.
+  </>,
   "Spot me, I'm going in without autocomplete.",
+  'Zero-shot, no hints.',
   'Chop wood, carry water, close brackets.',
+  <>
+    Was it <code>length</code>, <code>length()</code>, <code>size()</code> or <code>len()</code>?
+  </>,
   'Keep a human in the loop. Keep the human in shape.',
+  'Your semicolons miss you;',
+  "You've accepted 10,000 suggestions. Write one.",
   'Because someone has to review the PR.',
+  <>
+    <code>fi</code>. <code>esac</code>. We don't make the rules.
+  </>,
   'Shadowboxing with semicolons.',
+  'Now with 100% less autocomplete.',
   'Do your reps. Then your REPLs.',
+  'Look away from the sidebar.',
   'No pain, no main.',
   'Look, Ma, no docs.',
 ];
