@@ -12,6 +12,7 @@ import { LANGUAGE_INTROS } from '@/app/landing/languageIntros';
 import styles from '@/app/landing/landing.module.css';
 import { Page } from '@/app/page/Page';
 import { RecentPractice } from '@/app/landing/RecentPractice';
+import { Tagline } from '@/app/landing/Tagline';
 
 type Props = {
   cards: LanguageCard[];
@@ -32,11 +33,10 @@ export function LandingScreen({ cards, now }: Props) {
           <span className={styles.eyebrow}>
             {`// ${current ? dueHeadline(cards) : `syntax practice for ${nameList(cards)}`}`}
           </span>
-          <h1>
-            AI can write the code.
-            <br />
-            You still have to know what it says.
-          </h1>
+          <div className={styles.title}>
+            <h1>Syntax Drills</h1>
+            <Tagline />
+          </div>
           <p className={styles.lede}>
             Short, timed exercises that you type from memory, with no autocomplete. Ten minutes at a
             time, until the syntax stops slowing you down.
