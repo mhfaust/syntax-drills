@@ -29,6 +29,10 @@ export type SkillState = {
   card: ReviewCard | null;
   fluentCompose: { templateId: TemplateId; day: string }[];
   lastComposeFailed: boolean;
+  /** Compose attempts passed since the last miss. Every so often one earns a harder exercise. */
+  composeStreak: number;
+  /** How often each template was practiced, at any scaffold; missing means never. */
+  timesSeen: Map<TemplateId, number>;
   /** Most recent first. */
   recentTemplateIds: TemplateId[];
   attempts: number;
@@ -83,6 +87,8 @@ function newSkillState(skillId: SkillId): SkillState {
     card: null,
     fluentCompose: [],
     lastComposeFailed: false,
+    composeStreak: 0,
+    timesSeen: new Map(),
     recentTemplateIds: [],
     attempts: 0,
     lastPracticedAt: null,
@@ -142,7 +148,7 @@ export function applyAttempt(
     }
 
     for (const skill of skills) {
-      updateScaffold(skill, attempt, performance);
+      updateScaffold(skill, attempt, performance, isStretch(deps.content, skill.skillId, attempt));
       skill.card = deps.scheduler.review(
         skill.card ?? deps.scheduler.newCard(skill.skillId, at),
         reviewGrade(performance, attempt.scaffold),
@@ -150,6 +156,7 @@ export function applyAttempt(
       );
       if (attempt.scaffold === 'compose') {
         skill.lastComposeFailed = performance === 'fail';
+        skill.composeStreak = performance === 'fail' ? 0 : skill.composeStreak + 1;
         if (performance === 'fluent') {
           skill.fluentCompose.push({
             templateId: attempt.templateId,
@@ -157,6 +164,7 @@ export function applyAttempt(
           });
         }
       }
+      skill.timesSeen.set(attempt.templateId, (skill.timesSeen.get(attempt.templateId) ?? 0) + 1);
       skill.recentTemplateIds = [attempt.templateId, ...skill.recentTemplateIds].slice(
         0,
         RECENT_TEMPLATES_KEPT,
@@ -211,15 +219,40 @@ export function applyAttempt(
   return { performance, changes };
 }
 
+/** Whether an attempt asked for more than the skill's basic form: a harder or combined template. */
+function isStretch(content: ContentPack, skillId: SkillId, attempt: Attempt): boolean {
+  if (attempt.skillIds.length > 1) {
+    return true;
+  }
+  const forSkill = content.templates.filter((t) => t.skillIds.includes(skillId));
+  const template = forSkill.find((t) => t.id === attempt.templateId);
+  return !!template && forSkill.some((t) => t.difficulty < template.difficulty);
+}
+
 /*
  * A fail drops the skill to one level below the attempt's scaffold (never raising it).
+ * The exception is a stretch at compose, which may only show that the harder part isn't
+ * known yet: the skill stays at compose unless its previous compose attempt failed too.
  * A pass above the current level jumps straight there (placement).
  * Two first-try passes in a row at the current level move it up one.
  */
-function updateScaffold(skill: SkillState, attempt: Attempt, performance: Performance): void {
+function updateScaffold(
+  skill: SkillState,
+  attempt: Attempt,
+  performance: Performance,
+  stretch: boolean,
+): void {
   const current = SCAFFOLDS.indexOf(skill.scaffold);
   const attempted = SCAFFOLDS.indexOf(attempt.scaffold);
   if (performance === 'fail') {
+    if (
+      stretch &&
+      attempt.scaffold === 'compose' &&
+      skill.scaffold === 'compose' &&
+      !skill.lastComposeFailed
+    ) {
+      return;
+    }
     skill.scaffold = SCAFFOLDS[Math.min(current, Math.max(0, attempted - 1))]!;
     skill.streak = 0;
     return;

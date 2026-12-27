@@ -42,6 +42,9 @@ only appear at the Write level, once you've started every skill involved.
 - Passing on a second or third try keeps you at the same level but restarts the count.
 - A miss moves the skill down to one level below the exercise you missed (Copy is the
   lowest).
+- One miss on a harder or combined Write exercise is forgiven: you stay at Write, unless your
+  last Write exercise for that skill was a miss too. "Harder" means harder than the skill's
+  easiest exercise.
 
 A miss means using up all three tries or choosing **Show answer**. Either way, you then type
 the correct answer before moving on, so the last thing your fingers did was right. (The placement
@@ -164,7 +167,12 @@ each Write attempt, both move:
   worse and the reverse happens.
 
 So difficulty is personal: a template that keeps tripping you up becomes "harder" for you. The
-app also avoids templates you've seen recently when it has others to offer.
+app also avoids templates you've seen recently when it has others to offer, and leans toward ones
+you've seen less.
+
+**Every so often it stretches you.** After every second Write exercise in a row you get right for a
+skill, the next one is harder than usual, if there is one within reach. It may combine skills. It
+picks the harder exercise you've seen least. A miss restarts the count.
 
 ## What a session is made of
 
@@ -221,7 +229,7 @@ Everything stays in your browser, so use **Export history** to back it up.
 ## Known rough edges
 
 - Missing an exercise that combines skills counts as a miss for all of them, even if only one
-  tripped you up.
+  tripped you up. They stay at Write the first time, but all of them come up for review sooner.
 - The three days for mastery are counted in UTC, so an evening session may count as the next
   day. The limit on new skills uses your local day.
 - Thinking time is the same for every Write exercise, however long its instructions are.

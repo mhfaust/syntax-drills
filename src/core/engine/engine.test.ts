@@ -41,9 +41,46 @@ describe('skill status and scaffold', () => {
   it('drops one level below the attempted scaffold on a fail', () => {
     const state = engine.replay([
       makeAttempt({ templateId: 't/loop-a', mode: 'placement' }),
-      makeAttempt({ templateId: 't/loop-b', ...failed }),
+      makeAttempt({ templateId: 't/loop-a', ...failed }),
     ]);
     expect(state.skills.get('t/loop')?.scaffold).toBe('fill');
+  });
+
+  describe('on a missed harder or combined exercise', () => {
+    const scaffolds = (attempts: ReturnType<typeof makeAttempt>[]) => {
+      const { skills } = engine.replay(attempts);
+      return ['t/loop', 't/enum', 't/fstr'].map((id) => skills.get(id)?.scaffold);
+    };
+    const pass = (templateId: string) => makeAttempt({ templateId });
+    const miss = (templateId: string) => makeAttempt({ templateId, ...failed });
+
+    it('stays at compose after one miss', () => {
+      expect(scaffolds([pass('t/loop-a'), miss('t/loop-b')])[0]).toBe('compose');
+      const combined = [pass('t/enum-a'), pass('t/fstr-a'), miss('t/enum-fstr')];
+      expect(scaffolds(combined).slice(1)).toEqual(['compose', 'compose']);
+    });
+
+    it('drops if the next one is missed too, whatever its difficulty', () => {
+      const start = [pass('t/loop-a'), miss('t/loop-b')];
+      expect(scaffolds([...start, miss('t/loop-a')])[0]).toBe('fill');
+      expect(scaffolds([...start, miss('t/loop-b')])[0]).toBe('fill');
+    });
+
+    it('is forgiven again after a pass', () => {
+      const attempts = [pass('t/loop-a'), miss('t/loop-b'), pass('t/loop-a'), miss('t/loop-b')];
+      expect(scaffolds(attempts)[0]).toBe('compose');
+    });
+
+    it('only drops the skill that was missed twice', () => {
+      const attempts = [
+        pass('t/enum-a'),
+        pass('t/fstr-a'),
+        miss('t/enum-fstr'),
+        pass('t/fstr-b'),
+        miss('t/enum-a'),
+      ];
+      expect(scaffolds(attempts).slice(1)).toEqual(['fill', 'compose']);
+    });
   });
 
   it('needs 3 fluent compose attempts on 2 templates over 3 days for mastery', () => {
@@ -222,6 +259,61 @@ describe('pickNext', () => {
       const pick = pickFor(state, testContent, 't/loop', 'copy', 'due', Math.random, { avoid });
       expect(pick?.template.id).toBe('t/loop-a');
     }
+  });
+
+  describe('at compose level', () => {
+    const template = (id: string, difficulty: number) => ({
+      ...testContent.templates[0]!,
+      id: `t/${id}`,
+      difficulty,
+    });
+    const easy = ['e1', 'e2', 'e3', 'e4'].map((id) => template(id, 850));
+    const pack = (...harder: ReturnType<typeof template>[]) => ({
+      ...testContent,
+      templates: [...easy, ...harder],
+    });
+    const wrote = (id: string, overrides = {}) => ({
+      ...makeAttempt({ templateId: 't/loop-a', ...overrides }),
+      templateId: `t/${id}`,
+    });
+    const pickAfter = async (
+      content: typeof testContent,
+      attempts: ReturnType<typeof makeAttempt>[],
+    ) => {
+      const state = (await createEngine(content)).replay(attempts);
+      return pickFor(state, content, 't/loop', 'compose', 'due', random)?.template.id;
+    };
+
+    it('picks a harder template after every second pass in a row', async () => {
+      const content = pack(template('hard', 975));
+      const easyId = expect.stringMatching(/^t\/e/);
+      expect(await pickAfter(content, [])).toEqual(easyId);
+      expect(await pickAfter(content, [wrote('e1')])).toEqual(easyId);
+      expect(await pickAfter(content, [wrote('e1'), wrote('e2')])).toBe('t/hard');
+      expect(await pickAfter(content, [wrote('e1'), wrote('e2'), wrote('hard')])).toEqual(easyId);
+    });
+
+    it('starts the count again after a miss', async () => {
+      const content = pack(template('hard', 975));
+      const attempts = [wrote('e1'), wrote('e2', failed), wrote('e3')];
+      expect(await pickAfter(content, attempts)).toMatch(/^t\/e/);
+    });
+
+    it('picks the harder template seen least', async () => {
+      const content = pack(template('hard', 975), template('harder', 1100));
+      const attempts = ['e1', 'e2', 'hard', 'e3', 'e4', 'e1'].map((id) => wrote(id));
+      expect(await pickAfter(content, attempts)).toBe('t/harder');
+    });
+
+    it('leaves out templates far beyond the learner', async () => {
+      const content = pack(template('extreme', 1400));
+      expect(await pickAfter(content, [wrote('e1'), wrote('e2')])).toMatch(/^t\/e/);
+    });
+
+    it('prefers a template not seen yet over an equally hard one', async () => {
+      const attempts = ['e1', 'e2', 'e3'].map((id) => wrote(id));
+      expect(await pickAfter(pack(), attempts)).toBe('t/e4');
+    });
   });
 
   it('brings a failed skill back after two other exercises', () => {

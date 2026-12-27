@@ -52,6 +52,16 @@ const MAX_RETRIES_PER_SKILL = 2;
 const MAX_INTRO_EXERCISES = 6;
 /** Skills seen this recently are skipped for 'ahead' practice, to keep things mixed. */
 const AHEAD_EXCLUDE_RECENT = 3;
+/** After every this many compose passes in a row, a skill gets a harder exercise. */
+const STRETCH_EVERY = 2;
+/** A harder exercise still needs at least this predicted chance of success. */
+const STRETCH_MIN_SUCCESS = 0.3;
+/**
+ * How much each time a template was seen counts against it, up to a limit. The limit is less
+ * than the step from one level to the next, so unseen harder templates aren't picked too early.
+ */
+const SEEN_PENALTY = 0.05;
+const MAX_SEEN_PENALTY = 0.15;
 
 /**
  * Chooses the next practice exercise. In priority order:
@@ -227,7 +237,7 @@ type TemplateOptions = {
 /*
  * Copy and fill use single-skill templates, so the blanks are about the focus skill.
  * Compose may combine skills, but only with skills already learned. Among candidates,
- * compose picks the predicted success closest to the target; the others pick at random.
+ * compose picks by predicted success (see chooseForCompose); the others pick at random.
  * Recently used templates, and ones already used this session, are skipped when there is an alternative.
  */
 function chooseTemplate(
@@ -266,18 +276,46 @@ function chooseTemplate(
   if (scaffold !== 'compose') {
     return candidates[Math.floor(random() * candidates.length)] ?? null;
   }
-  let best: ExerciseTemplate | null = null;
-  let bestScore = Infinity;
-  for (const template of candidates) {
+  return chooseForCompose(state, skill, candidates, random);
+}
+
+/*
+ * Normally picks the predicted success closest to the target, leaning toward templates seen
+ * less. That alone would never reach the harder templates of a skill with several easy ones,
+ * so after every STRETCH_EVERY passes in a row it picks one harder than that, least seen first.
+ */
+function chooseForCompose(
+  state: LearnerState,
+  skill: SkillState,
+  candidates: ExerciseTemplate[],
+  random: () => number,
+): ExerciseTemplate | null {
+  const scored = candidates.map((template) => {
     const rating = meanRating(template.skillIds.map((id) => state.skills.get(id)?.rating ?? 0));
     const difficulty = state.templateDifficulty.get(template.id) ?? template.difficulty;
-    const score = Math.abs(expectedSuccess(rating, difficulty) - TARGET_SUCCESS) + random() * 0.05;
-    if (score < bestScore) {
-      best = template;
-      bestScore = score;
+    const success = expectedSuccess(rating, difficulty);
+    const seen = skill.timesSeen.get(template.id) ?? 0;
+    const gap = Math.abs(success - TARGET_SUCCESS) + random() * 0.05;
+    return { template, success, seen, gap };
+  });
+  const penalty = (seen: number) => Math.min(seen * SEEN_PENALTY, MAX_SEEN_PENALTY);
+  const normal = scored.toSorted((a, b) => a.gap + penalty(a.seen) - (b.gap + penalty(b.seen)))[0];
+  if (!normal) {
+    return null;
+  }
+
+  if (skill.composeStreak > 0 && skill.composeStreak % STRETCH_EVERY === 0) {
+    const harder = scored
+      .filter(
+        (s) =>
+          s.template.difficulty > normal.template.difficulty && s.success >= STRETCH_MIN_SUCCESS,
+      )
+      .sort((a, b) => a.seen - b.seen || a.gap - b.gap)[0];
+    if (harder) {
+      return harder.template;
     }
   }
-  return best;
+  return normal.template;
 }
 
 function dueTime(skill: SkillState): number {

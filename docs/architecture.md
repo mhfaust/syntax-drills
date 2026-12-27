@@ -250,9 +250,9 @@ language, with the reasoning.
 
 | Piece            | Where                       | What it does                                                                                                                           |
 | ---------------- | --------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| Scaffold level   | `learnerState.ts`           | copy → fill → compose per skill; a fail drops one level, two first-try passes raise one                                                |
+| Scaffold level   | `learnerState.ts`           | copy → fill → compose per skill; a fail drops one level, two first-try passes raise one; one harder or combined miss is forgiven       |
 | Review schedule  | `reviewScheduler.ts`        | one FSRS card per skill (ts-fsrs); fail → Again, slow → Hard, pass → Good, fluent → Easy; below compose, success is at most Hard       |
-| Difficulty match | `rating.ts`, `selection.ts` | Elo ratings for skills and templates; compose picks the template nearest 85% predicted success                                         |
+| Difficulty match | `rating.ts`, `selection.ts` | Elo ratings for skills and templates; compose aims for 85% predicted success, with a harder template after every 2 passes in a row     |
 | Fluency          | `fluency.ts`                | target time = thinking allowance + characters ÷ typing speed + 25% slack, timed to submit; typing speed is learned from copy exercises |
 | Mastery          | `learnerState.ts`           | 3 fluent compose attempts, 2+ templates, 3+ days, last compose not failed                                                              |
 | Placement        | `placement.ts`              | tests the deepest untested skill; a pass marks all prerequisites known; a miss leaves the skill new                                    |
