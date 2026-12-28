@@ -199,6 +199,11 @@ recovers, because there's little point drilling something whose foundation is sh
 The session ends after the exercise you're on when time runs out. You can pause between
 exercises, but not during one.
 
+The summary at the end has a line for each skill you practiced, warm-ups aside: how each exercise
+went, the stage it started and ended the session at, when it's next due, and what it still needs to
+reach the next stage. Mastered skills come first, then the ones that moved up, stayed put and
+dropped.
+
 Once an exercise is scored, its skill names become links, including while you retype an answer you
 missed. Opening one shows that skill's cheat sheet and pauses the session until you close it.
 Before that they're plain text, because reading the syntax first would turn recall into copying.

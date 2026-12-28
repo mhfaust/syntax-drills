@@ -1,6 +1,5 @@
 import type { Performance } from '@/core/engine/fluency';
-import type { SkillStatus } from '@/core/engine/learnerState';
-import type { Stage } from '@/core/engine/progress';
+import type { SkillStatus, Stage } from '@/core/engine/learnerState';
 import type { PickReason } from '@/core/engine/selection';
 import type { Scaffold } from '@/core/model/content';
 import type { GradeOutcome } from '@/core/ports/language';
@@ -31,6 +30,14 @@ export const PERFORMANCE_LABEL: Record<Performance, string> = {
   pass: 'Correct',
   slow: 'Correct, but slow',
   fail: 'Not yet',
+};
+
+/** One result among several, where being slow isn't worth its own mark. */
+export const RESULT_LABEL: Record<Performance, string> = {
+  fluent: 'Fluent',
+  pass: 'Correct',
+  slow: 'Correct',
+  fail: 'Missed',
 };
 
 export const OUTCOME_LABEL: Record<GradeOutcome, string> = {

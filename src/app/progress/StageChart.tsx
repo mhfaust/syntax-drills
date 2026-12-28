@@ -9,7 +9,8 @@ import {
   useWidth,
 } from '@/app/progress/chartParts';
 import styles from '@/app/progress/progress.module.css';
-import type { DayStages, Stage } from '@/core/engine/progress';
+import type { Stage } from '@/core/engine/learnerState';
+import type { DayStages } from '@/core/engine/progress';
 
 /** Bottom of the stack first, so progress reads as the colored bands rising. */
 const STACK: Stage[] = ['mastered', 'compose', 'fill', 'copy', 'new'];

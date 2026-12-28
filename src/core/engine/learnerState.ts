@@ -18,6 +18,15 @@ import type { SkillId, TemplateId } from '@/core/model/ids';
 
 export type SkillStatus = 'new' | 'learning' | 'mastered';
 
+/** Where a skill stands: not started, learning at one of the three levels, or mastered. */
+export type Stage = 'new' | 'copy' | 'fill' | 'compose' | 'mastered';
+/** Lowest first. */
+export const STAGES: readonly Stage[] = ['new', 'copy', 'fill', 'compose', 'mastered'];
+
+export function stageOf(status: SkillStatus, scaffold: Scaffold): Stage {
+  return status === 'learning' ? scaffold : status;
+}
+
 export type SkillState = {
   skillId: SkillId;
   status: SkillStatus;
@@ -64,7 +73,7 @@ export type SkillChange = {
 };
 
 export const MASTERY = { fluentAttempts: 3, distinctTemplates: 2, distinctDays: 3 } as const;
-const PROMOTE_AFTER_STREAK = 2;
+export const PROMOTE_AFTER_STREAK = 2;
 const RECENT_TEMPLATES_KEPT = 5;
 
 export function initialLearnerState(content: ContentPack): LearnerState {
@@ -297,12 +306,21 @@ export function deriveStatus(skill: SkillState): SkillStatus {
   return isMastered(skill) ? 'mastered' : 'learning';
 }
 
+/** On how many different days the skill had a fluent Write attempt. */
+export function fluentDays(skill: SkillState): number {
+  return new Set(skill.fluentCompose.map((f) => f.day)).size;
+}
+
+/** On how many different exercises. */
+export function fluentTemplates(skill: SkillState): number {
+  return new Set(skill.fluentCompose.map((f) => f.templateId)).size;
+}
+
 function isMastered(skill: SkillState): boolean {
-  const fluent = skill.fluentCompose;
   return (
     !skill.lastComposeFailed &&
-    fluent.length >= MASTERY.fluentAttempts &&
-    new Set(fluent.map((f) => f.templateId)).size >= MASTERY.distinctTemplates &&
-    new Set(fluent.map((f) => f.day)).size >= MASTERY.distinctDays
+    skill.fluentCompose.length >= MASTERY.fluentAttempts &&
+    fluentTemplates(skill) >= MASTERY.distinctTemplates &&
+    fluentDays(skill) >= MASTERY.distinctDays
   );
 }

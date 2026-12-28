@@ -8,6 +8,7 @@ import { targetMs, targetParts, type Performance, type TargetParts } from '@/cor
 import type { Focus } from '@/core/engine/focus';
 import type { SkillChange } from '@/core/engine/learnerState';
 import type { Pick as ExercisePick, SessionEntry } from '@/core/engine/selection';
+import { recapSkills } from '@/core/engine/skillRecap';
 import { summarizeSession, type SessionMode, type SessionSummary } from '@/core/engine/summary';
 import type { Attempt } from '@/core/model/attempt';
 import type { Exercise } from '@/core/model/content';
@@ -83,11 +84,14 @@ export function useDrillSession(
 
   const finish = useCallback(() => {
     const s = session.current;
-    const summary = summarizeSession(s.id, mode, s.results, s.changes);
+    const summary: SessionSummary = {
+      ...summarizeSession(s.id, mode, s.results, s.changes),
+      skills: learner.state ? recapSkills(s.results, s.changes, learner.state) : [],
+    };
     events.emit({ type: 'session.completed', summary, at: clock.now().toISOString() });
     setPhase('done');
     onFinish(summary);
-  }, [clock, events, mode, onFinish]);
+  }, [clock, events, learner.state, mode, onFinish]);
 
   const loadNext = useCallback(async () => {
     const s = session.current;

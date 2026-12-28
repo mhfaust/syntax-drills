@@ -298,7 +298,8 @@ const summaryRoute = createRoute({
   getParentRoute: () => languageRoute,
   path: 'summary',
   beforeLoad: ({ location, params }) => {
-    if (!location.state.summary) {
+    /* History state outlives a reload, so it may hold a summary from before `skills`. */
+    if (!location.state.summary?.skills) {
       throw redirect({ to: '/lang/$lang', params, replace: true });
     }
   },

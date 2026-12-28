@@ -1,5 +1,7 @@
 import { clockTime, errorLabel } from '@/app/labels';
 import { SkillLink } from '@/app/reference/SkillLink';
+import { useServices } from '@/app/services';
+import { SkillRecapTable } from '@/app/summary/SkillRecapTable';
 import styles from '@/app/summary/summary.module.css';
 import type { SessionSummary } from '@/core/engine/summary';
 import type { SkillId } from '@/core/model/ids';
@@ -8,6 +10,7 @@ const RING_RADIUS = 62;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; onDone(): void }) {
+  const { clock } = useServices();
   const scored = summary.passed + summary.failed;
   const placement = summary.mode === 'placement';
   const fluentPct = Math.round(summary.fluentRate * 100);
@@ -89,6 +92,14 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
         </div>
       </section>
 
+      {/* A placement test can settle dozens of skills at once, so it only lists their names. */}
+      {!placement && summary.skills.length > 0 && (
+        <SkillRecapTable
+          skills={summary.skills}
+          now={clock.now()}
+        />
+      )}
+
       <dl className={styles.list}>
         <div className={styles.row}>
           <dt>Slowest skill</dt>
@@ -106,23 +117,25 @@ export function SummaryScreen({ summary, onDone }: { summary: SessionSummary; on
             : 'none'}
           </dd>
         </div>
-        <SkillsRow
-          label={placement ? 'Marked as known' : 'Started'}
-          skillIds={summary.newSkillIds}
-          chip={styles.learningChip}
-        />
         {placement && (
-          <SkillsRow
-            label="Not known yet"
-            skillIds={summary.missedPlacementSkillIds}
-            chip={styles.missedChip}
-          />
+          <>
+            <SkillsRow
+              label="Marked as known"
+              skillIds={summary.newSkillIds}
+              chip={styles.learningChip}
+            />
+            <SkillsRow
+              label="Not known yet"
+              skillIds={summary.missedPlacementSkillIds}
+              chip={styles.missedChip}
+            />
+            <SkillsRow
+              label="Mastered"
+              skillIds={summary.masteredSkillIds}
+              chip={styles.masteredChip}
+            />
+          </>
         )}
-        <SkillsRow
-          label="Mastered"
-          skillIds={summary.masteredSkillIds}
-          chip={styles.masteredChip}
-        />
       </dl>
 
       <div>

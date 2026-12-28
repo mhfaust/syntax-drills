@@ -1,13 +1,14 @@
 import type { Engine } from '@/core/engine/engine';
 import { targetMs, type Performance } from '@/core/engine/fluency';
-import type { LearnerState, SkillChange } from '@/core/engine/learnerState';
+import {
+  stageOf,
+  type LearnerState,
+  type SkillChange,
+  type Stage,
+} from '@/core/engine/learnerState';
 import { summarizeSession } from '@/core/engine/summary';
 import type { Attempt } from '@/core/model/attempt';
 import type { SessionId, SkillId } from '@/core/model/ids';
-
-/** Where a skill stands: not started, learning at one of the three levels, or mastered. */
-export type Stage = 'new' | 'copy' | 'fill' | 'compose' | 'mastered';
-export const STAGES: readonly Stage[] = ['new', 'copy', 'fill', 'compose', 'mastered'];
 
 /** How many skills were at each stage at the end of one day. */
 export type DayStages = { day: string; counts: Record<Stage, number> };
@@ -150,11 +151,7 @@ export function buildProgress(
 function countStages(state: LearnerState): Record<Stage, number> {
   const counts: Record<Stage, number> = { new: 0, copy: 0, fill: 0, compose: 0, mastered: 0 };
   for (const skill of state.skills.values()) {
-    const stage: Stage =
-      skill.status === 'new' ? 'new'
-      : skill.status === 'mastered' ? 'mastered'
-      : skill.scaffold;
-    counts[stage] += 1;
+    counts[stageOf(skill.status, skill.scaffold)] += 1;
   }
   return counts;
 }

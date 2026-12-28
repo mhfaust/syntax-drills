@@ -1,11 +1,12 @@
 import { targetMs, type Performance } from '@/core/engine/fluency';
 import type { SkillChange } from '@/core/engine/learnerState';
+import type { SkillRecap } from '@/core/engine/skillRecap';
 import type { Attempt } from '@/core/model/attempt';
 import type { SessionId, SkillId } from '@/core/model/ids';
 
 export type SessionMode = 'practice' | 'placement';
 
-export type SessionSummary = {
+export type SessionTotals = {
   sessionId: SessionId;
   mode: SessionMode;
   exercises: number;
@@ -25,12 +26,14 @@ export type SessionSummary = {
   missedPlacementSkillIds: SkillId[];
 };
 
+export type SessionSummary = SessionTotals & { skills: SkillRecap[] };
+
 export function summarizeSession(
   sessionId: SessionId,
   mode: SessionMode,
   results: { attempt: Attempt; performance: Performance; cps: number }[],
   changes: SkillChange[],
-): SessionSummary {
+): SessionTotals {
   const scored = results.filter((r) => r.attempt.mode !== 'warmup');
   const fluent = scored.filter((r) => r.performance === 'fluent').length;
   const failed = scored.filter((r) => r.performance === 'fail').length;
