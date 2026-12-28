@@ -178,7 +178,7 @@ picks the harder exercise you've seen least. A miss restarts the count.
 
 After each exercise, the app takes the first of these that applies:
 
-1. **Warm-up:** easy Copy exercises to start, two of them, or one in a 5-minute session. They
+1. **Warm-up:** easy Copy exercises to start, two of them, or one in a session of 5 minutes or less. They
    update your typing speed but aren't scored.
 2. **Try again:** a skill you missed, after at least two other exercises and at most twice a
    session.
@@ -192,6 +192,10 @@ You can also give a session a **focus**, either one skill or a whole area such a
 the warm-ups come from elsewhere, where possible, and the rest follows the order above within the
 focus. It counts like any other practice. If you haven't started anything in the focus, one new skill
 starts even if you've had your two for the day. A new skill still has to be unlocked first.
+
+Sessions are 5, 10 or 20 minutes. One skill has only a few exercises, so a session on a single skill
+is 2, 5 or 10 minutes instead. A skill you haven't started needs at least 5, so its introduction
+isn't cut short.
 
 If a miss drops a skill below the Write level, the skills that depend on it wait until it
 recovers, because there's little point drilling something whose foundation is shaky.

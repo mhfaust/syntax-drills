@@ -44,7 +44,7 @@ origins. Keep `terminate()` as the fallback for code stuck outside the interpret
 
 ## When nothing is due
 
-Sessions can be 5, 10 or 20 minutes, and short ones invite several sessions a day. Reviews
+Sessions can be 5, 10 or 20 minutes (2, 5 or 10 on a single skill), and short ones invite several sessions a day. Reviews
 come due over days, not hours, so after the first session or two of the day there is
 little left to review. Once the day's new skills (two at most) are in, a session falls
 back to "ahead" practice, which does little for memory and tells the scheduler little.

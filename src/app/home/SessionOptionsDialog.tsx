@@ -7,7 +7,7 @@ import { useServices } from '@/app/services';
 import { focusFrom, focusSlug, orderedSkills, skillName } from '@/app/skillRoutes';
 import { canFocusOn, missingPrerequisites, type Focus } from '@/core/engine/focus';
 import type { LearnerState } from '@/core/engine/learnerState';
-import { SESSION_MINUTES, type SessionMinutes } from '@/core/engine/sessionLength';
+import { sessionMinutesFor, type SessionMinutes } from '@/core/engine/sessionLength';
 
 type Props = {
   state: LearnerState;
@@ -16,7 +16,7 @@ type Props = {
   onClose(): void;
 };
 
-/** One skill has only a few exercises, so a longer session gets repetitive. */
+/** Preselected for a single skill, whatever the usual length. */
 const SINGLE_SKILL_MINUTES: SessionMinutes = 5;
 
 /**
@@ -33,7 +33,12 @@ export function SessionOptionsDialog({ state, focus: initialFocus, onClose }: Pr
   const [usualMinutes] = useState(readSessionMinutes);
   const [chosenMinutes, setChosenMinutes] = useState<SessionMinutes | null>(null);
   const singleSkill = focus?.kind === 'skill';
-  const minutes = chosenMinutes ?? (singleSkill ? SINGLE_SKILL_MINUTES : usualMinutes);
+  const minutesOptions = sessionMinutesFor(state, focus);
+  /* Changing the focus can take away the chosen length. */
+  const minutes =
+    chosenMinutes && minutesOptions.includes(chosenMinutes) ? chosenMinutes
+    : singleSkill ? SINGLE_SKILL_MINUTES
+    : usualMinutes;
   const skills = orderedSkills(content.skills);
   const areas = [...new Set(skills.map((s) => s.group))];
 
@@ -119,7 +124,7 @@ export function SessionOptionsDialog({ state, focus: initialFocus, onClose }: Pr
         <fieldset className={styles.option}>
           <legend className={styles.label}>Session length</legend>
           <div className={styles.choices}>
-            {SESSION_MINUTES.map((m) => (
+            {minutesOptions.map((m) => (
               <label key={m}>
                 <input
                   type="radio"

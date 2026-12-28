@@ -53,7 +53,7 @@ import type { SessionMode, SessionSummary } from '@/core/engine/summary';
  *   /lang/python/progress           progress charts
  *   /lang/python/reference          → redirects to the first skill's overview
  *   /lang/python/reference/zip      one skill's overview
- *   /lang/python/practice?minutes=5 a practice session (5, 10 or 20 minutes; 10 by default)
+ *   /lang/python/practice?minutes=5 a practice session (2, 5, 10 or 20 minutes; 10 by default)
  *                                   &focus=zip sticks to a skill, &focus=area-loops to an area
  *   /lang/python/placement          a placement session
  *   /lang/python/summary            the summary of the session just finished
