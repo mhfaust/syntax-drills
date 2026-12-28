@@ -5,6 +5,7 @@ import { readSessionMinutes, saveSessionMinutes } from '@/app/home/sessionLength
 import styles from '@/app/home/sessionOptionsDialog.module.css';
 import { useServices } from '@/app/services';
 import { focusFrom, focusSlug, orderedSkills, skillName } from '@/app/skillRoutes';
+import { Select } from '@/app/ui/Select';
 import { canFocusOn, missingPrerequisites, type Focus } from '@/core/engine/focus';
 import type { LearnerState } from '@/core/engine/learnerState';
 import { sessionMinutesFor, type SessionMinutes } from '@/core/engine/sessionLength';
@@ -62,7 +63,10 @@ export function SessionOptionsDialog({ state, focus: initialFocus, onClose }: Pr
         /* The form fills the dialog, so a press on the dialog itself is on the backdrop. */
         if (event.target === event.currentTarget) {
           event.preventDefault();
-          event.currentTarget.close();
+          /* With a list open, it only closes the list. :is() allows for browsers without :open. */
+          if (!event.currentTarget.querySelector(':is(select:open)')) {
+            event.currentTarget.close();
+          }
         }
       }}
     >
@@ -84,10 +88,9 @@ export function SessionOptionsDialog({ state, focus: initialFocus, onClose }: Pr
         <h2 id="session-options-title">Practice session</h2>
         <label className={styles.option}>
           <span className={styles.label}>Focus</span>
-          <select
-            className={styles.select}
+          <Select
             value={focus ? focusSlug(focus) : ''}
-            onChange={(event) => setFocus(focusFrom(content, event.target.value))}
+            onChange={(slug) => setFocus(focusFrom(content, slug))}
           >
             <option value="">Everything</option>
             {areas.map((area) => {
@@ -119,7 +122,7 @@ export function SessionOptionsDialog({ state, focus: initialFocus, onClose }: Pr
                 </optgroup>
               );
             })}
-          </select>
+          </Select>
         </label>
         <fieldset className={styles.option}>
           <legend className={styles.label}>Session length</legend>

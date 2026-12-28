@@ -1,0 +1,161 @@
+.wrapper {
+  position: relative;
+  display: inline-flex;
+}
+
+.field {
+  display: flex;
+}
+
+.select {
+  appearance: none;
+  width: 100%;
+  margin: 0;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 14px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition:
+    background-color 120ms,
+    border-color 120ms;
+}
+
+.select:hover {
+  border-color: var(--border-strong);
+}
+
+.field .select {
+  min-height: 48px;
+  padding: 0 40px 0 14px;
+  border-radius: var(--radius-medium);
+  background: var(--surface-sunken);
+}
+
+.compact .select {
+  field-sizing: content;
+  min-height: 32px;
+  padding: 0 32px 0 12px;
+  border-radius: var(--radius-small);
+  background: var(--surface);
+  font-weight: 600;
+}
+
+.compact .select:hover {
+  background: var(--surface-raised);
+}
+
+/* Over the select, which gets the clicks. */
+.chevron {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  translate: 0 -50%;
+  color: var(--text-muted);
+  pointer-events: none;
+  transition: rotate 120ms;
+}
+
+.compact .chevron {
+  right: 10px;
+}
+
+.wrapper:hover .chevron {
+  color: var(--text);
+}
+
+.wrapper:has(select:open) .chevron {
+  rotate: 180deg;
+}
+
+/* ---------------------------------------------------------------- styled list */
+
+@supports (appearance: base-select) {
+  .select,
+  .select::picker(select) {
+    appearance: base-select;
+  }
+
+  .select {
+    align-items: center;
+  }
+
+  .select::picker-icon {
+    display: none;
+  }
+
+  .select::picker(select) {
+    margin: 6px 0;
+    padding: 6px;
+    min-width: max(anchor-size(width), 180px);
+    /* 100% is the room on this side of the select; the rest is the margin. */
+    max-height: min(420px, calc(100% - 12px));
+    border: 1px solid var(--border);
+    border-radius: var(--radius-medium);
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-popup);
+  }
+
+  /* As wide as the field, so long options wrap. */
+  .field .select::picker(select) {
+    width: anchor-size(width);
+  }
+
+  .select option {
+    min-height: 36px;
+    padding: 6px 10px;
+    gap: 12px;
+    border-radius: var(--radius-small);
+    font-size: 14px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: normal;
+    text-transform: none;
+    text-indent: 0;
+    white-space: normal;
+    color: var(--text-soft);
+    cursor: pointer;
+  }
+
+  .select option:is(:hover, :focus-visible):not(:disabled) {
+    background: var(--surface-raised);
+    color: var(--text);
+  }
+
+  .select option:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .select option:checked {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .select option:disabled {
+    color: var(--text-faint);
+    cursor: default;
+  }
+
+  .select option::checkmark {
+    order: 1;
+    margin-left: auto;
+    color: var(--accent-text);
+  }
+
+  .select optgroup {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    /* Lines the heading up with the options; the browser gives it 0.5em of padding. */
+    text-indent: calc(10px - 0.5em);
+    color: var(--text-faint);
+  }
+
+  .select optgroup:not(:first-child) {
+    margin-top: 12px;
+  }
+}

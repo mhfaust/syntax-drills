@@ -7,6 +7,7 @@ import { Markdown } from '@/app/reference/Markdown';
 import styles from '@/app/reference/reference.module.css';
 import { useServices } from '@/app/services';
 import { orderedSkills, skillName, skillSlug } from '@/app/skillRoutes';
+import { Select } from '@/app/ui/Select';
 import type { LearnerHandle } from '@/app/useLearner';
 import { canFocusOn, missingPrerequisites } from '@/core/engine/focus';
 import type { SkillId } from '@/core/model/ids';
@@ -54,7 +55,9 @@ export function ReferenceScreen({ learner, skillId }: Props) {
       if (document.querySelector('dialog[open]')) {
         return;
       }
-      if (event.target instanceof HTMLSelectElement || event.metaKey || event.ctrlKey) {
+      /* An open select's keys go to its options. */
+      const inSelect = event.target instanceof Element && event.target.closest('select');
+      if (inSelect || event.metaKey || event.ctrlKey) {
         return;
       }
       if (event.key === 'ArrowLeft' && prev) {
@@ -95,11 +98,11 @@ export function ReferenceScreen({ learner, skillId }: Props) {
             className={styles.nav}
             aria-label="Skills"
           >
-            <select
+            <Select
               className={styles.picker}
               aria-label="Skill"
               value={skillId}
-              onChange={(e) => void navigate(linkTo(e.target.value))}
+              onChange={(id) => void navigate(linkTo(id))}
             >
               {groups.map((group) => (
                 <optgroup
@@ -119,7 +122,7 @@ export function ReferenceScreen({ learner, skillId }: Props) {
                     ))}
                 </optgroup>
               ))}
-            </select>
+            </Select>
 
             <div className={styles.list}>
               {groups.map((group) => (

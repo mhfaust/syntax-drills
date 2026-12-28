@@ -1,0 +1,49 @@
+.trigger,
+.trigger:hover:not(:disabled) {
+  border-color: transparent;
+}
+
+.trigger {
+  min-height: 40px;
+  padding: 0 12px;
+  gap: 6px;
+  border-radius: var(--radius-small);
+  font-size: 14px;
+  color: var(--text-soft);
+}
+
+.chevron {
+  transition: rotate 120ms;
+}
+
+.trigger:has(+ :popover-open) .chevron {
+  rotate: 180deg;
+}
+
+.list {
+  inset: auto;
+  top: anchor(bottom);
+  right: anchor(right);
+  margin: 6px 0 0;
+  padding: 6px;
+  min-width: 190px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-popup);
+}
+
+.list:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+.list :is(button, a) {
+  justify-content: flex-start;
+  border-color: transparent;
+  min-height: 40px;
+  padding: 0 12px;
+  border-radius: var(--radius-small);
+  font-size: 14px;
+}

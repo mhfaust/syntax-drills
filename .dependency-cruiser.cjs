@@ -5,6 +5,7 @@
  *   languages/   language runtimes; may import core/model and core/ports only
  *   adapters/    storage, identity; may import core/model and core/ports only
  *   app/         React UI; may import core/ but never languages/ or adapters/ directly
+ *   app/ui/      reusable components that know nothing of the app; import only each other
  *   ../server/   the sync API; shares nothing with src/, only the format of its requests
  *   ../api/      Vercel's entry points to server/
  *   composition-root.ts and main.tsx wire everything together and may import anything
@@ -34,6 +35,12 @@ module.exports = {
       severity: 'error',
       from: { path: '^src/app/' },
       to: { path: '^src/(languages|adapters|composition-root)' },
+    },
+    {
+      name: 'ui-knows-nothing-of-the-app',
+      severity: 'error',
+      from: { path: '^src/app/ui/' },
+      to: { path: '^src/', pathNot: '^src/app/ui/' },
     },
     {
       name: 'server-and-app-are-separate',

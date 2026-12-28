@@ -65,6 +65,7 @@
   --radius-medium: 12px;
   --radius-small: 8px;
   --shadow: none;
+  --shadow-popup: 0 12px 32px rgb(0 0 0 / 0.3);
 }
 
 :root[data-theme='light'] {
@@ -117,6 +118,7 @@
   --inline-code: #9a5b00;
 
   --shadow: 0 1px 2px rgb(20 22 28 / 0.04), 0 4px 16px rgb(20 22 28 / 0.04);
+  --shadow-popup: 0 12px 32px rgb(20 22 28 / 0.14);
 }
 
 *,

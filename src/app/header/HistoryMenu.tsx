@@ -2,6 +2,7 @@ import { useRef } from 'react';
 import { Link, useRouteContext, useRouter } from '@tanstack/react-router';
 import styles from '@/app/header/header.module.css';
 import { SyncAlert, SyncMenuItem } from '@/app/sync/SyncMenuItem';
+import { Menu } from '@/app/ui/Menu';
 import { useOptionalLearnerHandle } from '@/app/useLearner';
 import { readAttempt } from '@/core/model/attemptFormat';
 
@@ -21,7 +22,6 @@ export function HistoryMenu({ onNotice }: Props) {
   const learner = useOptionalLearnerHandle();
   const router = useRouter();
   const fileInput = useRef<HTMLInputElement>(null);
-  const menu = useRef<HTMLDivElement>(null);
 
   async function exportLog() {
     const log = await attempts.listAll(who.id);
@@ -60,58 +60,25 @@ export function HistoryMenu({ onNotice }: Props) {
 
   return (
     <>
-      <button
-        className={styles.menuButton}
-        popoverTarget="history-menu"
-      >
-        <span className={styles.wideOnly}>History</span>
-        <span className={styles.narrowOnly}>Menu</span>
-        <SyncAlert />
-        <svg
-          aria-hidden="true"
-          width="14"
-          height="14"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
-      </button>
-      <div
-        ref={menu}
-        id="history-menu"
-        className={styles.menu}
-        popover="auto"
+      <Menu
+        label={
+          <>
+            <span className={styles.wideOnly}>History</span>
+            <span className={styles.narrowOnly}>Menu</span>
+            <SyncAlert />
+          </>
+        }
       >
         <Link
           to="/how-it-works"
           className={`button ${styles.narrowOnly}`}
-          onClick={() => menu.current?.hidePopover()}
         >
           How it works
         </Link>
-        <SyncMenuItem onFollow={() => menu.current?.hidePopover()} />
-        <button
-          onClick={() => {
-            menu.current?.hidePopover();
-            void exportLog();
-          }}
-        >
-          Export history
-        </button>
-        <button
-          onClick={() => {
-            menu.current?.hidePopover();
-            fileInput.current?.click();
-          }}
-        >
-          Import history
-        </button>
-      </div>
+        <SyncMenuItem />
+        <button onClick={() => void exportLog()}>Export history</button>
+        <button onClick={() => fileInput.current?.click()}>Import history</button>
+      </Menu>
       <input
         ref={fileInput}
         type="file"

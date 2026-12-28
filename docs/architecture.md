@@ -23,6 +23,7 @@ src/
   adapters/             IndexedDB attempt store, syncing, local identity
   app/                  React UI: landing (the home page), home (a language's Practice
                         screen), session, summary, skills, progress, reference, sync, editor;
+                        ui/ has the reusable components, such as Select and Menu;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
 server/                 the sync API (see sync-design.md)
@@ -50,6 +51,7 @@ Enforced by `npm run boundaries` (dependency-cruiser, see `.dependency-cruiser.c
 | `core/`                           | only `core/` (plus pure libraries like ts-fsrs)        |
 | `languages/`, `adapters/`         | `core/model` and `core/ports`                          |
 | `app/`                            | `core/`; gets implementations through `SharedServices` |
+| `app/ui/`                         | only `app/ui/`: props in, callbacks out                |
 | `composition-root.ts`, `main.tsx` | anything                                               |
 
 ## Languages

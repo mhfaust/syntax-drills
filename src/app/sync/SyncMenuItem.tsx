@@ -10,7 +10,7 @@ import { useSync, useSyncText } from '@/app/sync/useSync';
 const OFFERED = location.hostname === 'localhost';
 
 /** The History menu's link to the Sync page, with the current state. */
-export function SyncMenuItem({ onFollow }: { onFollow(): void }) {
+export function SyncMenuItem() {
   const { status } = useSync();
   const text = useSyncText();
   if (!OFFERED && !status.on && !status.deleted) {
@@ -20,7 +20,6 @@ export function SyncMenuItem({ onFollow }: { onFollow(): void }) {
     <Link
       to="/sync"
       className={`button ${styles.menuItem}`}
-      onClick={onFollow}
     >
       <span>{status.on ? 'Sync' : 'Sync with other browsers'}</span>
       <span className={needsAttention(status) ? styles.menuProblem : styles.menuStatus}>

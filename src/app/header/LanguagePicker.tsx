@@ -1,6 +1,6 @@
 import { useMatches, useNavigate } from '@tanstack/react-router';
-import styles from '@/app/header/header.module.css';
 import { useServices } from '@/app/services';
+import { Select } from '@/app/ui/Select';
 
 /**
  * Opens the same section of another language. Each language has its own skills, so from one
@@ -11,11 +11,11 @@ export function LanguagePicker() {
   const navigate = useNavigate();
   const section = useMatches({ select: (matches) => sectionOf(matches.at(-1)?.fullPath) });
   return (
-    <select
-      className={styles.language}
+    <Select
+      variant="compact"
       aria-label="Language"
       value={content.languageId}
-      onChange={(event) => void navigate({ to: section, params: { lang: event.target.value } })}
+      onChange={(lang) => void navigate({ to: section, params: { lang } })}
     >
       {languages.available.map(({ id, name }) => (
         <option
@@ -25,7 +25,7 @@ export function LanguagePicker() {
           {name}
         </option>
       ))}
-    </select>
+    </Select>
   );
 }
 
