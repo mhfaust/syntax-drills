@@ -25,7 +25,15 @@
 
 /* ---------------------------------------------------------------- hero */
 
+/* The languages fill the space beside the title. */
 .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 490px);
+  align-items: center;
+  gap: 40px 48px;
+}
+
+.intro {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -52,8 +60,9 @@
   gap: 10px;
 }
 
+/* Sized so that the longest line fits beside the languages without wrapping. */
 .tagline {
-  font-size: 28px;
+  font-size: 21px;
   line-height: 1.25;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -121,78 +130,70 @@
 /* ---------------------------------------------------------------- languages */
 
 .languages {
+  list-style: none;
+  margin: 0;
+  padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 8px;
   scroll-margin-top: 24px;
 }
 
 .card {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 18px;
-  padding: 20px;
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr) 84px;
+  align-items: center;
+  column-gap: 16px;
+  min-height: 48px;
+  padding: 6px 20px;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
+  border-radius: var(--radius-medium);
   background: var(--surface);
   box-shadow: var(--shadow);
-}
-
-.cardHead {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.cardHead h3 {
-  font-size: 20px;
-  font-weight: 650;
-  letter-spacing: -0.02em;
-}
-
-.due,
-.notDue {
   font-size: 14px;
-  font-weight: 500;
+  color: var(--text-muted);
+  text-decoration: none;
+}
+
+.card:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-hover);
+}
+
+.card:active {
+  background: var(--surface-raised);
+}
+
+.name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.range {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.count {
+  grid-column: 3;
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
 
 .due {
+  font-weight: 500;
   color: var(--accent-text);
 }
 
-.notDue {
-  color: var(--text-muted);
-}
-
-.snippet {
-  padding: 4px 10px;
-  border: 1px solid var(--divider);
-  border-radius: 10px;
-  background: var(--surface-sunken);
-}
-
-.snippet :global(.cm-editor) {
-  font-size: 13px;
-}
-
-/* The font would draw `->` as an arrow. */
-.snippet :global(.cm-content) {
-  font-variant-ligatures: none;
-}
-
-.status {
-  flex-grow: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  gap: 10px;
-  font-size: 14px;
-  color: var(--text-muted);
+.loadError {
+  grid-column: 2 / -1;
 }
 
 .bar {
+  position: relative;
   display: flex;
   gap: 2px;
   height: 6px;
@@ -207,25 +208,6 @@
 
 .barLearning {
   background: var(--learning);
-}
-
-.counts {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 16px;
-  font-variant-numeric: tabular-nums;
-}
-
-.counts b {
-  font-weight: 600;
-}
-
-.mastered {
-  color: var(--mastered);
-}
-
-.learning {
-  color: var(--learning);
 }
 
 /* ---------------------------------------------------------------- why */
@@ -337,6 +319,20 @@
   background: var(--accent-text);
 }
 
+/* Too narrow for the longest taglines, so there's always room for two lines and the page doesn't
+   jump. */
+@media (max-width: 720px), (min-width: 961px) and (max-width: 1120px) {
+  .tagline {
+    min-height: 2.5em;
+  }
+}
+
+@media (max-width: 960px) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (max-width: 720px) {
   .main {
     padding: 36px 16px 48px;
@@ -347,10 +343,12 @@
     font-size: 36px;
   }
 
-  /* Always two lines tall, so the page doesn't jump when a longer line wraps. */
   .tagline {
-    min-height: 2.5em;
     font-size: 20px;
+  }
+
+  .range {
+    display: none;
   }
 
   .why,

@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
 import { Link } from '@tanstack/react-router';
-import { CodeEditor } from '@/app/editor/CodeEditor';
 import { SCAFFOLD_LABEL } from '@/app/labels';
 import {
   daysAgo,
@@ -13,6 +12,7 @@ import styles from '@/app/landing/landing.module.css';
 import { Page } from '@/app/page/Page';
 import { RecentPractice } from '@/app/landing/RecentPractice';
 import { Tagline } from '@/app/landing/Tagline';
+import type { LanguageSummary } from '@/core/engine/languageSummary';
 
 type Props = {
   cards: LanguageCard[];
@@ -30,20 +30,20 @@ export function LandingScreen({ cards, now }: Props) {
     <Page>
       <main className={styles.main}>
         <section className={styles.hero}>
-          <span className={styles.eyebrow}>
-            {`// ${current ? dueHeadline(cards) : `syntax practice for ${nameList(cards)}`}`}
-          </span>
-          <div className={styles.title}>
-            <h1>Syntax Drills</h1>
-            <Tagline />
-          </div>
-          <p className={styles.lede}>
-            Short, timed exercises that you type from memory, with no autocomplete. Ten minutes at a
-            time, until the syntax stops slowing you down.
-          </p>
-          <div className={styles.actions}>
-            {current ?
-              <>
+          <div className={styles.intro}>
+            <span className={styles.eyebrow}>
+              {`// ${current ? dueHeadline(cards) : `syntax practice for ${cards.length} languages`}`}
+            </span>
+            <div className={styles.title}>
+              <h1>Syntax Drills</h1>
+              <Tagline />
+            </div>
+            <p className={styles.lede}>
+              Short, timed exercises that you type from memory, with no autocomplete. Ten minutes at
+              a time, until the syntax stops slowing you down.
+            </p>
+            {current && (
+              <div className={styles.actions}>
                 <Link
                   ref={continueLink}
                   to="/lang/$lang"
@@ -53,32 +53,20 @@ export function LandingScreen({ cards, now }: Props) {
                   Continue with {current.name} <kbd>↵</kbd>
                 </Link>
                 <span className={styles.note}>{currentNote(current, now)}</span>
-              </>
-            : <Link
-                to="/"
-                hash="languages"
-                className={`button large ${styles.primary}`}
-              >
-                Choose a language
-              </Link>
-            }
+              </div>
+            )}
           </div>
-        </section>
-
-        <section
-          id="languages"
-          className={styles.languages}
-          aria-labelledby="languages-title"
-        >
-          <h2 id="languages-title">Languages</h2>
-          <div className={styles.grid}>
+          <ul
+            id="languages"
+            className={styles.languages}
+            aria-label="Languages"
+          >
             {cards.map((card) => (
-              <Card
-                key={card.id}
-                card={card}
-              />
+              <li key={card.id}>
+                <Card card={card} />
+              </li>
             ))}
-          </div>
+          </ul>
         </section>
 
         <RecentPractice
@@ -156,69 +144,54 @@ export function LandingScreen({ cards, now }: Props) {
   );
 }
 
+/** One line about a language; the whole card is the link to it. */
 function Card({ card: { id, name, summary, lastPracticedAt } }: { card: LanguageCard }) {
-  const intro = LANGUAGE_INTROS[id];
-  const started = lastPracticedAt !== null;
   return (
-    <article className={styles.card}>
-      <div className={styles.cardHead}>
-        <h3>{name}</h3>
-        {started && summary && (
-          <span className={summary.due > 0 ? styles.due : styles.notDue}>
-            {summary.due > 0 ? `${summary.due} due now` : 'Nothing due'}
+    <Link
+      to="/lang/$lang"
+      params={{ lang: id }}
+      className={styles.card}
+    >
+      <span className={styles.name}>{name}</span>
+      {!summary ?
+        <span className={styles.loadError}>Couldn't load. Check your connection.</span>
+      : lastPracticedAt ?
+        <>
+          <Progress summary={summary} />
+          <span className={`${styles.count} ${summary.due > 0 ? styles.due : ''}`}>
+            {summary.due > 0 ? `${summary.due} due` : 'Nothing due'}
           </span>
-        )}
-      </div>
-      {intro && (
-        <div className={styles.snippet}>
-          <CodeEditor
-            languageId={id}
-            initialCode={intro.snippet}
-            readOnly
-          />
-        </div>
+        </>
+      : <>
+          <span className={styles.range}>{LANGUAGE_INTROS[id]?.range}</span>
+          <span className={styles.count}>{summary.total} skills</span>
+        </>
+      }
+    </Link>
+  );
+}
+
+function Progress({
+  summary: { mastered, learning, notStarted, total },
+}: {
+  summary: LanguageSummary;
+}) {
+  return (
+    <span className={styles.bar}>
+      {mastered > 0 && (
+        <span
+          className={styles.barMastered}
+          style={{ width: `${(mastered / total) * 100}%` }}
+        />
       )}
-      <div className={styles.status}>
-        {!summary ?
-          <span>Couldn't load the skills. Check your connection.</span>
-        : started ?
-          <>
-            <div
-              className={styles.bar}
-              aria-hidden="true"
-            >
-              <span
-                className={styles.barMastered}
-                style={{ width: `${(summary.mastered / summary.total) * 100}%` }}
-              />
-              <span
-                className={styles.barLearning}
-                style={{ width: `${(summary.learning / summary.total) * 100}%` }}
-              />
-            </div>
-            <div className={styles.counts}>
-              <span>
-                <b className={styles.mastered}>{summary.mastered}</b> mastered
-              </span>
-              <span>
-                <b className={styles.learning}>{summary.learning}</b> learning
-              </span>
-              <span>{summary.notStarted} to start</span>
-            </div>
-          </>
-        : <span>
-            {summary.total} skills{intro && `, ${intro.range}`}
-          </span>
-        }
-      </div>
-      <Link
-        to="/lang/$lang"
-        params={{ lang: id }}
-        className="button"
-      >
-        {started ? 'Practice' : 'Start'} {name}
-      </Link>
-    </article>
+      <span
+        className={styles.barLearning}
+        style={{ width: `${(learning / total) * 100}%` }}
+      />
+      <span className="visually-hidden">
+        {mastered} mastered, {learning} learning, {notStarted} to start,
+      </span>
+    </span>
   );
 }
 
@@ -231,9 +204,4 @@ function currentNote({ summary, lastPracticedAt }: LanguageCard, now: Date): str
   return summary && summary.due > 0 ?
       `${summary.due} ${summary.due === 1 ? 'skill' : 'skills'} due, ${practiced}`
     : practiced[0]!.toUpperCase() + practiced.slice(1);
-}
-
-/** 'Python, Java and SQL' */
-function nameList(cards: LanguageCard[]): string {
-  return new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(cards.map((c) => c.name));
 }
