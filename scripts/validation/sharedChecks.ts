@@ -12,7 +12,7 @@ const duplicates = (ids: string[]) => ids.filter((id, i) => ids.indexOf(id) !== 
 
 /**
  * Ids are unique, prerequisites exist and have no cycles, every skill has single-skill
- * templates and an overview, and idioms point at real skills.
+ * templates and an overview, every page has a skill, and idioms point at real skills.
  */
 export function checkStructure(
   { content }: LanguageValidator,
@@ -59,9 +59,13 @@ export function checkStructure(
   }
   for (const file of files) {
     const name = /([^/\\]+)\.md$/.exec(file.path)?.[1];
-    if (name !== undefined && !graph.byId.has(`${content.languageId}/${name}`)) {
-      errors.push(`overview ${name}.md has no skill`);
+    const isGuide = name === 'guide' && content.guide !== undefined;
+    if (name !== undefined && !isGuide && !graph.byId.has(`${content.languageId}/${name}`)) {
+      errors.push(`page ${name}.md has no skill`);
     }
+  }
+  if (graph.byId.has(`${content.languageId}/guide`)) {
+    errors.push("a skill can't be called guide, which is the language guide in URLs");
   }
   for (const idiom of content.idioms) {
     if (!graph.byId.has(idiom.skillId)) {
@@ -155,23 +159,30 @@ export async function checkTemplates(
   }
 }
 
-/** Every code block in every overview works. Returns how many blocks were checked. */
+/** Every code block in every overview, deep dive and guide works. Returns how many blocks were checked. */
 export async function checkOverviews(
   { content, checkOverviewBlock, overviewFences }: LanguageValidator,
   { errors }: Report,
 ): Promise<number> {
   let examples = 0;
-  for (const skill of content.skills) {
-    const card = parseMarkdown(skill.overview ?? '');
+  const pages = [
+    ...content.skills.flatMap((skill) => [
+      { name: `${skill.id} overview`, text: skill.overview },
+      { name: `${skill.id} deep dive`, text: skill.deepDive },
+    ]),
+    { name: `${content.languageId} guide`, text: content.guide?.text },
+  ];
+  for (const { name, text } of pages) {
+    const card = parseMarkdown(text ?? '');
     for (const block of card) {
       if (block.kind !== 'code') {
         continue;
       }
-      const label = `${skill.id} overview, block "${block.code.split('\n')[0]}"`;
+      const label = `${name}, block "${block.code.split('\n')[0]}"`;
       try {
         const problems = await checkOverviewBlock(block.info, block.code, card);
         if (problems === null) {
-          errors.push(`${skill.id} overview: code block must be ${overviewFences}`);
+          errors.push(`${name}: code block must be ${overviewFences}`);
           continue;
         }
         errors.push(...problems.map((p) => `${label}: ${p}`));

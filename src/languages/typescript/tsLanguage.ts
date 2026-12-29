@@ -8,7 +8,7 @@ import { createTsWorker } from '@/languages/typescript/TsWorker';
  * content below is only downloaded when TypeScript is opened.
  */
 const files = import.meta.glob<string>(
-  ['/content/typescript/core/**/*.yaml', '/content/typescript/core/overviews/*.md'],
+  ['/content/typescript/core/**/*.yaml', '/content/typescript/core/**/*.md'],
   {
     query: '?raw',
     import: 'default',

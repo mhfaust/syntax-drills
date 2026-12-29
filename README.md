@@ -71,6 +71,7 @@ there is one.
   Closing it resumes.
 - **Reference:** a short cheat sheet for every skill, from the header or by clicking a
   skill on the Skills screen. <kbd>←</kbd> <kbd>→</kbd> step through them.
+  Some skills have a longer page under _Go deeper_, and Bash has a guide to how the language works.
 - **How it works:** what's behind the scoring, reviews and mastery.
 - **Progress:** skills by stage over time, exercises per session, and how your speed on
   each skill compares to its target time.

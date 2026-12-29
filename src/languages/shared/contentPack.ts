@@ -1,11 +1,12 @@
 import { parse } from 'yaml';
 import { z } from 'zod';
-import type { ContentPack, ExerciseTemplate, Skill } from '@/core/model/content';
+import type { ContentPack, ExerciseTemplate, LanguageGuide, Skill } from '@/core/model/content';
 import type { LanguageId } from '@/core/model/ids';
 
 /*
  * Loads a language's content pack: one skills.yaml, any number of template YAML files, and one
- * Markdown overview per skill at overviews/<skill-id>.md.
+ * Markdown overview per skill at overviews/<skill-id>.md. Two kinds of page are optional: a longer
+ * one for a skill at deep-dives/<skill-id>.md, and one about the whole language at guide.md.
  * Ids in YAML are short ('enumerate'); here they get the language prefix ('python/enumerate').
  */
 
@@ -45,11 +46,9 @@ export function loadPack(files: ContentFile[], language: PackLanguage): ContentP
   }
   const meta = skillsFileSchema.parse(parse(skillsFile.text));
 
-  const overviews = new Map(
-    files
-      .filter((f) => f.path.endsWith('.md'))
-      .map((f) => [/([^/\\]+)\.md$/.exec(f.path)![1]!, f.text]),
-  );
+  const overviews = pagesIn('overviews', files);
+  const deepDives = pagesIn('deep-dives', files);
+  const guide = files.find((f) => /(^|[/\\])guide\.md$/.test(f.path) && !isSkillPage(f));
 
   const skills: Skill[] = meta.skills.map((s) => ({
     id: ns(s.id),
@@ -59,6 +58,7 @@ export function loadPack(files: ContentFile[], language: PackLanguage): ContentP
     summary: s.summary,
     prerequisites: s.requires.map(ns),
     overview: overviews.get(s.id),
+    deepDive: deepDives.get(s.id),
   }));
 
   const templates: ExerciseTemplate[] = files
@@ -86,5 +86,31 @@ export function loadPack(files: ContentFile[], language: PackLanguage): ContentP
     skills,
     templates,
     idioms: meta.idioms.map((i) => ({ flag: i.flag, skillId: ns(i.skill), message: i.message })),
+    guide: guide && parseGuide(guide.text),
   };
+}
+
+const SKILL_PAGE = /(?:^|[/\\])(overviews|deep-dives)[/\\]([^/\\]+)\.md$/;
+
+function isSkillPage(file: ContentFile): boolean {
+  return SKILL_PAGE.test(file.path);
+}
+
+/** The Markdown files in one folder, by skill id. */
+function pagesIn(folder: 'overviews' | 'deep-dives', files: ContentFile[]): Map<string, string> {
+  return new Map(
+    files.flatMap((f) => {
+      const match = SKILL_PAGE.exec(f.path);
+      return match?.[1] === folder ? [[match[2]!, f.text] as const] : [];
+    }),
+  );
+}
+
+/** A guide starts with its title: '# How Bash thinks'. */
+function parseGuide(text: string): LanguageGuide {
+  const match = /^# (.+)\r?\n/.exec(text);
+  if (!match) {
+    throw new Error('guide.md must start with a "# Title" line');
+  }
+  return { title: match[1]!.trim(), text: text.slice(match[0].length) };
 }

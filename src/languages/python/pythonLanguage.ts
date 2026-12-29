@@ -8,7 +8,7 @@ import { PythonRuntime } from '@/languages/python/PythonRuntime';
  * content below is only downloaded when Python is opened.
  */
 const files = import.meta.glob<string>(
-  ['/content/python/core/**/*.yaml', '/content/python/core/overviews/*.md'],
+  ['/content/python/core/**/*.yaml', '/content/python/core/**/*.md'],
   {
     query: '?raw',
     import: 'default',

@@ -8,7 +8,7 @@ import { createBashWorker } from '@/languages/bash/BashWorker';
  * content below is only downloaded when Bash is opened.
  */
 const files = import.meta.glob<string>(
-  ['/content/bash/core/**/*.yaml', '/content/bash/core/overviews/*.md'],
+  ['/content/bash/core/**/*.yaml', '/content/bash/core/**/*.md'],
   {
     query: '?raw',
     import: 'default',

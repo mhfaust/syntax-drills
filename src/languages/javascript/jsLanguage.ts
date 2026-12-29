@@ -8,7 +8,7 @@ import { createJsWorker } from '@/languages/javascript/JsWorker';
  * content below is only downloaded when JavaScript is opened.
  */
 const files = import.meta.glob<string>(
-  ['/content/javascript/core/**/*.yaml', '/content/javascript/core/overviews/*.md'],
+  ['/content/javascript/core/**/*.yaml', '/content/javascript/core/**/*.md'],
   {
     query: '?raw',
     import: 'default',

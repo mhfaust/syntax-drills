@@ -8,7 +8,7 @@ import { SqlRuntime } from '@/languages/sql/SqlRuntime';
  * content below is only downloaded when SQL is opened.
  */
 const files = import.meta.glob<string>(
-  ['/content/sql/core/**/*.yaml', '/content/sql/core/overviews/*.md'],
+  ['/content/sql/core/**/*.yaml', '/content/sql/core/**/*.md'],
   {
     query: '?raw',
     import: 'default',

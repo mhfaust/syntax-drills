@@ -74,6 +74,19 @@ describe('templates', () => {
   });
 });
 
+it('checks deep dives and the guide too', async () => {
+  const report: Report = { errors: [], warnings: [] };
+  const content = loadBashPack([
+    ...files([template], card(EXAMPLE)),
+    { path: 'deep-dives/quotes.md', text: card('echo a') },
+    { path: 'guide.md', text: `# Guide\n\n${card('echo b')}` },
+  ]);
+  await checkOverviews({ ...base, content }, report);
+  expect(report.errors).toHaveLength(2);
+  expect(report.errors[0]).toContain('bash/quotes deep dive');
+  expect(report.errors[1]).toContain('bash guide');
+});
+
 describe('overviews', () => {
   it.each([
     ['a wrong value', card('echo a   # → b'), 'shows ["b"] but prints ["a"]'],

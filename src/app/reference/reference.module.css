@@ -203,6 +203,28 @@
   margin-top: 4px;
 }
 
+/* Pages meant for reading, where headings are sentences and may contain code. */
+.long .markdown :is(h2, h3) {
+  margin: 36px 0 10px;
+  font-size: 18px;
+  text-transform: none;
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+.deepDive {
+  margin-top: 28px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.deepDive summary {
+  width: fit-content;
+  font-weight: 600;
+  color: var(--text);
+  cursor: pointer;
+}
+
 .tableScroll {
   overflow-x: auto;
 }

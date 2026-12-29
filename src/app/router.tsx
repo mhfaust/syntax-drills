@@ -26,7 +26,7 @@ import { RefreshOnSync } from '@/app/RefreshOnSync';
 import { ServicesProvider, useServices, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
 import { SyncFirst } from '@/app/session/SyncFirst';
-import { focusFrom, orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
+import { focusFrom, GUIDE_SLUG, orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
 import { SkillsScreen } from '@/app/skills/SkillsScreen';
 import { SummaryScreen } from '@/app/summary/SummaryScreen';
 import { SyncScreen } from '@/app/sync/SyncScreen';
@@ -53,6 +53,7 @@ import type { SessionMode, SessionSummary } from '@/core/engine/summary';
  *   /lang/python/progress           progress charts
  *   /lang/python/reference          → redirects to the first skill's overview
  *   /lang/python/reference/zip      one skill's overview
+ *   /lang/bash/reference/guide      the page about the whole language, if it has one
  *   /lang/python/practice?minutes=5 a practice session (2, 5, 10 or 20 minutes; 10 by default)
  *                                   &focus=zip sticks to a skill, &focus=area-loops to an area
  *   /lang/python/placement          a placement session
@@ -235,17 +236,20 @@ const referenceRoute = createRoute({
   getParentRoute: () => languageRoute,
   path: 'reference/$skill',
   beforeLoad: ({ context, params }) => {
+    const { guide, skills } = context.language.content;
     const id = skillIdFrom(params.lang, params.skill);
-    if (!context.language.content.skills.some((s) => s.id === id)) {
+    const exists =
+      params.skill === GUIDE_SLUG ? guide !== undefined : skills.some((s) => s.id === id);
+    if (!exists) {
       throw notFound();
     }
   },
   component: function ReferenceRoute() {
-    const { lang, skill } = useParams({ from: referenceRoute.id });
+    const { skill } = useParams({ from: referenceRoute.id });
     return (
       <ReferenceScreen
         learner={useLearnerHandle()}
-        skillId={skillIdFrom(lang, skill)}
+        slug={skill}
       />
     );
   },

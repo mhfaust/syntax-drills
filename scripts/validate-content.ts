@@ -71,7 +71,7 @@ for (const { dir, create } of chosen) {
   const { languageName, skills, templates } = validator.content;
   console.log(
     `\n${languageName}: ${skills.length} skills, ${templates.length} templates, ` +
-      `${SEEDS} seeds each, ${examples} overview examples: ` +
+      `${SEEDS} seeds each, ${examples} reference examples: ` +
       `${report.errors.length} errors, ${report.warnings.length} warnings`,
   );
   failed ||= report.errors.length > 0;

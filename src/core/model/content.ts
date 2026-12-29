@@ -13,6 +13,8 @@ export type Skill = {
   prerequisites: SkillId[];
   /** A short Markdown cheat sheet for the skill, if the pack has one. */
   overview?: string;
+  /** Markdown for whoever wants more than the overview: how it works, and more examples. */
+  deepDive?: string;
 };
 
 /**
@@ -35,6 +37,9 @@ export type Idiom = {
   message: string;
 };
 
+/** A page about the language as a whole, for what no single skill explains. */
+export type LanguageGuide = { title: string; text: string };
+
 export type ContentPack = {
   languageId: LanguageId;
   /** Shown in the UI, e.g. 'Python'. */
@@ -45,6 +50,7 @@ export type ContentPack = {
   skills: Skill[];
   templates: ExerciseTemplate[];
   idioms: Idiom[];
+  guide?: LanguageGuide;
 };
 
 /** One value in a table. The column's type says whether 12 is an integer or a decimal. */

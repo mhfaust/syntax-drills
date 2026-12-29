@@ -310,6 +310,12 @@ runs it, and a top-level line ending in `# → value` must evaluate to that repr
 exactly that). A ` ```python form ` block shows the syntax with placeholder names, so it is
 only compiled. The validator fails if a skill has no card.
 
+Two longer kinds of page are optional, and their code blocks go through the same checks:
+
+- `deep-dives/<skill-id>.md` explains one skill further. It opens from "Go deeper" under the card.
+- `guide.md`, next to `skills.yaml`, is about the whole language. It starts with a `# Title` line and
+  comes first on the Reference screen. So far only Bash has one.
+
 ## Where the future ideas plug in
 
 | Idea             | Seam that already exists                                                                                                                                                       | What's left                                                                               |

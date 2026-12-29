@@ -8,7 +8,7 @@ import { createJavaWorker } from '@/languages/java/JavaWorker';
  * content below is only downloaded when Java is opened.
  */
 const files = import.meta.glob<string>(
-  ['/content/java/core/**/*.yaml', '/content/java/core/overviews/*.md'],
+  ['/content/java/core/**/*.yaml', '/content/java/core/**/*.md'],
   {
     query: '?raw',
     import: 'default',

@@ -14,6 +14,9 @@ export function skillIdFrom(lang: LanguageId, slug: string): SkillId {
   return `${lang}/${slug}`;
 }
 
+/** The language guide's place in a reference URL. No skill has this slug. */
+export const GUIDE_SLUG = 'guide';
+
 /** Skills grouped in the order their groups first appear. */
 export function orderedSkills(skills: readonly Skill[]): Skill[] {
   const groups = [...new Set(skills.map((s) => s.group))];
