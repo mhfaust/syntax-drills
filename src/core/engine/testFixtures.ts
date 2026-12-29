@@ -47,6 +47,7 @@ export const testContent: ContentPack = {
     template('comp-b', ['comp']),
     template('dictcomp-a', ['dictcomp']),
     template('enum-fstr', ['enum', 'fstr'], 1100),
+    template('loop-fstr', ['loop', 'fstr'], 1100),
   ],
   idioms: [{ flag: 't.range-len', skillId: 't/enum', message: 'Use enumerate.' }],
 };

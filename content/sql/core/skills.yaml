@@ -2,7 +2,7 @@
 # `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
 # Teach standard SQL. SQLite runs it, but accepts some things other databases don't.
 pack: sql/core
-version: 4
+version: 5
 
 skills:
   - id: select
@@ -49,8 +49,14 @@ skills:
   - id: coalesce
     name: COALESCE
     group: Querying
-    summary: Replace missing values with COALESCE, and make values missing with NULLIF.
+    summary: Replace missing values with a default, or with another column.
     requires: [where]
+
+  - id: nullif
+    name: NULLIF
+    group: Querying
+    summary: Turn a value that means "nothing", such as an empty text or 0, into NULL.
+    requires: [coalesce]
 
   - id: functions
     name: Text and number functions

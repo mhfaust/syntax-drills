@@ -809,6 +809,79 @@ const tableGenerators = {
     };
   },
 
+  /** Sensor readings, where the number `missing` means there wasn't one. */
+  'sensor-readings': (rng) => {
+    const missing = rng.pick([-1, -99, 999]);
+    const sensors = rng.sample(WORDS, 7);
+    const values = rng.sample(
+      Array.from({ length: 40 }, (_, i) => i + 10),
+      4,
+    );
+    const visible = rng.sample([values[0]!, values[1]!, values[2]!, missing, missing], 5);
+    return {
+      tables: [
+        {
+          name: 'readings',
+          columns: [
+            { name: 'sensor', type: 'text' },
+            { name: 'reading', type: 'integer' },
+          ],
+          rows: visible.map((reading, i) => [sensors[i]!, reading]),
+          hiddenRows: [
+            [sensors[5]!, values[3]!],
+            [sensors[6]!, missing],
+          ],
+        },
+      ],
+      data: { missing },
+    };
+  },
+
+  /** Products with a price and the one before it. Some prices haven't changed. */
+  'old-prices': (rng) => {
+    const names = rng.sample(LABELS.fruit.pool, 7);
+    const prices = names.map(() => rng.int(2, 20) + rng.pick([0, 0.25, 0.5]));
+    const changes = [...rng.sample([0, 0, 1, 2, -1], 5), 0, 3];
+    const rows = names.map((name, i) => [name, prices[i]!, prices[i]! + changes[i]!]);
+    return {
+      tables: [
+        {
+          name: 'products',
+          columns: [
+            { name: 'name', type: 'text' },
+            { name: 'price', type: 'real' },
+            { name: 'old_price', type: 'real' },
+          ],
+          rows: rows.slice(0, 5),
+          hiddenRows: rows.slice(5),
+        },
+      ],
+      data: {},
+    };
+  },
+
+  /** Cars, with the miles they drove and the gallons they used. Electric ones used 0. */
+  cars: (rng) => {
+    const names = rng.sample(WORDS, 6);
+    const gallons = [...rng.sample([0, rng.int(2, 5), rng.int(6, 9), rng.int(10, 12)], 4), 0, 8];
+    const rows = names.map((name, i) => [name, rng.int(10, 60) * 10, gallons[i]!]);
+    return {
+      tables: [
+        {
+          name: 'cars',
+          columns: [
+            { name: 'name', type: 'text' },
+            { name: 'miles', type: 'real' },
+            { name: 'gallons', type: 'integer' },
+          ],
+          rows: rows.slice(0, 4),
+          hiddenRows: rows.slice(4),
+        },
+      ],
+      data: {},
+    };
+  },
+
   /**
    * Usernames, and emails in mixed case. Two visible emails are the same but for their case. Some
    * usernames are exactly `limit` characters long, and others are longer or shorter.

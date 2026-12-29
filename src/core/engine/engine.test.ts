@@ -71,15 +71,25 @@ describe('skill status and scaffold', () => {
       expect(scaffolds(attempts)[0]).toBe('compose');
     });
 
-    it('only drops the skill that was missed twice', () => {
-      const attempts = [
-        pass('t/enum-a'),
-        pass('t/fstr-a'),
-        miss('t/enum-fstr'),
-        pass('t/fstr-b'),
-        miss('t/enum-a'),
-      ];
-      expect(scaffolds(attempts).slice(1)).toEqual(['fill', 'compose']);
+    it('never drops for combined exercises, however many are missed', () => {
+      const start = [pass('t/enum-a'), pass('t/fstr-a')];
+      const misses = [miss('t/enum-fstr'), miss('t/enum-fstr'), miss('t/enum-fstr')];
+      expect(scaffolds([...start, ...misses]).slice(1)).toEqual(['compose', 'compose']);
+    });
+
+    it("doesn't count a combined miss against the next harder one", () => {
+      const attempts = [pass('t/loop-a'), pass('t/fstr-a'), miss('t/loop-fstr')];
+      expect(scaffolds([...attempts, miss('t/loop-b')])[0]).toBe('compose');
+      expect(scaffolds([...attempts, miss('t/loop-b'), miss('t/loop-b')])[0]).toBe('fill');
+    });
+
+    it('is forgiven again after dropping and climbing back', () => {
+      const fill = (templateId: string) => makeAttempt({ templateId, scaffold: 'fill' });
+      const dropped = [pass('t/loop-a'), miss('t/loop-b'), miss('t/loop-b')];
+      const back = [...dropped, fill('t/loop-a'), fill('t/loop-b')];
+      expect(scaffolds(dropped)[0]).toBe('fill');
+      expect(scaffolds(back)[0]).toBe('compose');
+      expect(scaffolds([...back, miss('t/loop-b')])[0]).toBe('compose');
     });
   });
 

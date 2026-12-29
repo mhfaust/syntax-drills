@@ -38,6 +38,8 @@ export type SkillState = {
   card: ReviewCard | null;
   fluentCompose: { templateId: TemplateId; day: string }[];
   lastComposeFailed: boolean;
+  /** A miss at compose was forgiven, and nothing was passed there since. The next one isn't. */
+  missForgiven: boolean;
   /** Compose attempts passed since the last miss. Every so often one earns a harder exercise. */
   composeStreak: number;
   /** How often each template was practiced, at any scaffold; missing means never. */
@@ -96,6 +98,7 @@ function newSkillState(skillId: SkillId): SkillState {
     card: null,
     fluentCompose: [],
     lastComposeFailed: false,
+    missForgiven: false,
     composeStreak: 0,
     timesSeen: new Map(),
     recentTemplateIds: [],
@@ -157,7 +160,7 @@ export function applyAttempt(
     }
 
     for (const skill of skills) {
-      updateScaffold(skill, attempt, performance, isStretch(deps.content, skill.skillId, attempt));
+      updateScaffold(skill, attempt, performance, isHarder(deps.content, skill.skillId, attempt));
       skill.card = deps.scheduler.review(
         skill.card ?? deps.scheduler.newCard(skill.skillId, at),
         reviewGrade(performance, attempt.scaffold),
@@ -228,11 +231,8 @@ export function applyAttempt(
   return { performance, changes };
 }
 
-/** Whether an attempt asked for more than the skill's basic form: a harder or combined template. */
-function isStretch(content: ContentPack, skillId: SkillId, attempt: Attempt): boolean {
-  if (attempt.skillIds.length > 1) {
-    return true;
-  }
+/** Whether an attempt's template is harder than the skill's easiest one. */
+function isHarder(content: ContentPack, skillId: SkillId, attempt: Attempt): boolean {
   const forSkill = content.templates.filter((t) => t.skillIds.includes(skillId));
   const template = forSkill.find((t) => t.id === attempt.templateId);
   return !!template && forSkill.some((t) => t.difficulty < template.difficulty);
@@ -240,8 +240,9 @@ function isStretch(content: ContentPack, skillId: SkillId, attempt: Attempt): bo
 
 /*
  * A fail drops the skill to one level below the attempt's scaffold (never raising it).
- * The exception is a stretch at compose, which may only show that the harder part isn't
- * known yet: the skill stays at compose unless its previous compose attempt failed too.
+ * There are two exceptions. A failed combination changes nothing here, since it doesn't show
+ * which skill is weak, or whether only combining them is. And one fail on a harder template at
+ * compose is forgiven, until the next pass there or the next drop.
  * A pass above the current level jumps straight there (placement).
  * Two first-try passes in a row at the current level move it up one.
  */
@@ -249,22 +250,30 @@ function updateScaffold(
   skill: SkillState,
   attempt: Attempt,
   performance: Performance,
-  stretch: boolean,
+  harder: boolean,
 ): void {
   const current = SCAFFOLDS.indexOf(skill.scaffold);
   const attempted = SCAFFOLDS.indexOf(attempt.scaffold);
   if (performance === 'fail') {
-    if (
-      stretch &&
-      attempt.scaffold === 'compose' &&
-      skill.scaffold === 'compose' &&
-      !skill.lastComposeFailed
-    ) {
+    if (attempt.skillIds.length > 1) {
       return;
     }
+    if (
+      harder &&
+      attempt.scaffold === 'compose' &&
+      skill.scaffold === 'compose' &&
+      !skill.missForgiven
+    ) {
+      skill.missForgiven = true;
+      return;
+    }
+    skill.missForgiven = false;
     skill.scaffold = SCAFFOLDS[Math.min(current, Math.max(0, attempted - 1))]!;
     skill.streak = 0;
     return;
+  }
+  if (attempt.scaffold === 'compose') {
+    skill.missForgiven = false;
   }
   if (attempted > current) {
     skill.scaffold = attempt.scaffold;

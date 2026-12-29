@@ -371,30 +371,6 @@
     - SELECT name, stock + 10 FROM products
     - SELECT name, COALESCE(stock + 10, 0) FROM products
 
-- id: nullif-empty-nickname
-  skills: [coalesce]
-  level: 2
-  data: nicknames
-  prompt: "Some nicknames are an empty text, `''`. Show each person's `name` and `nickname`, with `NULL` in place of an empty one."
-  solution: |
-    SELECT name, «NULLIF(nickname, '')»
-    FROM people
-  traps:
-    - SELECT name, nickname FROM people
-    - SELECT name, COALESCE(nickname, '') FROM people
-
-- id: coalesce-nickname-or-name
-  skills: [coalesce]
-  level: 3
-  data: nicknames
-  prompt: "Show each person's `nickname`, or their `name` if the nickname is missing or an empty text, `''`."
-  solution: |
-    SELECT «COALESCE(NULLIF(nickname, ''), name)»
-    FROM people
-  traps:
-    - SELECT COALESCE(nickname, name) FROM people
-    - SELECT NULLIF(nickname, '') FROM people
-
 - id: coalesce-total-or-zero
   skills: [coalesce, join, group-by]
   level: 3
@@ -408,6 +384,69 @@
   traps:
     - SELECT c.name, SUM(o.total) FROM customers c LEFT JOIN orders o ON o.customer_id = c.id GROUP BY c.name
     - SELECT c.name, COALESCE(SUM(o.total), 0) FROM customers c JOIN orders o ON o.customer_id = c.id GROUP BY c.name
+
+# ---------------------------------------------------------------- nullif
+
+- id: nullif-empty-nickname
+  skills: [nullif]
+  data: nicknames
+  prompt: "Some nicknames are an empty text, `''`. Show each person's `name` and `nickname`, with `NULL` in place of an empty one."
+  solution: |
+    SELECT name, «NULLIF(nickname, '')»
+    FROM people
+  traps:
+    - SELECT name, nickname FROM people
+    - SELECT name, COALESCE(nickname, '') FROM people
+
+- id: nullif-no-reading
+  skills: [nullif]
+  data: sensor-readings
+  prompt: 'A `reading` of {{missing!r}} means the sensor was off. Show each `sensor` and its `reading`, with `NULL` in place of {{missing!r}}.'
+  solution: |
+    SELECT sensor, «NULLIF(reading, {{missing!r}})»
+    FROM readings
+  traps:
+    - SELECT sensor, reading FROM readings
+    - SELECT sensor, NULLIF({{missing!r}}, reading) FROM readings
+    - SELECT sensor, COALESCE(reading, {{missing!r}}) FROM readings
+
+- id: nullif-old-price
+  skills: [nullif]
+  level: 2
+  data: old-prices
+  prompt: "Show each product's `name` and `old_price`, with `NULL` in place of an old price that is the same as the `price`."
+  solution: |
+    SELECT name, «NULLIF(old_price, price)»
+    FROM products
+  traps:
+    - SELECT name, old_price FROM products
+    - SELECT name, NULLIF(price, old_price) FROM products
+
+# SQLite gives NULL for a division by 0, so only `require` can tell that NULLIF is missing.
+- id: nullif-divide
+  skills: [nullif]
+  level: 2
+  data: cars
+  prompt: "Show each car's `name` and its `miles` divided by its `gallons`. Some cars used 0 gallons, and dividing by 0 is an error in most databases. Use `NULLIF` to get `NULL` for those."
+  require: [NULLIF]
+  solution: |
+    SELECT name, miles / «NULLIF(gallons, 0)»
+    FROM cars
+  traps:
+    - SELECT name, miles / gallons FROM cars
+    - SELECT name, NULLIF(miles, 0) / gallons FROM cars WHERE gallons > 0
+
+- id: coalesce-nickname-or-name
+  skills: [coalesce, nullif]
+  level: 3
+  data: nicknames
+  prompt: "Show each person's `nickname`, or their `name` if the nickname is missing or an empty text, `''`."
+  solution: |
+    SELECT «COALESCE(NULLIF(nickname, ''), name)»
+    FROM people
+  traps:
+    - SELECT COALESCE(nickname, name) FROM people
+    - SELECT NULLIF(nickname, '') FROM people
 
 # ---------------------------------------------------------------- functions
 

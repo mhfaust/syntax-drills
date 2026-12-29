@@ -132,7 +132,7 @@ Possible improvements:
 
 ## More SQL
 
-SQL has 19 skills so far (see [architecture.md](architecture.md#sql)). Next, roughly in order:
+SQL has 20 skills so far (see [architecture.md](architecture.md#sql)). Next, roughly in order:
 
 - dates. The functions differ between databases, so only the standard parts.
 
