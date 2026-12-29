@@ -174,7 +174,15 @@ order:
 - modules (`import` and `export`), which need another way to run the code
 - the DOM and events, which need a page, since a worker has none
 
-TypeScript could be a language of its own on the same runtime, with its compiler to check types.
+## More TypeScript
+
+TypeScript has 26 skills (see [architecture.md](architecture.md#typescript)). Three advanced ones are left:
+mapped types, conditional types with `infer`, and template literal types.
+
+Left out on purpose: `enum`, namespaces and parameter properties, which generate code instead of only
+adding types. Decorators and overloads are less common. `import type` and `.d.ts` files need several files.
+
+TypeScript 7.1 also has a WebAssembly build. In December 2026 it was experimental and 58 MB unpacked.
 
 ## A zsh module
 

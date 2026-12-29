@@ -29,4 +29,8 @@ export const LANGUAGE_INTROS: Record<LanguageId, LanguageIntro> = {
     snippet: 'const names = users\n  .filter((u) => u.active)\n  .map((u) => u.name);',
     range: 'from const to async/await',
   },
+  typescript: {
+    snippet: 'function first<T>(\n  items: T[],\n): T | undefined',
+    range: 'the types only, for people who know JavaScript',
+  },
 };

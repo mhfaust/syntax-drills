@@ -75,14 +75,18 @@ may be missing.
 JavaScript runs in your browser's own engine. Tiny differences between decimals, such as
 `0.1 + 0.2` and `0.3`, don't count.
 
+In TypeScript, the real compiler checks your types first. It tries code that your types should allow,
+and code they should turn down, so `any` rarely passes. Then your code runs as JavaScript does. The
+exercises only cover what TypeScript adds, so learn JavaScript first.
+
 Java runs in CheerpJ, which downloads the first time you open Java. The first check can
 take about 10 seconds.
 
 **Working but clunky code still passes.** In Python, if you write `for i in range(len(xs))`, you get
 credit plus a note about `enumerate()`. The app also acts on it: the skill that teaches the
 better form becomes due now, or goes to the front of the new skills if you haven't started
-it. The app can spot nine clunky patterns like this in Python and three in JavaScript. It doesn't
-check for them in Java, SQL or Bash.
+it. The app can spot nine clunky patterns like this in Python, three in JavaScript and
+two in TypeScript. It doesn't check for them in Java, SQL or Bash.
 
 ## Scoring: fluent, correct or slow
 

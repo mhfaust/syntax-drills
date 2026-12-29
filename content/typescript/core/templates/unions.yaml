@@ -1,0 +1,273 @@
+# ---------------------------------------------------------------- nullable
+
+- id: null-variable
+  skills: [nullable]
+  data: name-and-count
+  prompt: 'Declare a variable `winner` that starts as `null`, and will hold a name such as `{{name}}` later.'
+  solution: |
+    let winner: «string | null» = null;
+  check:
+    vars: [winner]
+    accepts: ['winner = {{name!r}};', 'winner = null;']
+    rejects: ['winner = 5;', 'winner = undefined;']
+
+- id: null-parameter
+  skills: [nullable]
+  data: two-words
+  prompt: 'Write a function `shout` that takes a `word` that is text or `null`. It returns the word in upper case, or `{{other}}` if there is none.'
+  solution: |
+    function shout(word: «string | null»): string {
+      if («word === null») {
+        return {{other!r}};
+      }
+      return word.toUpperCase();
+    }
+  check:
+    accepts: ["const result: string = shout('a');"]
+    calls: ['shout({{word!r}})', shout(null)]
+    rejects: ['shout(5);', 'shout(undefined);', "const n: number = shout('a');"]
+  traps:
+    - |
+      function shout(word: string | null): string {
+        return (word ?? {{other!r}}).toUpperCase();
+      }
+
+- id: null-return
+  skills: [nullable]
+  data: maybe-number-text
+  prompt: 'Write a function `toNumber` that takes a `text` and returns the number in it, or `null` if `Number(text)` is `NaN`.'
+  solution: |
+    function toNumber(text: string): «number | null» {
+      const n = Number(text);
+      return Number.isNaN(n) ? null : n;
+    }
+  check:
+    accepts: ["const n: number | null = toNumber('5');"]
+    calls: ['toNumber({{text!r}})', "toNumber('12')", "toNumber('abc')"]
+    rejects: ['toNumber(5);', "const n: number = toNumber('5');"]
+
+- id: null-find
+  skills: [nullable]
+  level: 2
+  data: score-records
+  prompt: 'Write a function `scoreOf` that takes a `name` and returns that player’s score, or 0 if nobody has that name. `find` gives `undefined` when nothing matches.'
+  setup: |
+    type Player = { name: string; score: number };
+    const players: Player[] = {{records!r}};
+  solution: |
+    function scoreOf(«name: string»): «number» {
+      const player = players.find((p) => p.name === name);
+      if («player === undefined») {
+        return 0;
+      }
+      return player.score;
+    }
+  check:
+    accepts: ['const result: number = scoreOf({{one!r}});']
+    calls: ['scoreOf({{one!r}})', "scoreOf('Nobody')"]
+    rejects: ['scoreOf(5);', 'const text: string = scoreOf({{one!r}});']
+
+- id: null-chain
+  skills: [nullable]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a function `captainOf` that takes a `team` of type `Team` and returns its captain’s name, or `nobody` if it has no captain.'
+  setup: |
+    type Team = { captain: { name: string } | null };
+  solution: |
+    function captainOf(«team: Team»): string {
+      return «team.captain?.name ?? 'nobody'»;
+    }
+  check:
+    accepts: ['const result: string = captainOf({ captain: null });']
+    calls: ['captainOf({ captain: { name: {{name!r}} } })', 'captainOf({ captain: null })']
+    rejects:
+      - 'captainOf({});'
+      - 'captainOf(null);'
+      - 'const n: number = captainOf({ captain: null });'
+
+# ---------------------------------------------------------------- literal-types
+
+- id: literal-type
+  skills: [literal-types]
+  data: fixed-values
+  prompt: 'Declare a type `{{type.name}}` that allows only three texts: `{{type.a}}`, `{{type.b}}` and `{{type.c}}`.'
+  solution: |
+    type {{type.name}} = «{{type.a!r}} | {{type.b!r}} | {{type.c!r}}»;
+  check:
+    accepts:
+      - 'const x: {{type.name}} = {{type.a!r}};'
+      - 'const x: {{type.name}} = {{type.b!r}};'
+      - 'const x: {{type.name}} = {{type.c!r}};'
+    rejects:
+      - "const x: {{type.name}} = 'OTHER';"
+      - 'const x: {{type.name}} = 1;'
+  traps: ['type {{type.name}} = string;']
+
+- id: literal-variable
+  skills: [literal-types]
+  data: fixed-values
+  prompt: 'Declare a variable `{{type.variable}}` that starts as `{{value}}`. It can change later, but only to another `{{type.name}}`.'
+  setup: |
+    type {{type.name}} = {{type.a!r}} | {{type.b!r}} | {{type.c!r}};
+  solution: |
+    let «{{type.variable}}: {{type.name}}» = {{value!r}};
+  check:
+    vars: ['{{type.variable}}']
+    accepts:
+      - '{{type.variable}} = {{type.a!r}};'
+      - '{{type.variable}} = {{type.b!r}};'
+      - '{{type.variable}} = {{type.c!r}};'
+    rejects: ["{{type.variable}} = 'OTHER';"]
+
+- id: literal-numbers
+  skills: [literal-types]
+  prompt: 'Declare a type `Rating` that allows only the numbers 1, 2 and 3.'
+  solution: |
+    type Rating = «1 | 2 | 3»;
+  check:
+    accepts:
+      - 'const rating: Rating = 1;'
+      - 'const rating: Rating = 2;'
+      - 'const rating: Rating = 3;'
+    rejects:
+      - 'const rating: Rating = 0;'
+      - 'const rating: Rating = 4;'
+      - 'const rating: Rating = 1.5;'
+      - "const rating: Rating = '1';"
+
+- id: literal-parameter
+  skills: [literal-types]
+  level: 2
+  data: total-and-count
+  prompt: 'Write a function `move` that takes a `position` and a `direction`, which can only be `left` or `right`. It returns the position minus 1 for left, and plus 1 for right.'
+  solution: |
+    function move(position: number, direction: «'left' | 'right'»): number {
+      return «direction === 'left'» ? position - 1 : position + 1;
+    }
+  check:
+    accepts: ["const result: number = move(1, 'left');"]
+    calls: ["move({{total}}, 'left')", "move({{count}}, 'right')"]
+    rejects:
+      - "move(1, 'up');"
+      - "move('1', 'left');"
+      - 'move(1);'
+      - "const text: string = move(1, 'left');"
+
+- id: literal-return
+  skills: [literal-types]
+  level: 2
+  data: total-and-count
+  prompt: 'Write a function `compare` that takes two numbers, `a` and `b`. It returns `less`, `equal` or `greater` for `a` compared to `b`, and its type says that nothing else can come out.'
+  solution: |
+    function compare(a: number, b: number): «'less' | 'equal' | 'greater'» {
+      if (a === b) {
+        return 'equal';
+      }
+      return a < b ? 'less' : 'greater';
+    }
+  check:
+    accepts: ["const result: 'less' | 'equal' | 'greater' = compare(1, 2);"]
+    calls: ['compare({{count}}, {{total}})', 'compare({{total}}, {{count}})', 'compare(4, 4)']
+    rejects:
+      - "compare('a', 1);"
+      - "compare(1, 'a');"
+      - "const result: 'less' | 'equal' = compare(1, 2);"
+  require: [ReturnType]
+  traps:
+    - |
+      function compare(a: number, b: number): string {
+        return a === b ? 'equal' : a < b ? 'less' : 'greater';
+      }
+
+# ---------------------------------------------------------------- narrowing
+
+- id: narrow-typeof
+  skills: [narrowing]
+  data: two-words
+  prompt: 'Write a function `size` that takes a `value` that is text or a number. For text it returns the length, and for a number the number itself: `size({{word!r}})` gives the length of `{{word}}`.'
+  solution: |
+    function size(value: «string | number»): number {
+      if («typeof value === 'string'») {
+        return value.length;
+      }
+      return value;
+    }
+  check:
+    accepts: ['const result: number = size(7);']
+    calls: ['size({{word!r}})', size(7), "size('')"]
+    rejects: ['size(true);', 'size(null);', 'const text: string = size(7);']
+
+- id: narrow-array
+  skills: [narrowing]
+  data: list-and-extra
+  prompt: 'Write a function `countOf` that takes a `value` that is text or a list of texts. It returns 1 for text, such as `{{extra}}`, and the number of items for a list.'
+  solution: |
+    function countOf(value: «string | string[]»): number {
+      if («Array.isArray(value)») {
+        return value.length;
+      }
+      return 1;
+    }
+  check:
+    accepts: ['const result: number = countOf([]);']
+    calls: ['countOf({{extra!r}})', 'countOf({{items!r}})', 'countOf([])']
+    rejects: ['countOf(5);', 'countOf([1, 2]);', 'const text: string = countOf([]);']
+  traps:
+    - |
+      function countOf(value: string | string[]): number {
+        return value.length;
+      }
+
+- id: narrow-three
+  skills: [narrowing]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a function `show` that takes a `value` that is text, a number or a boolean, and returns text. Text stays as it is, a number gets two decimals (`{{count}}.00`), and a boolean becomes `yes` or `no`.'
+  solution: |
+    function show(value: «string | number | boolean»): string {
+      if («typeof value === 'string'») {
+        return value;
+      }
+      if («typeof value === 'number'») {
+        return value.toFixed(2);
+      }
+      return value ? 'yes' : 'no';
+    }
+  check:
+    accepts: ['const result: string = show(1);']
+    calls: ['show({{name!r}})', 'show({{count}})', show(true), show(false)]
+    rejects: ['show(null);', 'show([]);', 'const n: number = show(1);']
+
+- id: narrow-to-list
+  skills: [narrowing]
+  data: list-and-extra
+  prompt: 'Write a function `toList` that takes a `value` that is text or a list of texts, and always returns a list: `{{extra}}` alone becomes a list with one item.'
+  solution: |
+    function toList(value: «string | string[]»): string[] {
+      return «typeof value === 'string'» ? [value] : value;
+    }
+  check:
+    accepts: ["const result: string[] = toList('a');"]
+    calls: ['toList({{extra!r}})', 'toList({{items!r}})']
+    rejects: ['toList(5);', 'toList([1]);', "const text: string = toList('a');"]
+
+- id: narrow-mixed-list
+  skills: [narrowing]
+  level: 3
+  data: name-and-count
+  prompt: 'Write a function `sumNumbers` that takes a list of `values`, in which each can be text or a number. It returns the sum of the numbers and skips the texts: `[{{count}}, {{name!r}}, 1]` gives {{count}} plus 1.'
+  solution: |
+    function sumNumbers(values: «(string | number)[]»): number {
+      let sum = 0;
+      for (const value of values) {
+        if («typeof value === 'number'») {
+          sum += value;
+        }
+      }
+      return sum;
+    }
+  check:
+    accepts: ["sumNumbers(['a']);", 'sumNumbers([1]);', 'const result: number = sumNumbers([]);']
+    calls: ['sumNumbers([{{count}}, {{name!r}}, 1])', 'sumNumbers([])']
+    rejects: ['sumNumbers([true]);', 'sumNumbers(5);', 'const text: string = sumNumbers([]);']

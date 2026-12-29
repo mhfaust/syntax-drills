@@ -1,0 +1,586 @@
+# ---------------------------------------------------------------- discriminated-unions
+
+- id: tagged-type
+  skills: [discriminated-unions]
+  prompt: 'Declare a type `Shape` for objects of two kinds. One has the `kind` `circle` and a number `radius`, the other the `kind` `square` and a number `side`.'
+  solution: |
+    type Shape =
+      | { «kind: 'circle'»; radius: number }
+      | { «kind: 'square'; side: number» };
+  check:
+    accepts:
+      - "const shape: Shape = { kind: 'circle', radius: 2 };"
+      - "const shape: Shape = { kind: 'square', side: 2 };"
+    rejects:
+      - "const shape: Shape = { kind: 'circle', side: 2 };"
+      - "const shape: Shape = { kind: 'square', radius: 2 };"
+      - "const shape: Shape = { kind: 'circle' };"
+      - "const shape: Shape = { kind: 'line', side: 2 };"
+      - "const shape: Shape = { kind: 'circle', radius: '2' };"
+      - "const shape: Shape = { kind: 'square', side: '2' };"
+  traps:
+    - "type Shape = { kind: 'circle' | 'square'; radius?: number; side?: number };"
+
+- id: tagged-if
+  skills: [discriminated-unions]
+  data: total-and-count
+  prompt: 'Write a function `area` that takes a `shape` of type `Shape` and returns its area: the side times itself for a square, and the width times the height for a rectangle.'
+  setup: |
+    type Shape =
+      | { kind: 'square'; side: number }
+      | { kind: 'rectangle'; width: number; height: number };
+  solution: |
+    function area(shape: Shape): number {
+      if («shape.kind === 'square'») {
+        return «shape.side» ** 2;
+      }
+      return shape.width * shape.height;
+    }
+  check:
+    accepts: ["const result: number = area({ kind: 'square', side: 1 });"]
+    calls:
+      - "area({ kind: 'square', side: {{count}} })"
+      - "area({ kind: 'rectangle', width: {{count}}, height: {{total}} })"
+    rejects:
+      - "area({ kind: 'square', width: 1, height: 2 });"
+      - 'area({ side: 1 });'
+      - "const text: string = area({ kind: 'square', side: 1 });"
+
+- id: tagged-result
+  skills: [discriminated-unions]
+  data: name-and-count
+  prompt: 'Write a function `show` that takes a `result` of type `Result`. It returns `Found {{count}}`, with the result’s own value, or only the error if there is one.'
+  setup: |
+    type Result = { ok: true; value: number } | { ok: false; error: string };
+  solution: |
+    function show(«result: Result»): string {
+      if («result.ok») {
+        return `Found ${result.value}`;
+      }
+      return «result.error»;
+    }
+  check:
+    accepts: ['const result: string = show({ ok: true, value: 1 });']
+    calls: ['show({ ok: true, value: {{count}} })', "show({ ok: false, error: 'Not found' })"]
+    rejects:
+      - 'show({ ok: false, value: 1 });'
+      - "show({ ok: true, error: 'a' });"
+      - 'const n: number = show({ ok: true, value: 1 });'
+
+- id: tagged-switch
+  skills: [discriminated-unions]
+  level: 2
+  data: total-and-count
+  prompt: 'Write a function `next` that takes a `count` and an `action` of type `Action`, and returns the new count. Adding and removing change it by `amount`, and a reset makes it 0. Use `switch`.'
+  setup: |
+    type Action =
+      | { type: 'add'; amount: number }
+      | { type: 'remove'; amount: number }
+      | { type: 'reset' };
+  solution: |
+    function next(count: number, action: «Action»): number {
+      switch («action.type») {
+        case «'add'»:
+          return count + action.amount;
+        case 'remove':
+          return count - action.amount;
+        case 'reset':
+          return 0;
+      }
+    }
+  check:
+    accepts: ["const result: number = next(1, { type: 'reset' });"]
+    calls:
+      - "next({{total}}, { type: 'add', amount: {{count}} })"
+      - "next({{total}}, { type: 'remove', amount: {{count}} })"
+      - "next({{total}}, { type: 'reset' })"
+    rejects:
+      - "next(1, { type: 'add' });"
+      - "next(1, { type: 'double' });"
+      - "next('1', { type: 'reset' });"
+      - "const text: string = next(1, { type: 'reset' });"
+  require: [SwitchStatement]
+
+- id: tagged-both
+  skills: [discriminated-unions]
+  level: 3
+  data: total-and-count
+  prompt: |
+    Declare a type `Result` for objects that either have `ok` as `true` and a number `value`, or `ok` as `false` and a text `error`.
+
+    Then write a function `divide` that takes two numbers, `a` and `b`, and returns a `Result`: `a` divided by `b`, or the error `Division by zero`.
+  solution: |
+    type Result = «{ ok: true; value: number }» | «{ ok: false; error: string }»;
+
+    function divide(a: number, b: number): «Result» {
+      if (b === 0) {
+        return { ok: false, error: 'Division by zero' };
+      }
+      return { ok: true, value: a / b };
+    }
+  check:
+    accepts:
+      - 'const result: Result = divide(1, 2);'
+      - 'const result = divide(1, 2); const n: number = result.ok ? result.value : 0;'
+    calls: ['divide({{total}}, {{count}})', 'divide({{total}}, 0)']
+    rejects:
+      - "divide(1, '2');"
+      - 'const result: Result = { ok: false, value: 1 };'
+      - "const result: Result = { ok: true, error: 'a' };"
+      - "const result: Result = { ok: true, value: '1' };"
+      - 'const result: Result = { ok: false, error: 1 };'
+      - "divide('1', 2);"
+      - 'const n: number = divide(1, 2).value;'
+
+# ---------------------------------------------------------------- in-instanceof
+
+- id: in-two-shapes
+  skills: [in-instanceof]
+  data: name-and-count
+  prompt: 'Write a function `describe` that takes a `payment` of type `Card | Cash`. It returns `cash {{count}}` with the amount for cash, and `card {{name}}` with the owner for a card. Tell them apart with `in`.'
+  setup: |
+    type Card = { owner: string };
+    type Cash = { amount: number };
+  solution: |
+    function describe(payment: «Card | Cash»): string {
+      if («'amount' in payment») {
+        return `cash ${payment.amount}`;
+      }
+      return `card ${payment.owner}`;
+    }
+  check:
+    accepts: ['const result: string = describe({ amount: 1 });']
+    calls: ['describe({ amount: {{count}} })', 'describe({ owner: {{name!r}} })']
+    rejects:
+      - 'describe({});'
+      - "describe({ amount: 'a' });"
+      - 'const n: number = describe({ amount: 1 });'
+  require: [InKeyword]
+
+- id: instanceof-date
+  skills: [in-instanceof]
+  prompt: 'Write a function `yearOf` that takes a `value` that is a `Date` or a number. It returns the full year of a date, and a number as it is. Check with `instanceof`.'
+  solution: |
+    function yearOf(value: «Date | number»): number {
+      if («value instanceof Date») {
+        return value.getFullYear();
+      }
+      return value;
+    }
+  check:
+    accepts: ['const result: number = yearOf(1999);']
+    calls: ['yearOf(new Date(2024, 5, 15))', 'yearOf(1999)']
+    rejects: ["yearOf('1999');", 'const text: string = yearOf(1999);']
+  require: [InstanceOfKeyword]
+
+- id: instanceof-error
+  skills: [in-instanceof]
+  data: two-words
+  prompt: 'Write a function `messageOf` that takes a `problem` that is an `Error` or text, and returns the error’s message or the text itself. Check with `instanceof`.'
+  solution: |
+    function messageOf(problem: «Error | string»): string {
+      return «problem instanceof Error» ? problem.message : problem;
+    }
+  check:
+    accepts: ["const result: string = messageOf('a');"]
+    calls: ['messageOf(new Error({{word!r}}))', 'messageOf({{other!r}})']
+    rejects: ['messageOf(5);', "const n: number = messageOf('a');"]
+  require: [InstanceOfKeyword]
+
+- id: instanceof-classes
+  skills: [in-instanceof]
+  level: 2
+  data: two-words
+  prompt: 'Write a function `soundOf` that takes a `pet` that is a `Dog` or a `Cat`, and returns what its own method gives. Check with `instanceof`.'
+  setup: |
+    class Dog {
+      bark() {
+        return {{word!r}};
+      }
+    }
+    class Cat {
+      meow() {
+        return {{other!r}};
+      }
+    }
+  solution: |
+    function soundOf(pet: «Dog | Cat»): string {
+      if («pet instanceof Dog») {
+        return pet.bark();
+      }
+      return pet.meow();
+    }
+  check:
+    accepts: ['const result: string = soundOf(new Cat());']
+    calls: ['soundOf(new Dog())', 'soundOf(new Cat())']
+    rejects: ['soundOf({});', 'soundOf(Dog);', 'const n: number = soundOf(new Cat());']
+  require: [InstanceOfKeyword]
+
+- id: in-three-shapes
+  skills: [in-instanceof]
+  level: 3
+  data: total-and-count
+  prompt: 'Write a function `area` that takes a `shape` of type `Shape`. It returns the side times itself for a square, half the base times the height for a triangle, and the width times the height for a rectangle. Tell them apart with `in`.'
+  setup: |
+    type Square = { side: number };
+    type Triangle = { base: number; height: number };
+    type Rectangle = { width: number; height: number };
+    type Shape = Square | Triangle | Rectangle;
+  solution: |
+    function area(shape: Shape): number {
+      if («'side' in shape») {
+        return shape.side ** 2;
+      }
+      if («'base' in shape») {
+        return (shape.base * shape.height) / 2;
+      }
+      return shape.width * shape.height;
+    }
+  check:
+    accepts: ['const result: number = area({ side: 1 });']
+    calls:
+      - 'area({ side: {{count}} })'
+      - 'area({ base: {{count}}, height: {{total}} })'
+      - 'area({ width: {{count}}, height: {{total}} })'
+    rejects:
+      - 'area({ width: 1 });'
+      - 'area({});'
+      - 'const text: string = area({ side: 1 });'
+  require: [InKeyword]
+
+# ---------------------------------------------------------------- exhaustive-checks
+
+- id: never-fail
+  skills: [exhaustive-checks]
+  data: two-words
+  prompt: 'Write a function `fail` that takes a `message` and throws an `Error` with it. Its return type must say that it never returns, so it can stand where any type is wanted.'
+  setup: |
+    function errorFrom(run: () => void): string {
+      try {
+        run();
+        return 'no error';
+      } catch (error) {
+        return String(error);
+      }
+    }
+  solution: |
+    function fail(message: string): «never» {
+      throw new Error(message);
+    }
+  check:
+    accepts: ["const n: number = fail('a');", "const text: string = fail('a');"]
+    calls: ['errorFrom(() => fail({{word!r}}))']
+    rejects: ['fail(5);', 'fail();']
+  require: [NeverKeyword]
+  traps:
+    - |
+      function fail(message: string): void {
+        throw new Error(message);
+      }
+
+- id: never-default
+  skills: [exhaustive-checks]
+  data: fixed-values
+  prompt: 'Write a function `numberOf` that takes a `value` of type `{{type.name}}` and returns 1 for `{{type.a}}`, 2 for `{{type.b}}` and 3 for `{{type.c}}`. Use `switch`. In `default`, store the value in a constant of type `never`, so a new `{{type.name}}` without a case is an error, and return that.'
+  setup: |
+    type {{type.name}} = {{type.a!r}} | {{type.b!r}} | {{type.c!r}};
+  solution: |
+    function numberOf(value: {{type.name}}): number {
+      switch (value) {
+        case {{type.a!r}}:
+          return 1;
+        case {{type.b!r}}:
+          return 2;
+        case {{type.c!r}}:
+          return 3;
+        default: {
+          const missed: «never» = «value»;
+          return missed;
+        }
+      }
+    }
+  check:
+    accepts: ['const result: number = numberOf({{type.a!r}});']
+    calls: ['numberOf({{type.a!r}})', 'numberOf({{type.b!r}})', 'numberOf({{type.c!r}})']
+    rejects: ["numberOf('OTHER');", 'const text: string = numberOf({{type.a!r}});']
+  require: [SwitchStatement, NeverKeyword]
+
+- id: never-assert
+  skills: [exhaustive-checks]
+  level: 2
+  prompt: 'Write a function `assertNever` that can only be called with a `value` once every case is ruled out. It throws an `Error` with the message `Missed a case`, and never returns.'
+  setup: |
+    function errorFrom(run: () => void): string {
+      try {
+        run();
+        return 'no error';
+      } catch (error) {
+        return String(error);
+      }
+    }
+    const impossible = 'x' as never;
+  solution: |
+    function assertNever(«value: never»): «never» {
+      throw new Error('Missed a case');
+    }
+  check:
+    accepts:
+      - 'const f = (x: never): never => assertNever(x);'
+      - "const f = (x: 'a' | 'b'): number => (x === 'a' ? 1 : x === 'b' ? 2 : assertNever(x));"
+    calls: ['errorFrom(() => assertNever(impossible))']
+    rejects:
+      - 'assertNever([]);'
+      - 'assertNever(true);'
+      - 'assertNever(5);'
+      - "assertNever('a');"
+      - "const f = (x: 'a' | 'b'): number => (x === 'a' ? 1 : assertNever(x));"
+
+- id: never-if
+  skills: [exhaustive-checks]
+  level: 2
+  data: total-and-count
+  prompt: 'Write a function `area` that takes a `shape` of type `Shape` and returns the side times itself for a square, and the width times the height for a rectangle. Check for each kind with `if`. After that, store the shape in a constant of type `never` and return it.'
+  setup: |
+    type Shape =
+      | { kind: 'square'; side: number }
+      | { kind: 'rectangle'; width: number; height: number };
+  solution: |
+    function area(shape: Shape): number {
+      if (shape.kind === 'square') {
+        return shape.side ** 2;
+      }
+      if («shape.kind === 'rectangle'») {
+        return shape.width * shape.height;
+      }
+      const missed: «never» = shape;
+      return missed;
+    }
+  check:
+    accepts: ["const result: number = area({ kind: 'square', side: 1 });"]
+    calls:
+      - "area({ kind: 'square', side: {{count}} })"
+      - "area({ kind: 'rectangle', width: {{count}}, height: {{total}} })"
+    rejects:
+      - "area({ kind: 'circle', side: 1 });"
+      - "const text: string = area({ kind: 'square', side: 1 });"
+  require: [NeverKeyword]
+
+- id: never-satisfies
+  skills: [exhaustive-checks]
+  level: 3
+  data: fixed-values
+  prompt: 'Write a function `isFirst` that takes a `value` of type `{{type.name}}`. With `switch`, it returns `true` for `{{type.a}}`, and `false` for `{{type.b}}` and `{{type.c}}`. In `default`, throw an `Error` whose message is the value, and check with `satisfies never` that no case was missed.'
+  setup: |
+    type {{type.name}} = {{type.a!r}} | {{type.b!r}} | {{type.c!r}};
+  solution: |
+    function isFirst(value: {{type.name}}): boolean {
+      switch (value) {
+        case {{type.a!r}}:
+          return true;
+        case {{type.b!r}}:
+        case {{type.c!r}}:
+          return false;
+        default:
+          throw new Error(«value satisfies never»);
+      }
+    }
+  check:
+    accepts: ['const result: boolean = isFirst({{type.a!r}});']
+    calls: ['isFirst({{type.a!r}})', 'isFirst({{type.b!r}})', 'isFirst({{type.c!r}})']
+    rejects: ["isFirst('OTHER');", 'const n: number = isFirst({{type.a!r}});']
+  require: [SwitchStatement, SatisfiesExpression, NeverKeyword]
+
+# ---------------------------------------------------------------- unknown
+
+- id: unknown-parameter
+  skills: [unknown]
+  data: two-words
+  prompt: 'Write a function `lengthOf` that takes a `value` that could be anything. It returns the length if it’s text, and 0 if not. Its type must make the compiler insist on a check.'
+  solution: |
+    function lengthOf(value: «unknown»): number {
+      return «typeof value === 'string'» ? value.length : 0;
+    }
+  check:
+    accepts: ['lengthOf({});', 'const result: number = lengthOf(1);']
+    calls: ['lengthOf({{word!r}})', 'lengthOf(5)', 'lengthOf(null)', 'lengthOf([1, 2])']
+    rejects: ['const text: string = lengthOf(1);', 'lengthOf();']
+  require: [UnknownKeyword]
+
+- id: unknown-parsed
+  skills: [unknown]
+  data: name-and-count
+  prompt: 'Declare a constant `data` with what `JSON.parse` gives for `text`. Its type must stop anyone from using it before checking what it is.'
+  setup: |
+    const text = '{ "name": "{{name}}" }';
+  solution: |
+    const data: «unknown» = JSON.parse(text);
+  check:
+    vars: [data]
+    accepts: ["const name = typeof data === 'string' ? data.trim() : '';"]
+    rejects: ['data.name;', 'const text: string = data;']
+
+- id: unknown-error
+  skills: [unknown]
+  data: two-words
+  prompt: 'Anything can be thrown. Write a function `messageOf` that takes an `error` that could be anything. It returns the message of an `Error`, and `String(error)` for the rest.'
+  solution: |
+    function messageOf(error: «unknown»): string {
+      if («error instanceof Error») {
+        return error.message;
+      }
+      return String(error);
+    }
+  check:
+    accepts: ['messageOf({});', 'const result: string = messageOf(1);']
+    calls: ['messageOf(new Error({{word!r}}))', 'messageOf({{other!r}})', 'messageOf(404)']
+    rejects: ['const n: number = messageOf(1);', 'messageOf();']
+  require: [UnknownKeyword]
+
+- id: unknown-list
+  skills: [unknown]
+  level: 2
+  data: two-words
+  prompt: 'Write a function `textsIn` that takes a list of `values` that could be anything, and returns a list of only the texts in it: `[{{word!r}}, 5]` gives `[{{word!r}}]`.'
+  solution: |
+    function textsIn(values: «unknown[]»): «string[]» {
+      const texts: string[] = [];
+      for (const value of values) {
+        if (typeof value === 'string') {
+          texts.push(value);
+        }
+      }
+      return texts;
+    }
+  check:
+    accepts: ["const texts: string[] = textsIn([1, 'a', null]);"]
+    calls: ['textsIn([{{word!r}}, 5])', 'textsIn([null, {{other!r}}, {}, {{word!r}}])']
+    rejects: ['textsIn(5);', 'const numbers: number[] = textsIn([]);']
+  require: [UnknownKeyword]
+
+- id: unknown-property
+  skills: [unknown]
+  level: 3
+  data: name-and-count
+  prompt: 'Write a function `nameOf` that takes a `value` that could be anything. If it’s an object with a `name` that is text, return that name. Return `?` otherwise.'
+  solution: |
+    function nameOf(value: unknown): string {
+      if («typeof value === 'object'» && «value !== null» && «'name' in value») {
+        return typeof value.name === 'string' ? value.name : '?';
+      }
+      return '?';
+    }
+  check:
+    accepts: ['const result: string = nameOf(1);']
+    calls:
+      - 'nameOf({ name: {{name!r}} })'
+      - 'nameOf({ name: {{count}} })'
+      - 'nameOf({})'
+      - 'nameOf(null)'
+      - 'nameOf({{name!r}})'
+    rejects: ['const n: number = nameOf(1);', 'nameOf();']
+  require: [UnknownKeyword]
+
+# ---------------------------------------------------------------- type-predicates
+
+- id: predicate-text
+  skills: [type-predicates]
+  data: two-words
+  prompt: 'Write a function `isText` that takes a `value` that could be anything, and returns whether it’s text. Its return type must tell the compiler that the value is a string when it returns `true`.'
+  solution: |
+    function isText(value: unknown): «value is string» {
+      return «typeof value === 'string'»;
+    }
+  check:
+    accepts: ["const f = (value: unknown): string => (isText(value) ? value : '');"]
+    calls: ['isText({{word!r}})', 'isText(5)', 'isText(null)']
+    rejects:
+      - 'const f = (value: unknown): number => (isText(value) ? value : 0);'
+      - 'const n: number = isText(1);'
+  require: [TypePredicate]
+  traps:
+    - |
+      function isText(value: unknown): boolean {
+        return typeof value === 'string';
+      }
+
+- id: predicate-shape
+  skills: [type-predicates]
+  data: name-and-count
+  prompt: 'Write a function `isCash` that takes a `payment` of type `Card | Cash` and returns whether it’s `Cash`, which has an `amount`. The compiler must know the type after calling it.'
+  setup: |
+    type Card = { owner: string };
+    type Cash = { amount: number };
+  solution: |
+    function isCash(payment: Card | Cash): «payment is Cash» {
+      return 'amount' in payment;
+    }
+  check:
+    accepts:
+      - 'const f = (payment: Card | Cash) => (isCash(payment) ? payment.amount : payment.owner);'
+    calls: ['isCash({ amount: {{count}} })', 'isCash({ owner: {{name!r}} })']
+    rejects:
+      - 'const f = (payment: Card | Cash) => (isCash(payment) ? payment.owner : 0);'
+      - 'isCash({});'
+  require: [TypePredicate]
+
+- id: predicate-filter
+  skills: [type-predicates]
+  data: two-words
+  prompt: 'Write a function `isPresent` that takes a `value` that is text or `null`, and returns whether it’s text. Filtering `words` with it must give a list of texts only.'
+  setup: |
+    const words = [{{word!r}}, null, {{other!r}}];
+  solution: |
+    function isPresent(value: string | null): «value is string» {
+      return «value !== null»;
+    }
+  check:
+    accepts: ['const texts: string[] = words.filter(isPresent);']
+    calls: ['words.filter(isPresent)', "isPresent('')"]
+    rejects: ['isPresent(5);', 'const numbers: number[] = words.filter(isPresent);']
+  require: [TypePredicate]
+
+- id: predicate-list
+  skills: [type-predicates]
+  level: 2
+  data: list-and-extra
+  prompt: 'Write a function `isTextList` that takes a `value` that could be anything, and returns whether it’s a list in which every item is text. After it returns `true`, the compiler must know that too.'
+  solution: |
+    function isTextList(value: unknown): «value is string[]» {
+      return «Array.isArray(value)» && value.every((item) => typeof item === 'string');
+    }
+  check:
+    accepts: ['const f = (value: unknown): string[] => (isTextList(value) ? value : []);']
+    calls:
+      - 'isTextList({{items!r}})'
+      - 'isTextList([{{extra!r}}, 5])'
+      - 'isTextList({{extra!r}})'
+      - 'isTextList([])'
+    rejects: ['const f = (value: unknown): number[] => (isTextList(value) ? value : []);']
+  require: [TypePredicate]
+
+- id: predicate-object
+  skills: [type-predicates]
+  level: 3
+  data: name-and-count
+  prompt: 'Write a function `isUser` that takes a `value` that could be anything, and returns whether it’s a `User`: an object with a `name` that is text. The compiler must know the type after calling it.'
+  setup: |
+    type User = { name: string };
+  solution: |
+    function isUser(value: unknown): «value is User» {
+      return (
+        typeof value === 'object' &&
+        «value !== null» &&
+        «'name' in value» &&
+        typeof value.name === 'string'
+      );
+    }
+  check:
+    accepts: ["const f = (value: unknown): string => (isUser(value) ? value.name : '');"]
+    calls:
+      - 'isUser({ name: {{name!r}} })'
+      - 'isUser({ name: {{count}} })'
+      - 'isUser({})'
+      - 'isUser(null)'
+      - 'isUser({{name!r}})'
+    rejects: ['const f = (value: unknown): number => (isUser(value) ? value.name : 0);']
+  require: [TypePredicate]

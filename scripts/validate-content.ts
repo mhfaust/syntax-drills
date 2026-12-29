@@ -13,6 +13,7 @@ import { javaValidator } from './validation/java';
 import { javascriptValidator } from './validation/javascript';
 import { pythonValidator } from './validation/python';
 import { sqlValidator } from './validation/sql';
+import { typescriptValidator } from './validation/typescript';
 import {
   checkOverviews,
   checkStructure,
@@ -32,6 +33,7 @@ const packs: { dir: string; create: CreateValidator }[] = [
   { dir: 'content/sql/core', create: sqlValidator },
   { dir: 'content/bash/core', create: bashValidator },
   { dir: 'content/javascript/core', create: javascriptValidator },
+  { dir: 'content/typescript/core', create: typescriptValidator },
 ];
 
 const only = process.argv[2];

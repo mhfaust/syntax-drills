@@ -1,7 +1,7 @@
 # Architecture
 
-A local-first browser app. Python and SQL (Pyodide), Java (CheerpJ), Bash (just-bash) and JavaScript
-(the browser itself) run in Web Workers;
+A local-first browser app. Python and SQL (Pyodide), Java (CheerpJ), Bash (just-bash), JavaScript
+(the browser itself) and TypeScript (its compiler, then the browser) run in Web Workers;
 practice history lives in IndexedDB. There is no backend.
 
 ## Module map
@@ -19,6 +19,7 @@ src/
   languages/sql/        SQL harness (grade, in SQLite), runtime
   languages/bash/       just-bash worker, Bash harness (grade), runtime
   languages/javascript/ JavaScript worker, harness (parse, run, grade), runtime
+  languages/typescript/ TypeScript worker, type checker, harness, runtime; runs code with JavaScript's
   languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, syncing, local identity
   app/                  React UI: landing (the home page), home (a language's Practice
@@ -83,6 +84,7 @@ They are all in `src/securityPolicies.ts`.
 | Java frame     | its own scripts, CheerpJ's, generated code | its own address and CheerpJ's |
 | Python and SQL | its own file, WebAssembly                  | nothing                       |
 | JavaScript     | its own file, the learner's with `eval`    | nothing                       |
+| TypeScript     | the same as JavaScript                     | nothing                       |
 | Bash           | its own file                               | nothing                       |
 
 - **App pages** carry theirs in a `<meta>` tag, written when the page is built because it names the Java
@@ -178,6 +180,27 @@ Java 25. Skills that need more than Java 11 say so in their summary.
 - **Not caught**: `import` and `export` can't run this way, so an answer that uses them is refused.
 - **Overview cards**: each ` ```js ` block is a program. `// → text` after a statement shows its value or
   what it prints, and every printed line must be shown (`scripts/validation/javascript.ts`).
+
+### TypeScript
+
+26 skills. The advanced ones that are left are in [ideas.md](ideas.md#more-typescript).
+
+- **Only what TypeScript adds.** JavaScript is a language of its own here, so `validate-content` fails a
+  solution that is also plain JavaScript.
+- **Two versions of TypeScript.** Answers are checked by TypeScript 6 (`typescript-js` in `package.json`),
+  the last one written in JavaScript. The app is built with 7, a native program. Both install a `tsc`
+  command and either may win, so the npm scripts call 7 by its path. Do that instead of `npx tsc`.
+- **Its own worker**, about 1.1 MB compressed with the language's type definitions (`libs.ts`), so
+  JavaScript doesn't download it. Loading does a first check, since that one takes far longer than the rest.
+- **Checking types** (`harness.ts`): the setup, the answer and a template's `accepts` and `rejects`
+  are compiled as one program in strict mode, each check in a function of its own. Everything in
+  `accepts` must compile and everything in `rejects` must not. This passes any type that behaves right, such as an `interface` for a `type`.
+- **Running**: the types are removed, and JavaScript's `compareRuns` does the rest. A source map gives
+  the line of an error.
+- **Not caught**: a type that is wrong in a way no check tries. The validator replaces every type in the
+  solution with `any`, and fails if that still passes.
+- **Overview cards**: each ` ```ts ` block must compile. `// → text` works as in JavaScript, and a line
+  ending in `// error` must have a type error.
 
 ## How a session works
 

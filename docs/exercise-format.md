@@ -144,6 +144,21 @@ The schema is in `src/languages/javascript/jsTemplate.ts`. Besides the shared pa
   `static`, `get` or `node:SpreadElement` (the names in the [ESTree](https://github.com/estree/estree) format).
 - `traps` are wrong answers, as in SQL. A trap must run without an error.
 
+## TypeScript templates
+
+The schema is in `src/languages/typescript/tsTemplate.ts`. `vars`, `calls`, `stdout`, `traps` and blanks work
+as in JavaScript. Besides those:
+
+- `check.accepts` are statements that must compile after the answer, and `check.rejects` statements that
+  must not. Each is separate, so they can declare the same names. `calls` must compile too.
+- `check.rejects` is required. Include a wrong use of each type the answer writes, and of what a function
+  returns. Use the result in `accepts` too, or `unknown` would do as its type.
+- Name everything that `accepts`, `rejects` and `calls` use in the prompt.
+- `require` lists syntax by its name in `ts.SyntaxKind`, such as `TypeReference` or `ArrowFunction`. Each
+  needs a description in `syntax.ts`. `ReturnType` is one of ours: the compiler works out a return type
+  that is left out, so require it if the prompt asks for one.
+- A solution can't be plain JavaScript, use `any`, or use `import` and `export`.
+
 ## Java templates
 
 The schema is in `src/languages/java/javaTemplate.ts`. Besides the shared parts:

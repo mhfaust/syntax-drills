@@ -46,6 +46,7 @@ const modes: Record<LanguageId, () => Extension> = {
   bash: () => [StreamLanguage.define(shell), NO_LIGATURES],
   /* It joins `=>`, `===` and `?.` too. */
   javascript: () => [javascript(), NO_LIGATURES],
+  typescript: () => [javascript({ typescript: true }), NO_LIGATURES],
 };
 
 export function languageMode(languageId: LanguageId): Extension {

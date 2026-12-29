@@ -1,0 +1,351 @@
+# ---------------------------------------------------------------- generic-functions
+
+- id: generic-first
+  skills: [generic-functions]
+  data: list-and-extra
+  prompt: 'Write a function `first` that takes a list of `items` of any one type and returns the first item, or `undefined` if there is none. Its return type must follow from the list: for `{{label.many}}` it’s text.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    function first«<T>»(items: «T[]»): «T | undefined» {
+      return items[0];
+    }
+  check:
+    accepts:
+      - 'const text: string | undefined = first({{label.many}});'
+      - 'const n: number | undefined = first([1, 2]);'
+    calls: ['first({{label.many}})', 'first([3, 4])', 'first([])']
+    rejects:
+      - 'const text: string | undefined = first([1, 2]);'
+      - 'const n: number = first([1, 2]);'
+      - 'first(5);'
+  traps:
+    - |
+      function first(items: unknown[]): unknown {
+        return items[0];
+      }
+    - |
+      function first(items: string[]): string | undefined {
+        return items[0];
+      }
+
+- id: generic-arrow
+  skills: [generic-functions]
+  data: list-and-extra
+  prompt: 'Write `last` as an arrow function. It takes a list of `items` of any one type and returns the last item, or `undefined` if there is none: a {{label.one}} for `{{label.many}}`.'
+  setup: |
+    const {{label.many}} = {{items!r}};
+  solution: |
+    const last = «<T>(items: T[])»: «T | undefined» => items.at(-1);
+  check:
+    accepts:
+      - 'const text: string | undefined = last({{label.many}});'
+      - 'const n: number | undefined = last([1, 2]);'
+    calls: ['last({{label.many}})', 'last([3, 4])', 'last([])']
+    rejects:
+      - 'const text: string | undefined = last([1, 2]);'
+      - 'last(5);'
+  require: [ArrowFunction]
+
+- id: generic-repeat
+  skills: [generic-functions]
+  data: two-words
+  prompt: 'Write a function `twice` that takes a `value` of any type and returns a list with it in there two times: `twice({{word!r}})` gives a list of text, and `twice(5)` a list of numbers.'
+  solution: |
+    function twice<«T»>(«value: T»): «T[]» {
+      return [value, value];
+    }
+  check:
+    accepts:
+      - 'const texts: string[] = twice({{word!r}});'
+      - 'const numbers: number[] = twice(5);'
+    calls: ['twice({{word!r}})', twice(5)]
+    rejects: ['const texts: string[] = twice(5);', 'const text: string = twice({{word!r}});']
+
+- id: generic-type-argument
+  skills: [generic-functions]
+  data: list-and-extra
+  prompt: 'Declare a constant `{{label.many}}`: an empty list of text, made with `emptyList`. There is nothing to work its type out from, so give it.'
+  setup: |
+    function emptyList<T>(): T[] {
+      return [];
+    }
+  solution: |
+    const {{label.many}} = emptyList«<string>»();
+  check:
+    accepts: ['{{label.many}}.push({{extra!r}});', 'const texts: string[] = {{label.many}};']
+    vars: ['{{label.many}}']
+    rejects: ['{{label.many}}.push(5);']
+
+- id: generic-callback
+  skills: [generic-functions]
+  level: 2
+  prompt: 'Write a function `countWhere` that takes a list of `items` of any one type, and `test`, a function that takes an item and returns a boolean. It returns how many items pass the test.'
+  solution: |
+    function countWhere<«T»>(items: T[], test: «(item: T) => boolean»): number {
+      return items.filter(test).length;
+    }
+  check:
+    accepts: ['const result: number = countWhere([1], (n) => n > 0);']
+    calls:
+      - 'countWhere([1, 5, 9], (n) => n > 3)'
+      - "countWhere(['a', 'bb'], (word) => word.length > 1)"
+    rejects:
+      - 'countWhere([1, 5], (n) => n.length > 3);'
+      - 'countWhere([1, 5], (n) => n + 1);'
+      - 'const text: string = countWhere([1], (n) => n > 0);'
+
+- id: generic-two
+  skills: [generic-functions]
+  level: 3
+  prompt: 'Write a function `convert` that takes a list of `items` of one type, and `change`, a function that turns an item into something of another type. It returns a list of what `change` gives for each item.'
+  solution: |
+    function convert<«T, U»>(items: T[], change: «(item: T) => U»): «U[]» {
+      return items.map((item) => change(item));
+    }
+  check:
+    accepts:
+      - "const sizes: number[] = convert(['a', 'bb'], (word) => word.length);"
+      - 'const same: number[] = convert([1, 2], (n) => n + 1);'
+    calls: ["convert(['a', 'bb'], (word) => word.length)", 'convert([1, 2], (n) => n > 1)']
+    rejects:
+      - "const texts: string[] = convert(['a', 'bb'], (word) => word.length);"
+      - 'convert([1, 2], (n) => n.length);'
+
+# ---------------------------------------------------------------- generic-types
+
+- id: generic-type-box
+  skills: [generic-types]
+  data: name-and-count
+  prompt: 'Declare a type `Box` for objects with a `value`, whose type is filled in when the box is used: the value of a `Box<number>` is a number.'
+  solution: |
+    type Box«<T>» = { «value: T» };
+  check:
+    accepts:
+      - 'const box: Box<number> = { value: {{count}} };'
+      - 'const box: Box<string> = { value: {{name!r}} };'
+    rejects:
+      - 'const box: Box<number> = { value: {{name!r}} };'
+      - 'const box: Box<string> = { value: {{count}} };'
+      - 'const box: Box<string> = {};'
+
+- id: generic-type-maybe
+  skills: [generic-types]
+  data: name-and-count
+  prompt: 'Declare a type `Maybe` that stands for some type or `null`: a `Maybe<string>` is text or `null`.'
+  solution: |
+    type Maybe«<T>» = «T | null»;
+  check:
+    accepts:
+      - 'const name: Maybe<string> = {{name!r}};'
+      - 'const name: Maybe<string> = null;'
+      - 'const count: Maybe<number> = {{count}};'
+    rejects:
+      - 'const name: Maybe<string> = {{count}};'
+      - 'const count: Maybe<number> = {{name!r}};'
+      - 'const name: Maybe<string> = undefined;'
+
+- id: generic-type-use
+  skills: [generic-types]
+  data: list-and-extra
+  prompt: 'Write a function `summary` that takes a `page` of type `Page` that holds texts. It returns the items with `, ` between them, or `empty` if there are none.'
+  setup: |
+    type Page<T> = { items: T[]; next: number | null };
+  solution: |
+    function summary(page: «Page<string>»): string {
+      return page.items.length === 0 ? 'empty' : page.items.join(', ');
+    }
+  check:
+    accepts: ['const result: string = summary({ items: [], next: null });']
+    calls: ['summary({ items: {{items!r}}, next: 2 })', 'summary({ items: [], next: null })']
+    rejects:
+      - 'summary({ items: [1], next: null });'
+      - 'summary({ items: [] });'
+      - 'const n: number = summary({ items: [], next: null });'
+
+- id: generic-type-pair
+  skills: [generic-types]
+  data: name-and-count
+  prompt: 'Declare an interface `Pair` with two type parameters: `first` has the first type, and `second` the other. A `Pair<string, number>` could be `{ first: {{name!r}}, second: {{count}} }`.'
+  solution: |
+    interface Pair«<A, B>» {
+      first: «A»;
+      second: «B»;
+    }
+  check:
+    accepts:
+      - 'const pair: Pair<string, number> = { first: {{name!r}}, second: {{count}} };'
+      - 'const pair: Pair<boolean, string> = { first: true, second: {{name!r}} };'
+    rejects:
+      - 'const pair: Pair<string, number> = { first: {{count}}, second: {{count}} };'
+      - 'const pair: Pair<string, number> = { first: {{name!r}}, second: {{name!r}} };'
+      - 'const pair: Pair<string, number> = { first: {{name!r}} };'
+  require: [InterfaceDeclaration]
+
+- id: generic-type-result
+  skills: [generic-types]
+  level: 2
+  data: name-and-count
+  prompt: 'Declare a type `Result` with a type parameter. It is an object that has `ok` as `true` and a `value` of that type, or `ok` as `false` and an `error`, which is text.'
+  solution: |
+    type Result«<T>» = «{ ok: true; value: T }» | { ok: false; error: string };
+  check:
+    accepts:
+      - 'const result: Result<number> = { ok: true, value: {{count}} };'
+      - 'const result: Result<string> = { ok: true, value: {{name!r}} };'
+      - "const result: Result<number> = { ok: false, error: 'Not found' };"
+    rejects:
+      - 'const result: Result<number> = { ok: true, value: {{name!r}} };'
+      - 'const result: Result<string> = { ok: true, value: {{count}} };'
+      - "const result: Result<number> = { ok: true, error: 'a' };"
+      - 'const result: Result<number> = { ok: false, value: 1 };'
+      - 'const result: Result<number> = { ok: false, error: 1 };'
+
+- id: generic-type-class
+  skills: [generic-types]
+  level: 3
+  data: list-and-extra
+  prompt: 'Write a class `Stack` that holds items of one type, which is filled in as in `new Stack<string>()`. The method `push` puts an item on top. The method `pop` takes the top item off and returns it, or returns `undefined` if there is none.'
+  setup: |
+    function topTwo<T>(items: T[]): (T | undefined)[] {
+      const stack = new Stack<T>();
+      for (const item of items) {
+        stack.push(item);
+      }
+      return [stack.pop(), stack.pop()];
+    }
+  solution: |
+    class Stack«<T>» {
+      private items: «T[]» = [];
+
+      push(«item: T»): void {
+        this.items.push(item);
+      }
+
+      pop(): «T | undefined» {
+        return this.items.pop();
+      }
+    }
+  check:
+    accepts:
+      - 'const text: string | undefined = new Stack<string>().pop();'
+      - 'new Stack<number>().push(1);'
+    calls: ['topTwo({{items!r}})', 'topTwo([5])', 'topTwo([])']
+    rejects:
+      - 'new Stack<string>().push(5);'
+      - 'const n: number | undefined = new Stack<string>().pop();'
+      - 'const text: string = new Stack<string>().pop();'
+
+# ---------------------------------------------------------------- constraints
+
+- id: constraint-length
+  skills: [constraints]
+  data: two-words
+  prompt: 'Write a function `longer` that takes `a` and `b`, two values of the same type, which can be any type with a `length` that is a number. It returns the one with the greater length, or `a` if they’re equal. Two texts give text, and two lists a list.'
+  solution: |
+    function longer<T «extends { length: number }»>(a: T, b: T): «T» {
+      return b.length > a.length ? b : a;
+    }
+  check:
+    accepts:
+      - "const text: string = longer('a', 'bb');"
+      - 'const list: number[] = longer([1], [1, 2]);'
+    calls:
+      - 'longer({{word!r}}, {{other!r}})'
+      - "longer('a', {{word!r}})"
+      - 'longer([1, 2], [3])'
+    rejects:
+      [
+        'longer(1, 2);',
+        "const n: number = longer('a', 'b');",
+        "longer('a', [1]);",
+        "longer({ length: 'a' }, { length: 'b' });",
+      ]
+
+- id: constraint-find
+  skills: [constraints]
+  data: name-and-count
+  prompt: 'Write a function `findById` that takes a list of `items` of any type that has an `id`, a number, and the `id` to look for. It returns the matching item with all its properties known, or `undefined`.'
+  solution: |
+    function findById<«T extends { id: number }»>(items: T[], id: number): «T | undefined» {
+      return items.find((item) => item.id === id);
+    }
+  check:
+    accepts:
+      - "const name: string | undefined = findById([{ id: 1, name: 'Ana' }], 1)?.name;"
+    calls:
+      - 'findById([{ id: 1, name: {{name!r}} }, { id: {{count}}, name: {{name!r}} }], {{count}})'
+      - 'findById([{ id: 1 }], 99)'
+    rejects:
+      - "findById([{ name: 'Ana' }], 1);"
+      - "findById([{ id: 'a' }], 1);"
+      - "findById([{ id: 1 }], 'a');"
+      - 'const item: { id: number } = findById([{ id: 1 }], 1);'
+      - 'findById([{ id: 1 }], 1)?.name;'
+  traps:
+    - |
+      function findById(items: { id: number }[], id: number): { id: number } | undefined {
+        return items.find((item) => item.id === id);
+      }
+
+- id: constraint-most
+  skills: [constraints]
+  level: 2
+  data: score-records
+  prompt: 'Write a function `best` that takes a list of `items` of any type that has a `score`, a number. The list has at least one item. It returns the whole item with the highest score, whatever else is in it.'
+  setup: |
+    const players = {{records!r}};
+  solution: |
+    function best<«T extends { score: number }»>(items: T[]): «T» {
+      return items.reduce((top, item) => (item.score > top.score ? item : top));
+    }
+  check:
+    accepts: ['const name: string = best(players).name;']
+    calls: ['best(players)', 'best([{ score: 1 }, { score: 3 }, { score: 2 }])']
+    rejects:
+      - "best([{ name: 'Ana' }]);"
+      - "best([{ score: 'a' }]);"
+      - 'const n: number = best(players).name;'
+      - 'best([{ score: 1 }]).name;'
+
+- id: constraint-exact
+  skills: [constraints]
+  level: 2
+  data: code-names
+  prompt: 'Write a function `firstOf` that takes a list of `options` and returns the first one. The list has at least one item, and may only hold texts. The type of the result must keep exactly which texts it can be: `{{a.name}}` or `{{b.name}}` for `[{{a.name!r}}, {{b.name!r}}]`.'
+  solution: |
+    function firstOf<«T extends string»>(options: T[]): «T» {
+      return options[0];
+    }
+  check:
+    accepts:
+      - 'const option: {{a.name!r}} | {{b.name!r}} = firstOf([{{a.name!r}}, {{b.name!r}}]);'
+    calls: ['firstOf([{{a.name!r}}, {{b.name!r}}])', 'firstOf([{{c.name!r}}])']
+    rejects:
+      - 'firstOf([1, 2]);'
+      - 'const option: {{a.name!r}} = firstOf([{{a.name!r}}, {{b.name!r}}]);'
+  traps:
+    - |
+      function firstOf(options: string[]): string {
+        return options[0];
+      }
+
+- id: constraint-copy
+  skills: [constraints]
+  level: 3
+  data: two-words
+  prompt: 'Write a function `rename` that takes an `item` of any type that has a `name`, which is text, and a new `name`. It returns a copy with the new name, of the same type as the item.'
+  solution: |
+    function rename<«T extends { name: string }»>(item: T, name: string): T {
+      return «{ ...item, name }»;
+    }
+  check:
+    accepts: ["const size: number = rename({ name: 'a', size: 1 }, 'b').size;"]
+    calls:
+      - 'rename({ name: {{word!r}}, size: 3 }, {{other!r}})'
+      - 'rename({ name: {{word!r}} }, {{other!r}})'
+    rejects:
+      - "rename({ size: 1 }, 'b');"
+      - "rename({ name: 1 }, 'b');"
+      - "rename({ name: 'a' }, 5);"
+      - "rename({ name: 'a' }, 'b').size;"

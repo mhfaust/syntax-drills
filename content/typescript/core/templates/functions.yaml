@@ -1,0 +1,347 @@
+# ---------------------------------------------------------------- callback-types
+
+- id: callback-parameter
+  skills: [callback-types]
+  data: name-and-count
+  prompt: 'Write a function `applyTwice` that takes a number `n` and `change`, a function that turns a number into another. It returns what is left after changing `n` two times.'
+  solution: |
+    function applyTwice(n: number, change: «(n: number) => number»): number {
+      return change(change(n));
+    }
+  check:
+    accepts: ['const result: number = applyTwice(1, (n) => n);']
+    calls: ['applyTwice({{count}}, (n) => n * 3)', 'applyTwice(1, (n) => n - 5)']
+    rejects:
+      - "applyTwice(1, (n) => 'a');"
+      - 'applyTwice(1, (n) => n.length);'
+      - 'applyTwice(1, 5);'
+      - "applyTwice('a', (n) => n);"
+      - 'const text: string = applyTwice(1, (n) => n);'
+
+- id: callback-alias
+  skills: [callback-types]
+  prompt: 'Declare a type `Check` for functions that take a text and return a boolean.'
+  solution: |
+    type Check = «(text: string) => boolean»;
+  check:
+    accepts:
+      - 'const check: Check = (text) => text.length > 3;'
+      - "const use = (check: Check): boolean => check('a');"
+    rejects:
+      - 'const check: Check = (text) => text.length;'
+      - 'const check: Check = (n: number) => n > 3;'
+      - 'const check: Check = true;'
+      - 'const use = (check: Check) => check(5);'
+      - 'const use = (check: Check) => check();'
+
+- id: callback-void
+  skills: [callback-types]
+  data: list-and-extra
+  prompt: 'Write a function `forEachItem` that takes a list of texts, `items`, and `action`, a function that takes a text and whose result isn’t used. It calls the action with each item in order, and returns nothing.'
+  solution: |
+    function forEachItem(items: string[], action: «(item: string) => void»): «void» {
+      for (const item of items) {
+        action(item);
+      }
+    }
+  check:
+    accepts: ["const result: void = forEachItem(['a'], () => {});"]
+    calls: ['forEachItem({{items!r}}, (item) => console.log(item))']
+    stdout: true
+    rejects:
+      - "forEachItem(['a'], (item) => item.toFixed());"
+      - 'forEachItem([1], () => {});'
+      - "forEachItem(['a'], 5);"
+      - "const text: string = forEachItem(['a'], () => {});"
+
+- id: callback-returned
+  skills: [callback-types]
+  level: 2
+  data: total-and-count
+  prompt: 'Write a function `adder` that takes a number `step` and returns a function, which takes a number and returns it plus the step: `adder(2)(5)` gives 7. Write the return type of `adder`.'
+  solution: |
+    function adder(step: number): «(n: number) => number» {
+      return (n) => n + step;
+    }
+  check:
+    accepts: ['const add: (n: number) => number = adder(1);']
+    calls: ['adder({{count}})({{total}})', 'adder(2)(5)']
+    rejects:
+      [
+        "adder('a');",
+        "adder(1)('a');",
+        'const n: number = adder(1);',
+        'const text: string = adder(1)(2);',
+      ]
+  require: [ReturnType]
+
+- id: callback-property
+  skills: [callback-types]
+  level: 2
+  data: two-words
+  prompt: 'Declare a type `Button` for objects with a `label`, which is text, and `onClick`, a function that takes the number of clicks and returns nothing.'
+  solution: |
+    type Button = {
+      label: string;
+      «onClick: (clicks: number) => void»;
+    };
+  check:
+    accepts:
+      - 'const button: Button = { label: {{word!r}}, onClick: (clicks) => console.log(clicks + 1) };'
+      - 'const button: Button = { label: {{word!r}}, onClick() {} };'
+      - 'const press = (button: Button) => button.onClick(2);'
+    rejects:
+      - 'const button: Button = { label: {{word!r}} };'
+      - 'const button: Button = { label: 5, onClick() {} };'
+      - 'const button: Button = { label: {{word!r}}, onClick: 5 };'
+      - "const press = (button: Button) => button.onClick('a');"
+      - 'const press = (button: Button) => button.onClick();'
+      - 'const press = (button: Button): string => button.onClick(1);'
+
+# ---------------------------------------------------------------- promise-types
+
+- id: promise-async
+  skills: [promise-types]
+  data: name-and-count
+  prompt: 'Write an `async` function `fetchTitle` that takes an `id`, a number, and returns the text `Page {{count}}` with that id in it. Write its return type.'
+  solution: |
+    async function fetchTitle(id: number): «Promise<string>» {
+      return `Page ${id}`;
+    }
+  check:
+    accepts: ['const title: Promise<string> = fetchTitle(1);']
+    calls: ['await fetchTitle({{count}})', 'await fetchTitle(1)']
+    rejects:
+      - "fetchTitle('a');"
+      - 'const title: string = fetchTitle(1);'
+      - 'const n: number = await fetchTitle(1);'
+  require: [AsyncKeyword, ReturnType]
+
+- id: promise-maybe
+  skills: [promise-types]
+  data: list-and-extra
+  prompt: 'Write an `async` function `fetchItem` that takes an `index` and returns the text at that place in `{{label.many}}`, or `null` if there is none. Write its return type.'
+  setup: |
+    const {{label.many}}: string[] = {{items!r}};
+  solution: |
+    async function fetchItem(index: number): «Promise<string | null>» {
+      return {{label.many}}[index] ?? null;
+    }
+  check:
+    accepts: ['const item: Promise<string | null> = fetchItem(1);']
+    calls: ['await fetchItem(1)', 'await fetchItem(9)']
+    rejects:
+      - "fetchItem('a');"
+      - 'const item: string | null = fetchItem(1);'
+      - 'const item: string = await fetchItem(1);'
+  require: [AsyncKeyword, ReturnType]
+
+- id: promise-callback
+  skills: [promise-types]
+  data: two-words
+  prompt: 'Write an `async` function `shout` that takes `load`, a function without parameters that gives a promise of text. It calls it, and returns the text in upper case.'
+  solution: |
+    async function shout(load: «() => Promise<string>»): «Promise<string>» {
+      const text = await load();
+      return text.toUpperCase();
+    }
+  check:
+    accepts: ["const text: Promise<string> = shout(async () => 'a');"]
+    calls: ['await shout(async () => {{word!r}})']
+    rejects:
+      - "const n: number = await shout(async () => 'a');"
+      - "shout(() => 'a');"
+      - 'shout(async () => 5);'
+      - "shout('a');"
+      - "const text: string = shout(async () => 'a');"
+
+- id: promise-wait
+  skills: [promise-types]
+  level: 2
+  prompt: 'Write a function `wait` that takes a number `ms`, and returns a promise that gives no value and resolves after that many milliseconds. Write its return type.'
+  solution: |
+    function wait(ms: number): «Promise<void>» {
+      return new Promise((resolve) => setTimeout(resolve, ms));
+    }
+  check:
+    accepts: ['const done: Promise<void> = wait(1);']
+    calls: ['wait(1) instanceof Promise', 'await wait(1)']
+    rejects: ["wait('1');", 'const n: number = await wait(1);', 'const n: number = wait(1);']
+  require: [ReturnType]
+
+- id: promise-total
+  skills: [promise-types]
+  level: 2
+  data: list-and-extra
+  prompt: 'Write an `async` function `totalSize` that takes a list of `names`, and returns the sum of what `fetchSize` gives for each of them.'
+  setup: |
+    async function fetchSize(name: string): Promise<number> {
+      return name.length;
+    }
+  solution: |
+    async function totalSize(names: string[]): «Promise<number>» {
+      const sizes: number[] = «await Promise.all»(names.map(fetchSize));
+      return sizes.reduce((sum, size) => sum + size, 0);
+    }
+  check:
+    accepts: ["const total: Promise<number> = totalSize(['a']);"]
+    calls: ['await totalSize({{items!r}})', 'await totalSize([])']
+    rejects:
+      - 'totalSize([1]);'
+      - "const total: number = totalSize(['a']);"
+      - "const text: string = await totalSize(['a']);"
+
+# ---------------------------------------------------------------- typed-classes
+
+- id: class-fields
+  skills: [typed-classes]
+  data: thing-with-fields
+  prompt: 'Write a class `{{thing.type}}` with the fields `{{thing.text}}`, which is text, and `{{thing.number}}`, a number. Its constructor takes both in that order and stores them.'
+  solution: |
+    class {{thing.type}} {
+      «{{thing.text}}: string;»
+      «{{thing.number}}: number;»
+
+      constructor({{thing.text}}: string, {{thing.number}}: number) {
+        this.{{thing.text}} = {{thing.text}};
+        this.{{thing.number}} = {{thing.number}};
+      }
+    }
+  check:
+    accepts: ["const item: {{thing.type}} = new {{thing.type}}('a', 1);"]
+    calls: ['new {{thing.type}}({{text!r}}, {{number}})']
+    rejects:
+      - 'new {{thing.type}}(1, 2);'
+      - "new {{thing.type}}('a', 'b');"
+      - "new {{thing.type}}('a');"
+      - "new {{thing.type}}('a', 1).{{thing.text}} = 5;"
+      - "new {{thing.type}}('a', 1).{{thing.number}} = 'b';"
+
+- id: class-private
+  skills: [typed-classes]
+  data: name-and-count
+  prompt: 'Write a class `Counter` with a field `count` that starts at 0 and is marked `private`. The method `increment` adds 1 to it, and the method `current` returns it.'
+  setup: |
+    function countTo(n: number): number {
+      const counter = new Counter();
+      for (let i = 0; i < n; i++) {
+        counter.increment();
+      }
+      return counter.current();
+    }
+  solution: |
+    class Counter {
+      «private count = 0;»
+
+      increment(): void {
+        this.count += 1;
+      }
+
+      «current(): number» {
+        return this.count;
+      }
+    }
+  check:
+    calls: ['countTo(0)', 'countTo({{count}})']
+    rejects: ['new Counter().count;', 'const text: string = new Counter().current();']
+  require: [PrivateKeyword]
+
+- id: class-implements
+  skills: [typed-classes]
+  data: name-and-count
+  prompt: 'Write a class `Square` that implements `Shape`. Its constructor takes a number `side` and stores it in a field, and `area` gives the side times itself.'
+  setup: |
+    interface Shape {
+      area(): number;
+    }
+  solution: |
+    class Square «implements Shape» {
+      «side: number;»
+
+      constructor(side: number) {
+        this.side = side;
+      }
+
+      area(): number {
+        return this.side ** 2;
+      }
+    }
+  check:
+    accepts: ['const shape: Shape = new Square(1);', 'const side: number = new Square(1).side;']
+    calls: ['new Square({{count}}).area()', 'new Square(1).area()']
+    rejects:
+      - "new Square('a');"
+      - 'new Square();'
+      - "new Square(1).side = 'a';"
+      - 'const text: string = new Square(1).area();'
+  require: [HeritageClause]
+
+- id: class-readonly
+  skills: [typed-classes]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a class `User` whose constructor takes an `id`, a number, and a `name`, which is text, and stores each in a field. The `id` can’t change after that, but the `name` can.'
+  solution: |
+    class User {
+      «readonly id: number;»
+      name: string;
+
+      constructor(id: number, name: string) {
+        this.id = id;
+        this.name = name;
+      }
+    }
+  check:
+    accepts: ["new User(1, 'a').name = 'b';", "const id: number = new User(1, 'a').id;"]
+    calls: ['new User({{count}}, {{name!r}})']
+    rejects:
+      - "const text: string = new User(1, 'a').id;"
+      - "new User(1, 'a').id = 2;"
+      - "new User(1, 'a').name = 5;"
+      - "new User('1', 'a');"
+      - 'new User(1, 2);'
+  traps:
+    - |
+      class User {
+        id: number;
+        name: string;
+
+        constructor(id: number, name: string) {
+          this.id = id;
+          this.name = name;
+        }
+      }
+
+- id: class-queue
+  skills: [typed-classes]
+  level: 3
+  data: list-and-extra
+  prompt: 'Write a class `Queue` with a list of texts, `items`, that is empty at first and marked `private`. The method `add` takes a text and puts it at the end. The method `next` takes the first text out and returns it, or returns `undefined` if there is none.'
+  setup: |
+    function firstTwo(texts: string[]): (string | undefined)[] {
+      const queue = new Queue();
+      for (const text of texts) {
+        queue.add(text);
+      }
+      return [queue.next(), queue.next()];
+    }
+  solution: |
+    class Queue {
+      «private items: string[] = [];»
+
+      add(«item: string»): void {
+        this.items.push(item);
+      }
+
+      next(): «string | undefined» {
+        return this.items.shift();
+      }
+    }
+  check:
+    accepts: ['const text: string | undefined = new Queue().next();']
+    calls: ['firstTwo({{items!r}})', 'firstTwo([{{extra!r}}])', 'firstTwo([])']
+    rejects:
+      - 'new Queue().items;'
+      - 'new Queue().add(5);'
+      - 'const text: string = new Queue().next();'
+  require: [PrivateKeyword]

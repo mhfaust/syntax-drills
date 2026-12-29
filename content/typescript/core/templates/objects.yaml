@@ -1,0 +1,453 @@
+# ---------------------------------------------------------------- object-types
+
+- id: object-type-declare
+  skills: [object-types]
+  data: thing-with-fields
+  prompt: 'Declare a type `{{thing.type}}` for objects with two properties: `{{thing.text}}`, which is text, and `{{thing.number}}`, which is a number.'
+  solution: |
+    «type {{thing.type}} =» {
+      «{{thing.text}}: string»;
+      «{{thing.number}}: number»;
+    };
+  check:
+    accepts:
+      ['const item: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: {{number}} };']
+    rejects:
+      - 'const item: {{thing.type}} = { {{thing.text}}: {{text!r}} };'
+      - 'const item: {{thing.type}} = { {{thing.number}}: {{number}} };'
+      - 'const item: {{thing.type}} = { {{thing.text}}: 1, {{thing.number}}: {{number}} };'
+      - "const item: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: '1' };"
+  traps:
+    - 'type {{thing.type}} = { {{thing.text}}: string; {{thing.number}}: string };'
+    - 'type {{thing.type}} = { {{thing.text}}: string; {{thing.number}}?: number };'
+
+- id: object-type-use
+  skills: [object-types]
+  data: thing-with-fields
+  prompt: 'Declare a constant `item` of type `{{thing.type}}`, with the {{thing.text}} `{{text}}` and {{number}} for `{{thing.number}}`. Write its type out.'
+  setup: |
+    type {{thing.type}} = {
+      {{thing.text}}: string;
+      {{thing.number}}: number;
+    };
+  solution: |
+    const «item: {{thing.type}}» = { «{{thing.text}}: {{text!r}}, {{thing.number}}: {{number}}» };
+  check:
+    vars: [item]
+    rejects: ["item.{{thing.number}} = 'many';"]
+  require: [TypeReference]
+
+- id: object-type-parameter
+  skills: [object-types]
+  data: thing-with-fields
+  prompt: 'Write a function `describe` that takes an `item` of type `{{thing.type}}` and returns text with its {{thing.text}}, a colon, a space and its {{thing.number}}, such as `{{text}}: {{number}}`.'
+  setup: |
+    type {{thing.type}} = {
+      {{thing.text}}: string;
+      {{thing.number}}: number;
+    };
+  solution: |
+    function describe(«item: {{thing.type}}»): «string» {
+      return `${«item.{{thing.text}}»}: ${item.{{thing.number}}}`;
+    }
+  check:
+    calls: ['describe({ {{thing.text}}: {{text!r}}, {{thing.number}}: {{number}} })']
+    accepts: ["const text: string = describe({ {{thing.text}}: 'a', {{thing.number}}: 1 });"]
+    rejects:
+      - 'describe({ {{thing.text}}: {{text!r}} });'
+      - "const n: number = describe({ {{thing.text}}: 'a', {{thing.number}}: 1 });"
+
+- id: object-type-inline
+  skills: [object-types]
+  prompt: 'Write a function `area` that takes a `size`, an object with the numbers `width` and `height`, and returns their product. Write the type of `size` right after its name.'
+  solution: |
+    function area(size: «{ width: number; height: number }»): «number» {
+      return size.width * size.height;
+    }
+  check:
+    accepts: ['const result: number = area({ width: 3, height: 5 });']
+    calls: ['area({ width: 3, height: 5 })', 'area({ width: 1, height: 7 })']
+    rejects:
+      - "area({ width: 3, height: '5' });"
+      - 'area({ width: 3 });'
+      - "area({ width: '3', height: 5 });"
+      - 'const text: string = area({ width: 3, height: 5 });'
+
+- id: object-type-nested
+  skills: [object-types]
+  level: 2
+  data: person-record
+  prompt: 'Declare a type `Person` with a `name`, which is text, and an `address`: an object with a `street` and a `city`, both text. `{{name}}` in {{city}} would be one.'
+  solution: |
+    type Person = {
+      name: string;
+      «address»: «{ street: string; city: string }»;
+    };
+  check:
+    accepts:
+      [
+        "const person: Person = { name: {{name!r}}, address: { street: 'Main', city: {{city!r}} } };",
+      ]
+    rejects:
+      - 'const person: Person = { name: {{name!r}}, address: { street: 5, city: {{city!r}} } };'
+      - 'const person: Person = { name: {{name!r}}, address: {{city!r}} };'
+      - 'const person: Person = { name: {{name!r}}, address: { city: {{city!r}} } };'
+      - "const person: Person = { name: {{name!r}}, address: { street: 'Main', city: 5 } };"
+      - "const person: Person = { name: 5, address: { street: 'Main', city: {{city!r}} } };"
+  traps:
+    - 'type Person = { name: string; address: { street: string; city: unknown } };'
+
+- id: object-type-list
+  skills: [object-types]
+  level: 2
+  prompt: 'Declare a type `Item` with the numbers `price` and `count`. Then write a function `total` that takes a list of them and returns the sum of each price times its count.'
+  solution: |
+    type Item = {
+      «price: number»;
+      count: number;
+    };
+
+    function total(items: «Item[]»): number {
+      let sum = 0;
+      for (const item of items) {
+        sum += item.price * item.count;
+      }
+      return sum;
+    }
+  check:
+    accepts: ['const item: Item = { price: 2, count: 3 };', 'const result: number = total([]);']
+    calls: ['total([{ price: 2, count: 3 }, { price: 5, count: 1 }])', 'total([])']
+    rejects:
+      - 'const item: Item = { price: 2 };'
+      - "const item: Item = { price: '2', count: 3 };"
+      - 'total({ price: 2, count: 3 });'
+      - 'const text: string = total([]);'
+
+# ---------------------------------------------------------------- optional-readonly
+
+- id: optional-property
+  skills: [optional-readonly]
+  data: thing-with-fields
+  prompt: 'Declare a type `{{thing.type}}` for objects with a `{{thing.text}}`, which is text, and a `{{thing.number}}`, which is a number and may be left out.'
+  solution: |
+    type {{thing.type}} = {
+      {{thing.text}}: string;
+      «{{thing.number}}?: number»;
+    };
+  check:
+    accepts:
+      - 'const item: {{thing.type}} = { {{thing.text}}: {{text!r}} };'
+      - 'const item: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: {{number}} };'
+    rejects:
+      - 'const item: {{thing.type}} = { {{thing.number}}: {{number}} };'
+      - 'const item: {{thing.type}} = { {{thing.text}}: 1 };'
+      - "const item: {{thing.type}} = { {{thing.text}}: 'a', {{thing.number}}: '1' };"
+  traps:
+    - 'type {{thing.type}} = { {{thing.text}}: string; {{thing.number}}: number | undefined };'
+
+- id: readonly-property
+  skills: [optional-readonly]
+  prompt: 'Declare a type `Account` with an `id`, a number that can’t be changed once it’s set, and an `owner`, text that can.'
+  solution: |
+    type Account = {
+      «readonly id: number»;
+      owner: string;
+    };
+  check:
+    accepts: ["const account: Account = { id: 1, owner: 'Ana' }; account.owner = 'Ben';"]
+    rejects:
+      - "const account: Account = { id: 1, owner: 'Ana' }; account.id = 2;"
+      - "const account: Account = { id: '1', owner: 'Ana' };"
+      - 'const account: Account = { id: 1, owner: 2 };'
+      - 'const account: Account = { id: 1 };'
+  traps: ['type Account = { id: number; owner: string };']
+
+- id: optional-read
+  skills: [optional-readonly]
+  data: name-and-count
+  prompt: |
+    Declare a type `Profile` with a `name`, which is text, and a `nickname`, which is text that may be left out.
+
+    Then write a function `shownName` that takes a `profile` and returns the nickname, or the name if there is none.
+  solution: |
+    type Profile = {
+      name: string;
+      «nickname?: string»;
+    };
+
+    function shownName(profile: Profile): string {
+      return «profile.nickname ?? profile.name»;
+    }
+  check:
+    accepts:
+      [
+        "const profile: Profile = { name: 'Ana' };",
+        "const result: string = shownName({ name: 'Ana' });",
+      ]
+    calls:
+      - 'shownName({ name: {{name!r}} })'
+      - "shownName({ name: {{name!r}}, nickname: 'Ace' })"
+    rejects:
+      - "const profile: Profile = { nickname: 'Ace' };"
+      - 'const profile: Profile = { name: 5 };'
+      - "const profile: Profile = { name: 'Ana', nickname: 5 };"
+      - 'shownName({});'
+      - "const n: number = shownName({ name: 'Ana' });"
+
+- id: optional-options
+  skills: [optional-readonly]
+  level: 2
+  data: two-words
+  prompt: 'Write a function `label` that takes a `text` and `options`, which can be left out. That is an object that may have `loud`, a boolean. Return the text, in upper case if `loud` is `true`.'
+  solution: |
+    function label(text: string, «options?: { loud?: boolean }»): string {
+      return «options?.loud» ? text.toUpperCase() : text;
+    }
+  check:
+    accepts: ["const result: string = label('a');"]
+    calls:
+      - 'label({{word!r}})'
+      - 'label({{word!r}}, {})'
+      - 'label({{word!r}}, { loud: true })'
+      - 'label({{word!r}}, { loud: false })'
+    rejects:
+      - "label('a', { loud: 'yes' });"
+      - "label('a', { quiet: true });"
+      - 'label(5);'
+      - "const n: number = label('a');"
+
+- id: readonly-list
+  skills: [optional-readonly]
+  level: 2
+  data: two-words
+  prompt: 'Declare a type `Playlist` with a `title`, text that can change, and `songs`, a list of texts. Neither replacing the list nor adding to it may be allowed.'
+  solution: |
+    type Playlist = {
+      title: string;
+      «readonly songs: readonly string[]»;
+    };
+  check:
+    accepts:
+      - "const list: Playlist = { title: {{word!r}}, songs: [{{other!r}}] }; list.title = 'b';"
+    rejects:
+      - "const list: Playlist = { title: 'a', songs: [] }; list.songs = [];"
+      - "const list: Playlist = { title: 'a', songs: [] }; list.songs.push('b');"
+      - "const list: Playlist = { title: 'a', songs: [1] };"
+      - 'const list: Playlist = { title: 1, songs: [] };'
+      - "const list: Playlist = { title: 'a' };"
+  traps:
+    - 'type Playlist = { title: string; readonly songs: string[] };'
+    - 'type Playlist = { title: string; songs: readonly string[] };'
+
+# ---------------------------------------------------------------- interfaces
+
+- id: interface-declare
+  skills: [interfaces]
+  data: thing-with-fields
+  prompt: 'Declare an interface `{{thing.type}}` for objects with a `{{thing.text}}`, which is text, and a `{{thing.number}}`, which is a number.'
+  solution: |
+    «interface {{thing.type}}» {
+      {{thing.text}}: string;
+      «{{thing.number}}: number»;
+    }
+  check:
+    accepts:
+      - 'const item: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: {{number}} };'
+    rejects:
+      - 'const item: {{thing.type}} = { {{thing.text}}: {{text!r}} };'
+      - 'const item: {{thing.type}} = { {{thing.number}}: {{number}} };'
+      - 'const item: {{thing.type}} = { {{thing.text}}: 1, {{thing.number}}: {{number}} };'
+      - "const item: {{thing.type}} = { {{thing.text}}: 'a', {{thing.number}}: '1' };"
+  require: [InterfaceDeclaration]
+
+- id: interface-extends
+  skills: [interfaces]
+  data: type-and-kind
+  prompt: 'Declare an interface `{{idea.kind}}` that has everything a `{{idea.type}}` has, and also a `name`, which is text. Use `extends`.'
+  setup: |
+    interface {{idea.type}} {
+      {{idea.number}}: number;
+    }
+  solution: |
+    interface {{idea.kind}} «extends {{idea.type}}» {
+      «name: string»;
+    }
+  check:
+    accepts:
+      - "const item: {{idea.kind}} = { {{idea.number}}: {{value}}, name: 'a' };"
+      - "const item: {{idea.kind}} = { {{idea.number}}: {{value}}, name: 'a' }; const base: {{idea.type}} = item;"
+    rejects:
+      - "const item: {{idea.kind}} = { name: 'a' };"
+      - 'const item: {{idea.kind}} = { {{idea.number}}: {{value}} };'
+      - 'const item: {{idea.kind}} = { {{idea.number}}: {{value}}, name: 1 };'
+  require: [HeritageClause]
+
+- id: interface-method
+  skills: [interfaces]
+  data: two-words
+  prompt: 'Declare an interface `Basket` with a number `count` and a method `add`, which takes a text and returns nothing.'
+  solution: |
+    interface Basket {
+      count: number;
+      «add(item: string): void»;
+    }
+  check:
+    accepts:
+      - 'const basket: Basket = { count: 0, add(item) { this.count += item.length; } };'
+      - 'const fill = (basket: Basket) => basket.add({{word!r}});'
+    rejects:
+      - 'const basket: Basket = { count: 0 };'
+      - "const basket: Basket = { count: '0', add() {} };"
+      - 'const basket: Basket = { count: 0, add: 5 };'
+      - 'const fill = (basket: Basket) => basket.add(5);'
+      - 'const fill = (basket: Basket) => basket.add();'
+      - "const fill = (basket: Basket): string => basket.add('a');"
+  require: [InterfaceDeclaration]
+
+- id: interface-combine
+  skills: [interfaces]
+  data: person-record
+  prompt: 'Declare a type `Contact` for objects that are both a `Person` and an `Address`, by combining the two with `&`.'
+  setup: |
+    interface Person {
+      name: string;
+    }
+    interface Address {
+      city: string;
+    }
+  solution: |
+    type Contact = «Person & Address»;
+  check:
+    accepts: ['const contact: Contact = { name: {{name!r}}, city: {{city!r}} };']
+    rejects:
+      - 'const contact: Contact = { name: {{name!r}} };'
+      - 'const contact: Contact = { city: {{city!r}} };'
+      - 'const contact: Contact = { name: 1, city: {{city!r}} };'
+      - 'const contact: Contact = { name: {{name!r}}, city: 1 };'
+  require: [IntersectionType]
+  traps: ['type Contact = { name: string; city: string };']
+
+- id: interface-list
+  skills: [interfaces]
+  level: 2
+  data: two-words
+  prompt: |
+    Declare an interface `Named` for objects with a `name`, which is text.
+
+    Then write a function `namesOf` that takes a list of such `things` and returns a list of their names.
+  solution: |
+    interface Named {
+      name: string;
+    }
+
+    function namesOf(things: «Named[]»): «string[]» {
+      return things.map((thing) => thing.name);
+    }
+  check:
+    accepts:
+      - "const named: Named = { name: 'a' };"
+      - "const dog = { name: 'Rex', legs: 4 }; const names: string[] = namesOf([dog]);"
+    calls: ['namesOf([{ name: {{word!r}} }, { name: {{other!r}} }])', 'namesOf([])']
+    rejects:
+      - 'namesOf([{}]);'
+      - 'const named: Named = {};'
+      - 'const named: Named = { name: 1 };'
+      - "namesOf({ name: 'a' });"
+      - 'const numbers: number[] = namesOf([]);'
+  require: [InterfaceDeclaration]
+
+# ---------------------------------------------------------------- records
+
+- id: record-empty
+  skills: [records]
+  data: stock-counts
+  prompt: 'Declare a constant `stock`: an empty object that will hold a number for any name, such as `stock[{{key!r}}] = 5`.'
+  solution: |
+    const stock: «Record<string, number>» = {};
+  check:
+    vars: [stock]
+    accepts: ['stock[{{key!r}}] = 5;', 'const n: number = stock[{{key!r}}];']
+    rejects: ["stock[{{key!r}}] = 'many';", 'const text: string = stock[{{key!r}}];']
+
+- id: record-parameter
+  skills: [records]
+  data: stock-counts
+  prompt: 'Write a function `totalOf` that takes `counts`, an object with a number for each name, and returns the sum of the numbers. It must work whatever the names are.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    function totalOf(counts: «Record<string, number>»): number {
+      let total = 0;
+      for (const count of «Object.values(counts)») {
+        total += count;
+      }
+      return total;
+    }
+  check:
+    accepts: ['const result: number = totalOf({});']
+    calls: ['totalOf(stock)', 'totalOf({ nail: 3 })', 'totalOf({})']
+    rejects: ["totalOf({ nail: 'a' });", 'const text: string = totalOf({});']
+
+- id: record-union
+  skills: [records]
+  data: fixed-values
+  prompt: 'Declare a type `Counts` for objects with a number for every `{{type.name}}`: none can be missing, and no other names are allowed.'
+  setup: |
+    type {{type.name}} = {{type.a!r}} | {{type.b!r}} | {{type.c!r}};
+  solution: |
+    type Counts = «Record<{{type.name}}, number>»;
+  check:
+    accepts: ['const counts: Counts = { {{type.a}}: 1, {{type.b}}: 2, {{type.c}}: 3 };']
+    rejects:
+      - 'const counts: Counts = { {{type.a}}: 1, {{type.b}}: 2 };'
+      - 'const counts: Counts = { {{type.a}}: 1, {{type.b}}: 2, {{type.c}}: 3, OTHER: 4 };'
+      - "const counts: Counts = { {{type.a}}: 1, {{type.b}}: 2, {{type.c}}: '3' };"
+  traps: ['type Counts = Record<string, number>;']
+
+- id: record-index-signature
+  skills: [records]
+  level: 2
+  data: name-and-count
+  prompt: 'Declare a type `Scores` for objects that have any names as keys and a number for each. Write it as an object type with an index signature, instead of `Record`.'
+  solution: |
+    type Scores = {
+      «[name: string]: number»;
+    };
+  check:
+    accepts: ['const scores: Scores = { {{name}}: {{count}} };', 'const scores: Scores = {};']
+    rejects:
+      - "const scores: Scores = { {{name}}: 'a' };"
+      - 'const scores: Scores = { {{name}}: true };'
+  require: [IndexSignature]
+
+- id: record-missing
+  skills: [records]
+  level: 2
+  data: name-and-count
+  prompt: 'Declare a constant `nicknames`: an empty object that will hold a text for some names. Reading a name must give text or `undefined`, so that nobody forgets it can be missing.'
+  solution: |
+    const nicknames: «Record<string, string | undefined>» = {};
+  check:
+    vars: [nicknames]
+    accepts:
+      - "nicknames[{{name!r}}] = 'Ace';"
+      - 'const nickname: string | undefined = nicknames[{{name!r}}];'
+    rejects: ['const nickname: string = nicknames[{{name!r}}];', 'nicknames[{{name!r}}] = 5;']
+
+- id: record-count
+  skills: [records]
+  level: 3
+  data: repeated-words
+  prompt: 'Write a function `countWords` that takes a list of `words` and returns an object with how many times each one is in it.'
+  solution: |
+    function countWords(words: string[]): Record<string, number> {
+      const counts: «Record<string, number>» = {};
+      for (const word of words) {
+        counts[word] = «(counts[word] ?? 0) + 1»;
+      }
+      return counts;
+    }
+  check:
+    accepts: ["const count: number = countWords(['a'])['a'];"]
+    calls: ['countWords({{words!r}})', 'countWords([{{extra!r}}])', 'countWords([])']
+    rejects: ['countWords([1]);', "const text: string = countWords(['a'])['a'];"]

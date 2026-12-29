@@ -73,7 +73,8 @@ function valueOf(statement: AnyNode, code: string): string | null {
   return text.startsWith('console.') ? null : text;
 }
 
-async function checkExample(code: string): Promise<string[]> {
+/** Problems with an example's `// →` marks, or in running it. */
+export async function checkExample(code: string): Promise<string[]> {
   const problems: string[] = [];
   const lines = code.split('\n');
   const statements = parseJs(code).body as unknown as AnyNode[];

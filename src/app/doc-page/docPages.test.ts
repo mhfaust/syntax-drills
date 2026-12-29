@@ -37,12 +37,13 @@ it('Privacy says what each language’s code can really contact', () => {
   );
   expect(table).toMatchObject({
     rows: [
-      ['Python, SQL, JavaScript, Bash', 'Nothing'],
+      ['Python, SQL, JavaScript, TypeScript, Bash', 'Nothing'],
       ['Java', "Its own address and CheerpJ's servers"],
     ],
   });
   expect(contacts).toEqual({
     workerJs: undefined,
+    workerTs: undefined,
     workerBash: undefined,
     workerPyodide: undefined,
     cheerpjWorker: "'self' https://cjrtnc.leaningtech.com",

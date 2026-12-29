@@ -56,7 +56,9 @@ export default defineConfig({
   /* One file each: the workers that run learner code aren't allowed to load any others. */
   worker: { format: 'es', rolldownOptions: { output: { codeSplitting: false } } },
   /* Only workers import these, so the dev server would find them late and reload the page. */
-  optimizeDeps: { include: ['just-bash/browser', 'pyodide', 'pyodide/pyodide.asm.mjs'] },
+  optimizeDeps: {
+    include: ['just-bash/browser', 'typescript-js', 'pyodide', 'pyodide/pyodide.asm.mjs'],
+  },
   /*
    * The app is at localhost and Java at 127.0.0.1 (see languages/java/runner/origins.ts). By
    * default the server may answer only one of the two.

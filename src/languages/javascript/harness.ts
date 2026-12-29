@@ -23,7 +23,15 @@ import {
  * give. Runs in a Web Worker in the browser, and directly in Node.
  */
 
-type Failure = Problem & Pick<GradeResult, 'outcome'>;
+export type Failure = Problem & Pick<GradeResult, 'outcome'>;
+
+/** What running an answer needs, without the checks on how it's written. */
+export type RunChecks = Omit<JsPayload, 'require'>;
+
+/** Whether a blank from the fill level is still there. */
+export const hasBlank = (code: string) => /(?<![\w$])___(?![\w$])/.test(code);
+
+export const BLANK_LEFT = 'There is still a ___ to replace.';
 
 const wrong = (errorClass: string, message: string): Failure => ({
   outcome: 'fail',
@@ -32,8 +40,8 @@ const wrong = (errorClass: string, message: string): Failure => ({
 });
 
 export async function gradeJs(payload: JsPayload, code: string): Promise<GradeResult> {
-  if (/(?<![\w$])___(?![\w$])/.test(code)) {
-    return { ...wrong('blank-left', 'There is still a ___ to replace.'), idiomFlags: [] };
+  if (hasBlank(code)) {
+    return { ...wrong('blank-left', BLANK_LEFT), idiomFlags: [] };
   }
   const parsed = parse(payload.setup, code);
   if ('outcome' in parsed) {
@@ -71,9 +79,26 @@ function parse(setup: string, code: string): Parsed | Failure {
 }
 
 async function findProblem(
-  { setup, solution, vars, calls, stdout, require }: JsPayload,
+  { require, ...checks }: JsPayload,
   code: string,
   { own, names }: Parsed,
+): Promise<Failure | null> {
+  const problem = await compareRuns(checks, code, names);
+  if (problem !== null) {
+    return problem;
+  }
+  const used = constructs(own);
+  const unused = require.find((construct) => !used.has(construct));
+  return unused === undefined ? null : (
+      wrong('missing-construct', `This one asks you to use ${describeConstruct(unused)}.`)
+    );
+}
+
+/** Runs the code and the solution, and compares them. `names` is everything the code can use. */
+export async function compareRuns(
+  { setup, solution, vars, calls, stdout }: RunChecks,
+  code: string,
+  names: ReadonlySet<string>,
 ): Promise<Failure | null> {
   const checks = [...vars, ...calls];
   const expected = await runJs(setup, solution, checks);
@@ -123,9 +148,5 @@ async function findProblem(
       `Expected this output:\n${expected.stdout || '(nothing)'}\nYour code printed:\n${actual.stdout || '(nothing)'}`,
     );
   }
-  const used = constructs(own);
-  const unused = require.find((construct) => !used.has(construct));
-  return unused === undefined ? null : (
-      wrong('missing-construct', `This one asks you to use ${describeConstruct(unused)}.`)
-    );
+  return null;
 }

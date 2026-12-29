@@ -30,8 +30,9 @@ const JAVA_POLICY = policy({
  */
 const LEARNER_WORKERS = {
   'src/languages/pyodide/workerPyodide.ts': "'wasm-unsafe-eval'",
-  /* The learner's JavaScript is run with eval. */
+  /* The learner's JavaScript is run with eval, and TypeScript is turned into it first. */
   'src/languages/javascript/workerJs.ts': "'unsafe-eval'",
+  'src/languages/typescript/workerTs.ts': "'unsafe-eval'",
   'src/languages/bash/workerBash.ts': "'none'",
 };
 

@@ -1,0 +1,171 @@
+# TypeScript core skills, in the order new skills are introduced.
+# `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
+# Only what TypeScript adds to JavaScript, which has a pack of its own. No solution may be plain
+# JavaScript, and `npm run validate-content` checks that.
+pack: typescript/core
+version: 1
+
+skills:
+  - id: annotations
+    name: Type annotations
+    group: Basics
+    summary: 'Say what a variable holds, as in name: string.'
+
+  - id: function-signatures
+    name: Parameters and results
+    group: Basics
+    summary: Give a function's parameters types, and say what it returns.
+    requires: [annotations]
+
+  - id: array-types
+    name: Array types
+    group: Basics
+    summary: Lists of one type with string[], also nested and readonly.
+    requires: [function-signatures]
+
+  - id: object-types
+    name: Object types
+    group: Objects
+    summary: Describe an object's properties with type, and use the type by name.
+    requires: [array-types]
+
+  - id: nullable
+    name: null and undefined
+    group: Unions
+    summary: Allow a missing value with string | null, and deal with it before using it.
+    requires: [object-types]
+
+  - id: literal-types
+    name: Literal types
+    group: Unions
+    summary: Allow only certain values, as in 'left' | 'right'.
+    requires: [function-signatures]
+
+  - id: narrowing
+    name: Narrowing
+    group: Unions
+    summary: Take a string | number, and find out which it is with typeof or Array.isArray.
+    requires: [nullable]
+
+  - id: optional-readonly
+    name: Optional and readonly
+    group: Objects
+    summary: Properties that may be left out with ?, and ones that can't change.
+    requires: [nullable]
+
+  - id: callback-types
+    name: Function types
+    group: Functions and classes
+    summary: 'Describe a function that is passed around, as in (n: number) => string.'
+    requires: [array-types]
+
+  - id: interfaces
+    name: Interfaces
+    group: Objects
+    summary: Declare an interface, and build on other types with extends and &.
+    requires: [object-types]
+
+  - id: tuples
+    name: Tuples
+    group: Basics
+    summary: Lists of a fixed length with a type for each place, as in [string, number].
+    requires: [array-types]
+
+  - id: generic-functions
+    name: Generic functions
+    group: Generics
+    summary: Write a function for any type with <T>, so what goes in decides what comes out.
+    requires: [callback-types]
+
+  - id: records
+    name: Record
+    group: Objects
+    summary: Objects used as lookups, with Record<string, number> or an index signature.
+    requires: [nullable, literal-types]
+
+  - id: discriminated-unions
+    name: Tagged unions
+    group: Unions
+    summary: Objects of several shapes, told apart by a property like kind.
+    requires: [literal-types, narrowing]
+
+  - id: in-instanceof
+    name: in and instanceof
+    group: Unions
+    summary: Tell objects apart by a property they have, or by their class.
+    requires: [narrowing]
+
+  - id: typed-classes
+    name: Typed classes
+    group: Functions and classes
+    summary: Fields with types, private and readonly, and implements.
+    requires: [interfaces, optional-readonly]
+
+  - id: promise-types
+    name: Promise types
+    group: Functions and classes
+    summary: Say what an async function gives in the end with Promise<T>.
+    requires: [callback-types, nullable]
+
+  - id: exhaustive-checks
+    name: Exhaustive checks
+    group: Unions
+    summary: Let the compiler find a case you forgot, with never.
+    requires: [discriminated-unions]
+
+  - id: unknown
+    name: unknown
+    group: Unions
+    summary: Take a value that could be anything, and check it before using it.
+    requires: [in-instanceof]
+
+  - id: type-predicates
+    name: Type predicates
+    group: Unions
+    summary: Write your own check for a type, with value is string.
+    requires: [unknown]
+
+  - id: generic-types
+    name: Generic types
+    group: Generics
+    summary: Types, interfaces and classes with a type to fill in, as in Box<T>.
+    requires: [generic-functions, discriminated-unions, typed-classes]
+
+  - id: constraints
+    name: Constraints
+    group: Generics
+    summary: Ask something of a type parameter with <T extends ...>.
+    requires: [generic-functions, object-types]
+
+  - id: as-const
+    name: as const and satisfies
+    group: Deriving types
+    summary: Keep the exact values in a type, and check a value without losing detail.
+    requires: [records, tuples]
+
+  - id: keyof-typeof
+    name: keyof and typeof
+    group: Deriving types
+    summary: Get a type from a value, and the names of its properties.
+    requires: [as-const]
+
+  - id: indexed-access
+    name: Indexed access
+    group: Deriving types
+    summary: Take the type of one part out of another, with Order['address'].
+    requires: [keyof-typeof, constraints]
+
+  - id: utility-types
+    name: Utility types
+    group: Deriving types
+    summary: Make a new type from another with Partial, Pick, Omit, Exclude and ReturnType.
+    requires: [keyof-typeof, optional-readonly]
+
+# Patterns the grader flags, and the skill that teaches the better way.
+idioms:
+  - flag: ts.any
+    skill: object-types
+    message: '`any` turns type checking off for everything it touches. Describe what the value is instead.'
+  - flag: ts.assertion
+    skill: narrowing
+    message: '`as` and `!` make the compiler take your word for it. Checking the value first is safer.'

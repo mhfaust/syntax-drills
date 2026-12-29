@@ -37,7 +37,7 @@ describe('workers', () => {
   });
 });
 
-it.each(['pyodide/workerPyodide', 'javascript/workerJs', 'bash/workerBash'])(
+it.each(['pyodide/workerPyodide', 'javascript/workerJs', 'typescript/workerTs', 'bash/workerBash'])(
   'learner code in %s can’t contact any address',
   (worker) => {
     const file = `src/languages/${worker}.ts`;

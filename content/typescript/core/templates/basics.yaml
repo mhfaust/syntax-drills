@@ -1,0 +1,304 @@
+# ---------------------------------------------------------------- annotations
+
+- id: annotate-text
+  skills: [annotations]
+  data: two-words
+  prompt: 'Declare a variable `word` that can change later, with the text `{{word}}`. Write its type out.'
+  solution: |
+    let word«: string» = {{word!r}};
+  check:
+    vars: [word]
+    accepts: ['word = {{other!r}};']
+    rejects: ['word = 5;']
+  require: [StringKeyword]
+
+- id: annotate-two
+  skills: [annotations]
+  data: name-and-count
+  prompt: 'Declare two variables that can change later: `count`, which is {{count}}, and `done`, which is `false`. Write both types out.'
+  solution: |
+    let count: «number» = {{count}};
+    let done: «boolean» = false;
+  check:
+    vars: [count, done]
+    accepts: ['count = 1;', 'done = true;']
+    rejects: ["count = 'many';", 'done = 1;']
+  require: [NumberKeyword, BooleanKeyword]
+
+- id: annotate-parsed
+  skills: [annotations]
+  level: 2
+  data: name-and-count
+  prompt: '`JSON.parse` could give anything, so the compiler doesn’t check what it gives. Declare a constant `total` with the number parsed from `text`, and make the compiler treat it as a number.'
+  setup: |
+    const text = '{{count}}';
+  solution: |
+    const total«: number» = JSON.parse(text);
+  check:
+    vars: [total]
+    accepts: ['const n: number = total;']
+    rejects: ['total.trim();', 'const word: string = total;']
+
+- id: annotate-later
+  skills: [annotations]
+  level: 2
+  data: name-and-count
+  prompt: 'Declare `label`, which holds text, without a value. Then set it to `many` if `count` is above 10, and to `few` otherwise.'
+  setup: |
+    const count = {{count}};
+  solution: |
+    «let label: string»;
+    if (count > 10) {
+      label = 'many';
+    } else {
+      label = 'few';
+    }
+  check:
+    vars: [label]
+    accepts: ["label = 'none';"]
+    rejects: ['label = 5;']
+
+# ---------------------------------------------------------------- function-signatures
+
+- id: signature-two
+  skills: [function-signatures]
+  data: two-words
+  prompt: 'Write a function `repeat` that takes a `word` and `times`, a number, and returns the word that many times in a row. `repeat({{word!r}}, 2)` gives `{{word}}{{word}}`. Write its return type.'
+  solution: |
+    function repeat(«word: string», «times: number»): «string» {
+      return word.repeat(times);
+    }
+  check:
+    accepts: ["const result: string = repeat('a', 2);"]
+    calls: ['repeat({{word!r}}, 2)', 'repeat({{other!r}}, 3)']
+    rejects:
+      - 'repeat(5, 2);'
+      - "repeat('a', '2');"
+      - "repeat('a');"
+      - "const n: number = repeat('a', 2);"
+  require: [ReturnType]
+
+- id: signature-void
+  skills: [function-signatures]
+  data: name-and-count
+  prompt: 'Write a function `report` that takes a `name` and a `count`, prints them as `{{name}}: {{count}}`, and returns nothing. Write its return type.'
+  solution: |
+    function report(name: «string», count: «number»): «void» {
+      console.log(`${name}: ${count}`);
+    }
+  check:
+    calls: ['report({{name!r}}, {{count}})', "report('Zoe', 1)"]
+    stdout: true
+    rejects:
+      - 'report(5, 1);'
+      - "report('a', 'b');"
+      - "const text: string = report('a', 1);"
+  require: [ReturnType]
+
+- id: signature-arrow
+  skills: [function-signatures]
+  data: numbers-and-limit
+  prompt: 'Write `isAbove` as an arrow function that takes two numbers, `n` and `limit`, and returns whether `n` is greater. Write its return type.'
+  solution: |
+    const isAbove = («n: number, limit: number»): «boolean» => n > limit;
+  check:
+    accepts: ['const result: boolean = isAbove(1, 2);']
+    calls: ['isAbove({{limit}}, {{limit}})', 'isAbove(20, {{limit}})', 'isAbove(1, {{limit}})']
+    rejects:
+      - "isAbove('a', 1);"
+      - "isAbove(1, 'a');"
+      - 'const n: number = isAbove(1, 2);'
+  require: [ArrowFunction, ReturnType]
+
+- id: signature-optional
+  skills: [function-signatures]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a function `greet` that takes a `name` and a `greeting` that can be left out. It returns `Hello, {{name}}!`, with the greeting in place of `Hello` if there is one.'
+  solution: |
+    function greet(name: string, «greeting?: string»): string {
+      return `${greeting ?? 'Hello'}, ${name}!`;
+    }
+  check:
+    accepts: ["const result: string = greet('a');"]
+    calls: ['greet({{name!r}})', "greet({{name!r}}, 'Hi')"]
+    rejects:
+      - 'greet();'
+      - 'greet(5);'
+      - "greet('a', 5);"
+      - "const n: number = greet('a');"
+
+# ---------------------------------------------------------------- array-types
+
+- id: array-empty
+  skills: [array-types]
+  data: list-and-extra
+  prompt: 'Declare a constant `{{label.many}}`: an empty list that texts such as `{{extra}}` will be added to.'
+  solution: |
+    const {{label.many}}: «string[]» = [];
+  check:
+    vars: ['{{label.many}}']
+    accepts: ['{{label.many}}.push({{extra!r}});']
+    rejects: ['{{label.many}}.push(5);', 'const numbers: number[] = {{label.many}};']
+
+- id: array-parameter
+  skills: [array-types]
+  data: numbers-and-limit
+  prompt: 'Write a function `total` that takes a list of `numbers` and returns their sum, which is 0 for an empty list.'
+  solution: |
+    function total(numbers: «number[]»): number {
+      let sum = 0;
+      for (const n of numbers) {
+        sum += n;
+      }
+      return sum;
+    }
+  check:
+    accepts: ['const result: number = total([]);']
+    calls: ['total({{numbers!r}})', 'total([])']
+    rejects: ["total(['a']);", 'total(5);', 'const text: string = total([]);']
+
+- id: array-return
+  skills: [array-types]
+  data: two-words
+  prompt: 'Write a function `wordsOf` that takes a `text` and returns a list of its words, which have one space between them. Write its return type.'
+  solution: |
+    function wordsOf(text: string): «string[]» {
+      return text.split(' ');
+    }
+  check:
+    accepts: ["const result: string[] = wordsOf('a');"]
+    calls: ["wordsOf('{{word}} {{other}}')", 'wordsOf({{word!r}})']
+    rejects:
+      - 'wordsOf(5);'
+      - "const text: string = wordsOf('a');"
+      - "const numbers: number[] = wordsOf('a');"
+  require: [ReturnType]
+
+- id: array-nested
+  skills: [array-types]
+  level: 2
+  prompt: 'Declare a constant `grid`: an empty list that rows will be added to. Each row is a list of numbers, such as `[1, 2, 3]`.'
+  solution: |
+    const grid: «number[][]» = [];
+  check:
+    vars: [grid]
+    accepts: ['grid.push([1, 2, 3]);', 'grid.push([]);']
+    rejects: ['grid.push(1);', "grid.push(['a']);"]
+
+- id: array-readonly
+  skills: [array-types]
+  level: 2
+  data: list-and-extra
+  prompt: 'Write a function `joinAll` that takes a list of texts, `items`, and returns them as one text with ` and ` between them. It must also take lists that are `readonly`, like `{{label.many}}`.'
+  setup: |
+    const {{label.many}}: readonly string[] = {{items!r}};
+  solution: |
+    function joinAll(items: «readonly string[]»): string {
+      return items.join(' and ');
+    }
+  check:
+    accepts: ['const result: string = joinAll([]);']
+    calls: ['joinAll({{label.many}})', "joinAll(['a'])"]
+    rejects: ['joinAll([1, 2]);', "joinAll('a');", 'const n: number = joinAll([]);']
+
+- id: array-rest
+  skills: [array-types]
+  level: 2
+  data: numbers-and-limit
+  prompt: 'Write a function `countAbove` that takes a `limit` and then any number of `numbers`, and returns how many of them are above the limit: `countAbove(5, 3, 8, 9)` gives 2.'
+  solution: |
+    function countAbove(limit: number, «...numbers: number[]»): number {
+      return numbers.filter((n) => n > limit).length;
+    }
+  check:
+    accepts: ['const result: number = countAbove(5);']
+    calls: ['countAbove(5, 3, 8, 9)', 'countAbove({{limit}}, 4, 12, 15, 19)', 'countAbove(5)']
+    rejects:
+      - "countAbove(5, 'a');"
+      - 'countAbove(5, [1, 2]);'
+      - "countAbove('a', 1);"
+      - 'const text: string = countAbove(5);'
+
+# ---------------------------------------------------------------- tuples
+
+- id: tuple-type
+  skills: [tuples]
+  prompt: 'Declare a type `Point` for lists of exactly two numbers, such as `[3, 5]`.'
+  solution: |
+    type Point = «[number, number]»;
+  check:
+    accepts: ['const point: Point = [3, 5];']
+    rejects:
+      - 'const point: Point = [3];'
+      - 'const point: Point = [3, 5, 7];'
+      - "const point: Point = ['3', 5];"
+      - "const point: Point = [3, '5'];"
+  traps: ['type Point = number[];']
+
+- id: tuple-variable
+  skills: [tuples]
+  data: name-and-count
+  prompt: 'Declare a constant `entry` with `{{name}}` in first place and {{count}} in second. Write its type, so the compiler knows the first is text, the second is a number and there is no third.'
+  solution: |
+    const entry: «[string, number]» = [{{name!r}}, {{count}}];
+  check:
+    vars: [entry]
+    accepts: ['const [name, count]: [string, number] = entry;']
+    rejects: ['const n: number = entry[0];', 'const text: string = entry[1];', 'entry[2];']
+
+- id: tuple-return
+  skills: [tuples]
+  data: numbers-and-limit
+  prompt: 'Write a function `range` that takes a list of `numbers` and returns a pair: the lowest and the highest. The type must say there are exactly two.'
+  solution: |
+    function range(numbers: number[]): «[number, number]» {
+      return [«Math.min(...numbers)», Math.max(...numbers)];
+    }
+  check:
+    accepts: ['const [low, high] = range([1, 2]); const sum: number = low + high;']
+    calls: ['range({{numbers!r}})', 'range([7])']
+    rejects:
+      [
+        "range(['a']);",
+        'range([1])[2];',
+        'const text: string = range([1])[0];',
+        'const text: string = range([1])[1];',
+      ]
+
+- id: tuple-list
+  skills: [tuples]
+  level: 2
+  data: name-score-pairs
+  prompt: 'Write a function `totalScore` that takes a list of `pairs`, each a name and a score, and returns the sum of the scores. `{{pairs!r}}` is such a list.'
+  solution: |
+    function totalScore(pairs: «[string, number][]»): number {
+      let total = 0;
+      for (const [, score] of pairs) {
+        total += score;
+      }
+      return total;
+    }
+  check:
+    accepts: ['const result: number = totalScore([]);']
+    calls: ['totalScore({{pairs!r}})', 'totalScore([])']
+    rejects:
+      - "totalScore([['Ana', 'Ben']]);"
+      - 'totalScore([[1, 2]]);'
+      - "totalScore([['Ana', 1, 2]]);"
+      - 'const text: string = totalScore([]);'
+
+- id: tuple-optional
+  skills: [tuples]
+  level: 2
+  prompt: 'Declare a type `Steps` for lists that hold a start and an end, and possibly a third number, the step size: both `[1, 9]` and `[1, 9, 2]` are fine.'
+  solution: |
+    type Steps = «[number, number, number?]»;
+  check:
+    accepts: ['const steps: Steps = [1, 9];', 'const steps: Steps = [1, 9, 2];']
+    rejects:
+      - 'const steps: Steps = [1];'
+      - 'const steps: Steps = [1, 9, 2, 4];'
+      - "const steps: Steps = ['1', 9];"
+      - "const steps: Steps = [1, '9'];"
+      - "const steps: Steps = [1, 9, '2'];"

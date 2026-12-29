@@ -1,0 +1,383 @@
+# ---------------------------------------------------------------- as-const
+
+- id: const-list
+  skills: [as-const]
+  data: code-names
+  prompt: 'Declare a constant `{{variable}}s`: a list of `{{a.code}}`, `{{b.code}}` and `{{c.code}}`. With `as const`, its type must keep exactly these texts, and nothing can be added.'
+  solution: |
+    const {{variable}}s = [{{a.code!r}}, {{b.code!r}}, {{c.code!r}}] «as const»;
+  check:
+    vars: ['{{variable}}s']
+    accepts: ['const first: {{a.code!r}} = {{variable}}s[0];']
+    rejects: ['{{variable}}s.push({{a.code!r}});', '{{variable}}s[3];']
+  require: [AsExpression]
+
+- id: const-object
+  skills: [as-const]
+  data: name-and-count
+  prompt: 'Declare a constant `settings`: an object with the `owner` `{{name}}` and a `limit` of {{count}}. With `as const`, neither can be changed, and the type keeps their exact values.'
+  solution: |
+    const settings = { owner: {{name!r}}, limit: {{count}} } «as const»;
+  check:
+    vars: [settings]
+    accepts:
+      - 'const limit: {{count}} = settings.limit;'
+      - 'const owner: {{name!r}} = settings.owner;'
+    rejects: ['settings.limit = {{count}};', 'settings.owner = {{name!r}};']
+  require: [AsExpression]
+
+- id: satisfies-colors
+  skills: [as-const]
+  data: two-words
+  prompt: 'Declare a constant `theme`: an object with `title` as `red` and `text` as `blue`. Use `satisfies` to check that it has a `Color` for each name, while its type still knows which names it has.'
+  setup: |
+    type Color = 'red' | 'green' | 'blue';
+  solution: |
+    const theme = { title: 'red', text: 'blue' } «satisfies Record<string, Color>»;
+  check:
+    vars: [theme]
+    accepts: ['const color: Color = theme.title;', 'const color: Color = theme.text;']
+    rejects: ['theme.border;', "theme.title = 'pink';"]
+  require: [SatisfiesExpression]
+
+- id: satisfies-points
+  skills: [as-const]
+  level: 2
+  data: total-and-count
+  prompt: 'Declare a constant `points`: an object with `start` as `[0, 0]` and `end` as `[{{count}}, {{total}}]`. Use `satisfies` to check that there is a `Point` for each name, while its type still knows which names it has.'
+  setup: |
+    type Point = [number, number];
+  solution: |
+    const points = {
+      start: [0, 0],
+      end: [{{count}}, {{total}}],
+    } «satisfies Record<string, Point>»;
+  check:
+    vars: [points]
+    accepts: ['const end: Point = points.end;']
+    rejects: ['points.middle;', 'points.end[2];']
+  require: [SatisfiesExpression]
+
+- id: satisfies-const
+  skills: [as-const]
+  level: 3
+  data: two-words
+  prompt: 'Declare a constant `paths`: an object with `home` as `/` and `about` as `/{{word}}`. Its type must keep the exact texts with `as const`, and `satisfies` must check that there is text for each name.'
+  solution: |
+    const paths = { home: '/', about: '/{{word}}' } «as const satisfies Record<string, string>»;
+  check:
+    vars: [paths]
+    accepts: ["const home: '/' = paths.home;", "const about: '/{{word}}' = paths.about;"]
+    rejects: ["paths.home = '/';", 'paths.contact;']
+  require: [AsExpression, SatisfiesExpression]
+
+# ---------------------------------------------------------------- keyof-typeof
+
+- id: typeof-object
+  skills: [keyof-typeof]
+  data: name-and-count
+  prompt: 'Declare a type `Settings` that is the type of `defaults`, without listing the properties again.'
+  setup: |
+    const defaults = { owner: {{name!r}}, limit: {{count}} };
+  solution: |
+    type Settings = «typeof defaults»;
+  check:
+    accepts: ["const settings: Settings = { owner: 'Zoe', limit: 1 };"]
+    rejects:
+      - "const settings: Settings = { owner: 'Zoe' };"
+      - 'const settings: Settings = { owner: 1, limit: 1 };'
+      - "const settings: Settings = { owner: 'Zoe', limit: 'a' };"
+  require: [TypeQuery]
+
+- id: keyof-type
+  skills: [keyof-typeof]
+  data: thing-with-fields
+  prompt: 'Declare a type `Field` that allows only the names of the properties of `{{thing.type}}`, without writing them out.'
+  setup: |
+    type {{thing.type}} = {
+      {{thing.text}}: string;
+      {{thing.number}}: number;
+    };
+  solution: |
+    type Field = «keyof {{thing.type}}»;
+  check:
+    accepts:
+      - "const field: Field = '{{thing.text}}';"
+      - "const field: Field = '{{thing.number}}';"
+    rejects: ["const field: Field = 'other';", 'const field: Field = 1;']
+  require: [TypeOperator]
+
+- id: keyof-value
+  skills: [keyof-typeof]
+  data: stock-counts
+  prompt: 'Declare a type `Item` that allows only the names in `stock`, such as `{{key}}`, without writing them out.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    type Item = «keyof typeof stock»;
+  check:
+    accepts: ['const item: Item = {{key!r}};']
+    rejects: ['const item: Item = {{missing!r}};', 'const item: Item = 1;']
+  require: [TypeOperator, TypeQuery]
+
+- id: keyof-lookup
+  skills: [keyof-typeof]
+  level: 2
+  data: stock-counts
+  prompt: 'Write a function `countOf` that takes an `item` and returns its number in `stock`. Only names that are in `stock` can be passed, also if some are added to it later.'
+  setup: |
+    const stock = {{counts!r}};
+  solution: |
+    function countOf(item: «keyof typeof stock»): number {
+      return «stock[item]»;
+    }
+  check:
+    accepts: ['const result: number = countOf({{key!r}});']
+    calls: ['countOf({{key!r}})']
+    rejects:
+      - 'countOf({{missing!r}});'
+      - 'countOf(1);'
+      - 'const text: string = countOf({{key!r}});'
+  require: [TypeOperator, TypeQuery]
+
+- id: keyof-parameter
+  skills: [keyof-typeof]
+  level: 2
+  data: thing-with-fields
+  prompt: 'Write a function `sameIn` that takes two values of type `{{thing.type}}`, `a` and `b`, and a `field`, the name of any of its properties. It returns whether that property is equal in both.'
+  setup: |
+    type {{thing.type}} = {
+      {{thing.text}}: string;
+      {{thing.number}}: number;
+    };
+    const one: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: {{number}} };
+    const other: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: 1 };
+  solution: |
+    function sameIn(a: {{thing.type}}, b: {{thing.type}}, field: «keyof {{thing.type}}»): boolean {
+      return «a[field] === b[field]»;
+    }
+  check:
+    accepts: ["const result: boolean = sameIn(one, other, '{{thing.text}}');"]
+    calls: ["sameIn(one, other, '{{thing.text}}')", "sameIn(one, other, '{{thing.number}}')"]
+    rejects:
+      - "sameIn(one, other, 'other');"
+      - "sameIn(one, 5, '{{thing.text}}');"
+      - "sameIn(5, one, '{{thing.text}}');"
+      - "const n: number = sameIn(one, other, '{{thing.text}}');"
+
+# ---------------------------------------------------------------- indexed-access
+
+- id: access-property
+  skills: [indexed-access]
+  data: person-record
+  prompt: 'Declare a type `Address` that is the type of the `address` in an `Order`, without writing it out again.'
+  setup: |
+    type Order = {
+      id: number;
+      address: { street: string; city: string };
+    };
+  solution: |
+    type Address = «Order['address']»;
+  check:
+    accepts: ["const address: Address = { street: 'Main', city: {{city!r}} };"]
+    rejects:
+      - 'const address: Address = { city: {{city!r}} };'
+      - "const address: Address = { street: 'Main', city: 5 };"
+      - "const address: Address = { street: 5, city: 'a' };"
+  require: [IndexedAccessType]
+
+- id: access-list
+  skills: [indexed-access]
+  data: code-names
+  prompt: 'Declare a type `Code` that allows only the texts in `codes`, without writing them out again.'
+  setup: |
+    const codes = [{{a.code!r}}, {{b.code!r}}, {{c.code!r}}] as const;
+  solution: |
+    type Code = «(typeof codes)[number]»;
+  check:
+    accepts:
+      - 'const code: Code = {{a.code!r}};'
+      - 'const code: Code = {{b.code!r}};'
+      - 'const code: Code = {{c.code!r}};'
+    rejects: ["const code: Code = '?';", 'const code: Code = 1;']
+  require: [IndexedAccessType, TypeQuery]
+
+- id: access-item
+  skills: [indexed-access]
+  data: priced-item
+  prompt: 'Declare a type `Item` that is the type of one of the `items` in a `Cart`, without writing it out again.'
+  setup: |
+    type Cart = {
+      items: { name: string; price: number }[];
+    };
+  solution: |
+    type Item = «Cart['items'][number]»;
+  check:
+    accepts: ['const item: Item = { name: {{item!r}}, price: {{price!r}} };']
+    rejects:
+      - 'const item: Item = { name: {{item!r}} };'
+      - "const item: Item = { name: {{item!r}}, price: 'a' };"
+      - 'const item: Item = [{ name: {{item!r}}, price: {{price!r}} }];'
+  require: [IndexedAccessType]
+  traps: ["type Item = Cart['items'];"]
+
+- id: access-values
+  skills: [indexed-access]
+  level: 2
+  data: code-names
+  prompt: 'Declare a type `Name` that allows only the values in `names`, such as `{{a.name}}`, without writing them out again.'
+  setup: |
+    const names = { {{a.code}}: {{a.name!r}}, {{b.code}}: {{b.name!r}}, {{c.code}}: {{c.name!r}} } as const;
+  solution: |
+    type Name = (typeof names)«[keyof typeof names]»;
+  check:
+    accepts:
+      - 'const name: Name = {{a.name!r}};'
+      - 'const name: Name = {{b.name!r}};'
+      - 'const name: Name = {{c.name!r}};'
+    rejects: ['const name: Name = {{a.code!r}};', "const name: Name = 'other';"]
+  require: [IndexedAccessType, TypeQuery]
+
+- id: access-get
+  skills: [indexed-access]
+  level: 3
+  data: name-and-count
+  prompt: 'Write a function `get` that takes an `item`, which is any object, and a `key`, the name of one of its properties. It returns that property, and the compiler knows its type: text for the `name` of `user`, and a number for its `age`.'
+  setup: |
+    const user = { name: {{name!r}}, age: {{count}} };
+  solution: |
+    function get<T, «K extends keyof T»>(item: T, key: «K»): «T[K]» {
+      return item[key];
+    }
+  check:
+    accepts:
+      - "const name: string = get(user, 'name');"
+      - "const age: number = get(user, 'age');"
+    calls: ["get(user, 'name')", "get(user, 'age')"]
+    rejects:
+      - "get(user, 'city');"
+      - "const age: number = get(user, 'name');"
+      - "const name: string = get(user, 'age');"
+  traps:
+    - |
+      function get<T>(item: T, key: keyof T): T[keyof T] {
+        return item[key];
+      }
+
+# ---------------------------------------------------------------- utility-types
+
+- id: utility-partial
+  skills: [utility-types]
+  data: thing-with-fields
+  prompt: 'Declare a type `Changes` that is like `{{thing.type}}`, but in which every property may be left out. Make it from `{{thing.type}}`.'
+  setup: |
+    type {{thing.type}} = {
+      {{thing.text}}: string;
+      {{thing.number}}: number;
+    };
+  solution: |
+    type Changes = «Partial<{{thing.type}}>»;
+  check:
+    accepts:
+      - 'const changes: Changes = {};'
+      - 'const changes: Changes = { {{thing.text}}: {{text!r}} };'
+      - 'const changes: Changes = { {{thing.text}}: {{text!r}}, {{thing.number}}: {{number}} };'
+    rejects:
+      - 'const changes: Changes = { {{thing.text}}: 1 };'
+      - "const changes: Changes = { {{thing.number}}: 'a' };"
+      - 'const changes: Changes = { other: 1 };'
+  require: [TypeReference]
+
+- id: utility-pick
+  skills: [utility-types]
+  data: person-record
+  prompt: 'Declare a type `Preview` with only the `name` and `city` of a `User`. Make it from `User`.'
+  setup: |
+    type User = { name: string; age: number; city: string; email: string };
+  solution: |
+    type Preview = «Pick<User, 'name' | 'city'>»;
+  check:
+    accepts: ['const preview: Preview = { name: {{name!r}}, city: {{city!r}} };']
+    rejects:
+      - 'const preview: Preview = { name: {{name!r}} };'
+      - 'const preview: Preview = { city: {{city!r}} };'
+      - 'const preview: Preview = { name: {{name!r}}, city: {{city!r}}, age: {{age}} };'
+      - 'const preview: Preview = { name: 1, city: {{city!r}} };'
+      - 'const preview: Preview = { name: {{name!r}}, city: 1 };'
+  require: [TypeReference]
+
+- id: utility-omit
+  skills: [utility-types]
+  data: person-record
+  prompt: 'Declare a type `NewUser` that has everything in a `User` except the `id`. Make it from `User`.'
+  setup: |
+    type User = { id: number; name: string; age: number; city: string };
+  solution: |
+    type NewUser = «Omit<User, 'id'>»;
+  check:
+    accepts: ['const user: NewUser = { name: {{name!r}}, age: {{age}}, city: {{city!r}} };']
+    rejects:
+      - 'const user: NewUser = { id: 1, name: {{name!r}}, age: {{age}}, city: {{city!r}} };'
+      - 'const user: NewUser = { name: {{name!r}}, age: {{age}} };'
+      - 'const user: NewUser = { name: 1, age: {{age}}, city: {{city!r}} };'
+  require: [TypeReference]
+
+- id: utility-exclude
+  skills: [utility-types]
+  level: 2
+  data: fixed-values
+  prompt: 'Declare a type `Rest` that allows every `{{type.name}}` except `{{type.a}}`. Make it from `{{type.name}}`.'
+  setup: |
+    type {{type.name}} = {{type.a!r}} | {{type.b!r}} | {{type.c!r}};
+  solution: |
+    type Rest = «Exclude<{{type.name}}, {{type.a!r}}>»;
+  check:
+    accepts: ['const x: Rest = {{type.b!r}};', 'const x: Rest = {{type.c!r}};']
+    rejects: ['const x: Rest = {{type.a!r}};', "const x: Rest = 'OTHER';"]
+  require: [TypeReference]
+
+- id: utility-return-type
+  skills: [utility-types]
+  level: 2
+  data: name-and-count
+  prompt: 'Declare a type `User` that is the type of what `createUser` returns, without writing it out.'
+  setup: |
+    function createUser(name: string) {
+      return { name, visits: {{count}} };
+    }
+  solution: |
+    type User = «ReturnType<typeof createUser>»;
+  check:
+    accepts: ['const user: User = { name: {{name!r}}, visits: 1 };']
+    rejects:
+      - 'const user: User = { name: {{name!r}} };'
+      - "const user: User = { name: {{name!r}}, visits: 'a' };"
+      - 'const user: User = createUser;'
+  require: [TypeQuery]
+
+- id: utility-update
+  skills: [utility-types]
+  level: 3
+  data: person-record
+  prompt: 'Write a function `update` that takes a `user` of type `User` and `changes`, an object with any of the user’s properties. It returns a copy of the user with the changes in it.'
+  setup: |
+    type User = { name: string; age: number; city: string };
+    const user: User = {{person!r}};
+  solution: |
+    function update(user: User, changes: «Partial<User>»): «User» {
+      return «{ ...user, ...changes }»;
+    }
+  check:
+    accepts: ['const changed: User = update(user, {});']
+    calls:
+      [
+        'update(user, { city: {{other!r}} })',
+        'update(user, {})',
+        'update(user, { age: 1 })',
+        'user',
+      ]
+    rejects:
+      - "update(user, { age: 'a' });"
+      - 'update(user, { email: 1 });'
+      - 'update({}, {});'
+      - 'const text: string = update(user, {});'
