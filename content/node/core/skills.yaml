@@ -1,0 +1,42 @@
+# Node.js core skills, in the order new skills are introduced.
+# `requires` lists prerequisites; a skill unlocks once they all reach the compose level.
+# Only what Node adds to JavaScript, which has a pack of its own. The modules are stand-ins (see
+# docs/architecture.md), and `npm run validate-content` compares them with the real Node.
+pack: node/core
+version: 1
+
+skills:
+  - id: files
+    name: Reading and writing files
+    group: Files
+    summary: Read, write and add to text files with node:fs/promises.
+
+  - id: lines
+    name: Reading line by line
+    group: Files
+    summary: Go through a large file one line at a time with readline and for await.
+
+  - id: paths
+    name: Paths
+    group: Files
+    summary: Join paths and take them apart with node:path.
+
+  - id: folders
+    name: Folders
+    group: Files
+    summary: Make, list and remove folders with mkdir, readdir and rm.
+
+  - id: program-input
+    name: Arguments and environment
+    group: Programs
+    summary: Read what a program was started with from process.argv and process.env.
+
+  - id: urls
+    name: URLs
+    group: Programs
+    summary: Take web addresses apart and build them with URL and URLSearchParams.
+
+  - id: event-emitter
+    name: EventEmitter
+    group: Events
+    summary: Announce that something happened with emit, and listen for it with on.

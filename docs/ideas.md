@@ -184,6 +184,18 @@ adding types. Decorators and overloads are less common. `import type` and `.d.ts
 
 TypeScript 7.1 also has a WebAssembly build. In December 2026 it was experimental and 58 MB unpacked.
 
+## More Node.js
+
+Node.js has 7 skills: files, reading line by line, paths, folders, arguments and environment, URLs and
+`EventEmitter` (see [architecture.md](architecture.md#nodejs)). Next, roughly in order:
+
+- streams beyond reading lines, and `pipeline`, which need a larger stand-in, and a run that waits for them
+- `http` request handlers, called with made-up requests, since there is no network
+
+`Buffer` and `util.promisify` matter less now, so a mention in an overview is probably enough.
+
+Not possible in a browser worker: `child_process`, `worker_threads`, `cluster` and real servers.
+
 ## A zsh module
 
 It would come after Bash, and could share its generators and grading.

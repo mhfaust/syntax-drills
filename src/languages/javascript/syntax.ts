@@ -69,7 +69,7 @@ const isType = (node: unknown, type: string): node is AnyNode => isNode(node) &&
 /**
  * The constructs code uses, for a template's `require`: 'node:SpreadElement', 'method:map',
  * 'call:fetchUser', 'new:Map', 'operator:??', 'const', 'let', 'static',
- * 'get' or 'set'.
+ * 'get', 'set' or 'for-await'.
  */
 export function constructs(program: Program): Set<string> {
   const found = new Set<string>();
@@ -90,6 +90,9 @@ export function constructs(program: Program): Set<string> {
       found.add(`method:${(callee.property as AnyNode).name as string}`);
     } else if (node.type === 'MethodDefinition') {
       found.add(node.kind as string);
+    }
+    if (node.type === 'ForOfStatement' && node.await === true) {
+      found.add('for-await');
     }
     if (node.static === true) {
       found.add('static');
@@ -116,6 +119,7 @@ const CONSTRUCT_NAMES: Record<string, string> = {
   'node:SwitchStatement': '`switch`',
   'node:TemplateLiteral': 'a template literal (`text ${value}`)',
   'node:WhileStatement': 'a `while` loop',
+  'for-await': 'a `for await` loop',
   static: '`static`',
   get: 'a getter (`get name()`)',
 };

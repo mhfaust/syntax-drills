@@ -25,4 +25,7 @@ export const LANGUAGE_INTROS: Record<LanguageId, LanguageIntro> = {
   typescript: {
     range: 'just the types, on top of JavaScript',
   },
+  node: {
+    range: 'from files to events, on top of JavaScript',
+  },
 };

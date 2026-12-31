@@ -61,6 +61,10 @@ export function same(expected: unknown, actual: unknown): boolean {
   );
 }
 
+/** Whether a value is a Node Buffer. By a method, since a build can rename the class. */
+export const isBuffer = (value: unknown): value is Uint8Array =>
+  value instanceof Uint8Array && 'readUInt8' in value;
+
 const MAX_DEPTH = 5;
 
 /** A value as code, or close to it: `[1, 2]`, `{ name: 'Ana' }`, `Set(1) { 'a' }`. */
@@ -91,6 +95,9 @@ export function show(value: unknown, depth = 0): string {
   }
   if (value instanceof Promise) {
     return 'a Promise';
+  }
+  if (isBuffer(value)) {
+    return `a Buffer of ${value.length} bytes`;
   }
   if (value instanceof Date || value instanceof RegExp) {
     return String(value);

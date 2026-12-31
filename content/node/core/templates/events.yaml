@@ -1,0 +1,188 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: event-on
+  skills: [event-emitter]
+  data: three-names
+  prompt: 'Each time `door` emits `open`, it sends a name. Add every one to `guests`.'
+  setup: |
+    import { EventEmitter } from 'node:events';
+
+    const door = new EventEmitter();
+    const guests = [];
+  testCode: |
+    const visit = (...names) => {
+      for (const name of names) {
+        door.emit('open', name);
+      }
+      return guests;
+    };
+  solution: |
+    door.«on('open'», (name) => {
+      guests.push(name);
+    });
+  check: { calls: ['visit({{a!r}}, {{b!r}}, {{c!r}})'] }
+  traps:
+    - door.once('open', (name) => guests.push(name));
+    - door.on('close', (name) => guests.push(name));
+
+- id: event-emit
+  skills: [event-emitter]
+  data: name-and-count
+  prompt: 'Write a function `finish(score)` that makes `game` emit `over`, and sends the score with it.'
+  setup: |
+    import { EventEmitter } from 'node:events';
+
+    const game = new EventEmitter();
+  testCode: |
+    const heardAfter = (score) => {
+      const heard = [];
+      game.on('over', (...values) => heard.push(values));
+      finish(score);
+      return heard;
+    };
+  solution: |
+    function finish(score) {
+      game.«emit('over', score)»;
+    }
+  check: { calls: ['heardAfter({{count!r}})'] }
+  traps:
+    - function finish(score) { game.emit('over'); }
+
+- id: event-once
+  skills: [event-emitter]
+  data: word
+  prompt: 'Add {{word!r}} to `log` the first time `server` emits `ready`, but not after that.'
+  setup: |
+    import { EventEmitter } from 'node:events';
+
+    const server = new EventEmitter();
+    const log = [];
+  testCode: |
+    const logAfter = (times) => {
+      for (let i = 0; i < times; i++) {
+        server.emit('ready');
+      }
+      return log;
+    };
+  solution: |
+    server.«once('ready'», () => {
+      log.push({{word!r}});
+    });
+  check: { calls: [logAfter(3)] }
+  traps:
+    - server.on('ready', () => log.push({{word!r}}));
+    - log.push({{word!r}}, {{word!r}});
+
+- id: event-off
+  skills: [event-emitter]
+  level: 2
+  data: name-and-count
+  prompt: 'Write a function `pause()` that stops `show` from hearing `tick`. Leave other listeners alone.'
+  setup: |
+    import { EventEmitter } from 'node:events';
+
+    const clock = new EventEmitter();
+    const shown = [];
+    const show = (time) => shown.push(time);
+    clock.on('tick', show);
+  testCode: |
+    const others = [];
+    clock.on('tick', (time) => others.push(time));
+    const tickAroundPause = (time) => {
+      clock.emit('tick', time);
+      pause();
+      clock.emit('tick', time + 1);
+      return { shown, others };
+    };
+  solution: |
+    function pause() {
+      clock.«off('tick', show)»;
+    }
+  check: { calls: ['tickAroundPause({{count!r}})'] }
+  traps:
+    - function pause() { clock.removeAllListeners('tick'); }
+    - function pause() { clock.off('tick', () => show()); }
+
+- id: event-class
+  skills: [event-emitter]
+  level: 2
+  data: two-numbers
+  prompt: 'Write a class `Counter` that is an `EventEmitter`. Its `total` starts at 0. `add(n)` adds to `total`, then emits `change` with the new total.'
+  testCode: |
+    const changes = (...numbers) => {
+      const counter = new Counter();
+      const heard = [counter.total];
+      counter.on('change', (total) => heard.push(total));
+      for (const n of numbers) {
+        counter.add(n);
+      }
+      return heard;
+    };
+  solution: |
+    import { EventEmitter } from 'node:events';
+
+    class Counter «extends EventEmitter» {
+      total = 0;
+
+      add(n) {
+        this.total += n;
+        «this.emit('change', this.total)»;
+      }
+    }
+  check: { calls: ['changes({{a!r}}, {{b!r}})'] }
+  traps:
+    - |
+      import { EventEmitter } from 'node:events';
+      class Counter extends EventEmitter {
+        total = 0;
+        add(n) {
+          this.total += n;
+          this.emit('change', n);
+        }
+      }
+
+- id: event-error
+  skills: [event-emitter]
+  level: 2
+  data: word
+  prompt: "Keep errors from `job` from stopping the program: when it emits `error`, add the error's message to `problems`."
+  setup: |
+    import { EventEmitter } from 'node:events';
+
+    const job = new EventEmitter();
+    const problems = [];
+  testCode: |
+    const failWith = (message) => {
+      if (job.listenerCount('error') > 0) {
+        job.emit('error', new Error(message));
+      }
+      return problems;
+    };
+  solution: |
+    job.«on('error'», (error) => {
+      problems.push(error.message);
+    });
+  check: { calls: ['failWith({{word!r}})'] }
+  traps:
+    - job.on('error', (error) => problems.push(error));
+
+- id: event-wait
+  skills: [event-emitter]
+  level: 3
+  data: word
+  prompt: '`loader` will emit `done` with a text. Wait for it with `once` from `node:events`, and declare a constant `text` with what it sends.'
+  setup: |
+    import { EventEmitter, once } from 'node:events';
+
+    const load = (text) => {
+      const emitter = new EventEmitter();
+      setTimeout(() => emitter.emit('done', text), 5);
+      return emitter;
+    };
+    const loader = load({{word!r}});
+  solution: |
+    const «[text]» = await «once(loader, 'done')»;
+  check: { vars: [text] }
+  require: ['call:once']
+  traps:
+    - const text = await once(loader, 'done');

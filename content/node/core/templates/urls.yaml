@@ -1,0 +1,97 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: url-path
+  skills: [urls]
+  data: link
+  prompt: 'Declare a constant `path`: the path in `link`, from the first `/` after the host. Use `URL`.'
+  setup: |
+    const link = {{link!r}};
+  solution: |
+    const path = «new URL(link).pathname»;
+  check: { vars: [path] }
+  traps:
+    - const path = new URL(link).href;
+    - const path = new URL(link).host;
+
+- id: url-query-value
+  skills: [urls]
+  data: link
+  prompt: 'Declare a constant `color`: the value of `color` in the query of `link`. Use `URL` and `searchParams`.'
+  setup: |
+    const link = {{link!r}};
+  solution: |
+    const url = «new URL(link)»;
+    const color = url.«searchParams.get('color')»;
+  check: { vars: [color] }
+  traps:
+    - const color = new URL(link).search;
+
+- id: url-relative
+  skills: [urls]
+  data: page-and-link
+  prompt: 'The page at `page` has a link to `link`. Declare a constant `address`: the full address it leads to, as text. Use `URL`.'
+  setup: |
+    const page = {{page!r}};
+    const link = {{link!r}};
+  solution: |
+    const address = «new URL(link, page)».href;
+  check: { vars: [address] }
+  traps:
+    - const address = `${page}/${link}`;
+    - const address = new URL(page).origin + '/' + link;
+
+- id: url-build-query
+  skills: [urls]
+  data: search-text
+  prompt: 'Declare a constant `query`: the text `q=`, then `text` made safe for an address, then `&page=1`. Use `URLSearchParams`.'
+  setup: |
+    const text = {{text!r}};
+  solution: |
+    const query = «new URLSearchParams({ q: text, page: 1 })».toString();
+  check: { vars: [query] }
+  traps:
+    - const query = `q=${text}&page=1`;
+
+- id: url-set-query
+  skills: [urls]
+  level: 2
+  data: search-text
+  prompt: 'Declare a constant `address`: the text of `base` with `q` set to `text` in its query, after what is there.'
+  setup: |
+    const base = 'https://find.example/search?lang=en';
+    const text = {{text!r}};
+  solution: |
+    const url = «new URL(base)»;
+    url.«searchParams.set('q', text)»;
+    const address = url.«href»;
+  check: { vars: [address] }
+  traps:
+    - const address = `${base}&q=${text}`;
+    - const address = `${base}?q=${text}`;
+
+- id: url-query-object
+  skills: [urls]
+  level: 2
+  data: link
+  prompt: 'Declare a constant `options`: an object with every name and value in the query of `link`.'
+  setup: |
+    const link = {{link!r}};
+  solution: |
+    const { searchParams } = «new URL(link)»;
+    const options = «Object.fromEntries(searchParams)»;
+  check: { vars: [options] }
+  traps:
+    - const options = [...new URL(link).searchParams];
+
+- id: url-is-valid
+  skills: [urls]
+  level: 3
+  data: link
+  prompt: 'Write a function `hostOf(text)` that returns the host in an address, or `null` if the text is not a full address.'
+  solution: |
+    function hostOf(text) {
+      return «URL.canParse(text)» ? «new URL(text).host» : null;
+    }
+  check: { calls: ['hostOf({{link!r}})', "hostOf('/items/lamp')", "hostOf('lamp.example')"] }
+  traps:
+    - function hostOf(text) { return text.split('/')[2] ?? null; }

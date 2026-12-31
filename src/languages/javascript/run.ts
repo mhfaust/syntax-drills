@@ -33,13 +33,15 @@ export const joinCode = (setup: string, code: string) => `${setup}\n;${code}`;
 
 /**
  * Runs the setup and the code, then evaluates the expressions where they can see everything both
- * declare. `extra` is more names the code can use.
+ * declare. `extra` is more names the code can use, and `isBusy` whether something other than a
+ * timer still has to finish before the expressions are evaluated.
  */
 export async function runJs(
   setup: string,
   code: string,
   expressions: readonly string[] = [],
   extra: Record<string, unknown> = {},
+  isBusy: () => boolean = () => false,
 ): Promise<Run> {
   const run: Run = { stdout: '', values: [], waiting: false };
   const fail = (thrown: unknown) => {
@@ -80,7 +82,7 @@ export async function runJs(
       )(...Object.values(globals))();
       do {
         await nextTask();
-      } while (timers.size > 0 && !run.waiting);
+      } while ((timers.size > 0 || isBusy()) && !run.waiting);
       for (const thunk of run.error ? [] : thunks) {
         run.values.push((await thunk())[0]);
       }

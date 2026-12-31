@@ -1,0 +1,119 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: folder-make
+  skills: [folders]
+  data: word
+  prompt: 'Make a folder with the name in `name`. Import `mkdir` from `node:fs/promises`.'
+  setup: |
+    const name = {{word!r}};
+  solution: |
+    import { mkdir } from 'node:fs/promises';
+
+    await «mkdir(name)»;
+  check: { files: true }
+  traps:
+    - |
+      import { writeFile } from 'node:fs/promises';
+      await writeFile(name, '');
+
+- id: folder-make-deep
+  skills: [folders]
+  data: deep-folder
+  prompt: 'Make the folder `folder`, and the ones it is in, which are not there yet. Import `mkdir` from `node:fs/promises`.'
+  setup: |
+    const folder = {{folder!r}};
+  solution: |
+    import { mkdir } from 'node:fs/promises';
+
+    await mkdir(folder, «{ recursive: true }»);
+  check: { files: true }
+  traps:
+    - |
+      import { mkdir } from 'node:fs/promises';
+      await mkdir(folder.split('/')[0]);
+
+- id: folder-list
+  skills: [folders]
+  data: files-in-folder
+  prompt: 'Declare a constant `names`: the names of everything in `{{folder}}`. Import `readdir` from `node:fs/promises`.'
+  solution: |
+    import { readdir } from 'node:fs/promises';
+
+    const names = await «readdir({{folder!r}})»;
+  check: { calls: ['[...names].sort()'] }
+  traps:
+    - |
+      import { readdir } from 'node:fs/promises';
+      const names = await readdir('.');
+
+- id: folder-remove
+  skills: [folders]
+  data: files-in-folder
+  prompt: 'Remove the folder `{{folder}}` and everything in it. Import `rm` from `node:fs/promises`.'
+  solution: |
+    import { rm } from 'node:fs/promises';
+
+    await «rm({{folder!r}}, { recursive: true })»;
+  check: { files: true }
+  traps:
+    - |
+      import { rm } from 'node:fs/promises';
+      await rm('{{folder}}/old', { recursive: true });
+
+- id: folder-list-ending
+  skills: [folders]
+  level: 2
+  data: files-in-folder
+  prompt: 'Declare a constant `names`: the names in the folder `{{folder}}` that end in `.{{ext}}`.'
+  setup: |
+    import { readdir } from 'node:fs/promises';
+  solution: |
+    const all = await «readdir({{folder!r}})»;
+    const names = all.filter((name) => name.«endsWith('.{{ext}}')»);
+  check: { calls: ['[...names].sort()'] }
+  traps:
+    - |
+      const all = await readdir({{folder!r}});
+      const names = all.filter((name) => name.includes({{ext!r}}));
+
+- id: folder-is
+  skills: [folders]
+  level: 2
+  data: files-in-folder
+  prompt: 'Write an `async` function `isFolder(path)` that returns whether a path is a folder. Use `stat`.'
+  setup: |
+    import { stat } from 'node:fs/promises';
+  solution: |
+    async function isFolder(path) {
+      const info = await «stat(path)»;
+      return info.«isDirectory()»;
+    }
+  check: { calls: ['await isFolder({{folder!r}})', 'await isFolder({{file!r}})'] }
+  require: ['function:stat']
+  traps:
+    - |
+      async function isFolder(path) {
+        const info = await stat(path);
+        return info.isFile();
+      }
+
+- id: folder-write-into
+  skills: [folders]
+  level: 3
+  data: deep-folder
+  prompt: 'Write `done` to a file `result.txt` in the folder `folder`, which is not there yet.'
+  setup: |
+    import path from 'node:path';
+
+    const folder = {{folder!r}};
+  solution: |
+    import { mkdir, writeFile } from 'node:fs/promises';
+
+    await «mkdir(folder, { recursive: true })»;
+    await writeFile(«path.join(folder, 'result.txt')», 'done');
+  check: { files: true }
+  traps:
+    - |
+      import { mkdir, writeFile } from 'node:fs/promises';
+      await mkdir(folder, { recursive: true });
+      await writeFile('result.txt', 'done');

@@ -1,7 +1,8 @@
 # Architecture
 
 A local-first browser app. Python and SQL (Pyodide), Java (CheerpJ), Bash (just-bash), JavaScript
-(the browser itself) and TypeScript (its compiler, then the browser) run in Web Workers;
+(the browser itself), TypeScript (its compiler, then the browser) and Node.js (the browser, with
+stand-ins for Node's modules) run in Web Workers;
 practice history lives in IndexedDB. There is no backend.
 
 ## Module map
@@ -20,6 +21,7 @@ src/
   languages/bash/       just-bash worker, Bash harness (grade), runtime
   languages/javascript/ JavaScript worker, harness (parse, run, grade), runtime
   languages/typescript/ TypeScript worker, type checker, harness, runtime; runs code with JavaScript's
+  languages/node/       Node worker, stand-in modules, harness, runtime; also runs code with JavaScript's
   languages/python/     Python harness (generate + grade), runtime
   adapters/             IndexedDB attempt store, syncing, local identity
   app/                  React UI: landing (the home page), home (a language's Practice
@@ -85,6 +87,7 @@ They are all in `src/securityPolicies.ts`.
 | Python and SQL | its own file, WebAssembly                  | nothing                       |
 | JavaScript     | its own file, the learner's with `eval`    | nothing                       |
 | TypeScript     | the same as JavaScript                     | nothing                       |
+| Node.js        | the same as JavaScript                     | nothing                       |
 | Bash           | its own file                               | nothing                       |
 
 - **App pages** carry theirs in a `<meta>` tag, written when the page is built because it names the Java
@@ -201,6 +204,31 @@ Java 25. Skills that need more than Java 11 say so in their summary.
   solution with `any`, and fails if that still passes.
 - **Overview cards**: each ` ```ts ` block must compile. `// → text` works as in JavaScript, and a line
   ending in `// error` must have a type error.
+
+### Node.js
+
+7 skills. What could come next is in [ideas.md](ideas.md#more-nodejs).
+
+- **Only what Node adds** to JavaScript, which is a language of its own here.
+- **Stand-ins** (`system.ts`), since a browser has none of Node's modules:
+  [memfs](https://github.com/streamich/memfs) for `node:fs/promises` and the `Sync` functions of `node:fs`,
+  path-browserify for `node:path`, and the `events` package for `node:events`. `URL` is the browser's own. `readline.ts` has its own
+  `createReadStream` and `node:readline`, only for reading a file line by line. memfs's version is pinned,
+  since an update could change grades. `vite.config.ts` replaces the Node modules memfs itself imports.
+- **Imports** (`imports.ts`): code runs with `eval`, which can't have `import`, so each one becomes a
+  `const` before it runs. A module or name that isn't there is explained before running anything.
+- **Running** is JavaScript's `runJs`. Every run gets new files, in `/work`. Like Node, it waits for
+  reads and writes that nothing awaited.
+- **Grading** (`harness.ts`) uses JavaScript's `compareRuns`, once with the data shown and once with each
+  hidden case, as in Bash. It can also compare the files and folders left behind, and the exit code.
+- **Arguments and environment** come from the exercise's data. A comment above the given code shows how the
+  program was started. `process.exit` stops the program by throwing.
+- **Real Node**: `npm run validate-content` also runs every solution and overview example as a real
+  program (`scripts/validation/realNode.ts`), in the Node that runs the script. Values, output, files,
+  folders and the exit code must be the same. `node.test.ts` compares more of what a learner might use.
+- **Left out**: functions that take a callback (a note in the files overview shows one), other uses of streams, other modules, `require`, `import()` and
+  `import.meta`. Most give a message that says so.
+- **Not caught**: a valid answer that uses something a stand-in does differently and no test covers.
 
 ## How a session works
 

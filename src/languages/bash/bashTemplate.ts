@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import type { Exercise, ExerciseTemplate, Scaffold, TextFile } from '@/core/model/content';
+import type { Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content';
 import { bashLiteral } from '@/languages/bash/bashLiteral';
+import type { Case } from '@/languages/shared/cases';
 import { createRng } from '@/languages/shared/random';
 import { renderTemplate, type TemplateSyntax } from '@/languages/shared/renderTemplate';
 import { generateShellData, SHELL_GENERATOR_NAMES } from '@/languages/shared/shellGenerators';
@@ -43,8 +44,7 @@ export const bashTemplateSpecSchema = z.strictObject({
 
 export type BashTemplateSpec = z.infer<typeof bashTemplateSpecSchema>;
 
-/** One situation to run an answer in. */
-export type BashCase = { setup: string; files: readonly TextFile[]; calls: string[] };
+export type BashCase = Case;
 
 /** What grading needs, passed back untouched in Exercise.payload. */
 export type BashPayload = {

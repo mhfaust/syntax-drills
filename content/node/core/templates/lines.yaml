@@ -1,0 +1,98 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: lines-count
+  skills: [lines]
+  data: names-file
+  prompt: 'Count the lines of `names.txt` in `count`, one line at a time. Use `createInterface` and `for await`.'
+  setup: |
+    import { createReadStream } from 'node:fs';
+    import { createInterface } from 'node:readline';
+
+    let count = 0;
+  solution: |
+    const lines = «createInterface({ input: createReadStream('names.txt') })»;
+    for «await» (const line of lines) {
+      count += 1;
+    }
+  check: { calls: [count] }
+  require: ['function:createInterface', for-await]
+  traps:
+    - |
+      for await (const line of createInterface({ input: createReadStream('names.txt') })) {
+        count = 1;
+      }
+
+- id: lines-open
+  skills: [lines]
+  data: names-file
+  prompt: 'Add each line of `names.txt` to `names`. Import `createReadStream` from `node:fs` and `createInterface` from `node:readline`, and use `for await`.'
+  setup: |
+    const names = [];
+  solution: |
+    import { «createReadStream» } from 'node:fs';
+    import { «createInterface» } from 'node:readline';
+
+    const lines = createInterface({ «input: createReadStream('names.txt')» });
+    for «await» (const line of lines) {
+      names.push(line);
+    }
+  check: { calls: [names] }
+  require: ['function:createInterface', for-await]
+  traps:
+    - |
+      import { createReadStream } from 'node:fs';
+      for await (const line of createReadStream('names.txt', 'utf8')) {
+        names.push(line);
+      }
+
+- id: lines-numbered
+  skills: [lines]
+  level: 2
+  data: tasks-file
+  prompt: 'Print each line of `tasks.txt` with its number, as in `1: wash up`. Read it with `createInterface` and `for await`.'
+  setup: |
+    import { createReadStream } from 'node:fs';
+    import { createInterface } from 'node:readline';
+  solution: |
+    const lines = «createInterface({ input: createReadStream('tasks.txt') })»;
+    let number = 1;
+    «for await (const line of lines)» {
+      console.log(`${number}: ${line}`);
+      number += 1;
+    }
+  check: { stdout: true }
+  require: ['function:createInterface', for-await]
+  traps:
+    - |
+      let number = 0;
+      for await (const line of createInterface({ input: createReadStream('tasks.txt') })) {
+        console.log(`${number}: ${line}`);
+        number += 1;
+      }
+
+- id: lines-first
+  skills: [lines]
+  level: 3
+  data: maybe-file
+  prompt: 'Write an `async` function `firstLine(file)` that returns the first line of a file, without reading on. Use `createInterface` and `for await`.'
+  setup: |
+    import { createReadStream } from 'node:fs';
+    import { createInterface } from 'node:readline';
+  testCode: |
+    const firstOrError = (file) => firstLine(file).catch((error) => error.code);
+  solution: |
+    async function firstLine(file) {
+      const lines = «createInterface({ input: createReadStream(file) })»;
+      «for await (const line of lines)» {
+        return line;
+      }
+    }
+  check: { calls: ['await firstOrError({{file!r}})'] }
+  require: ['function:createInterface', for-await]
+  traps:
+    - |
+      async function firstLine(file) {
+        for await (const line of createInterface({ input: createReadStream(file) })) {
+          return [line];
+        }
+      }

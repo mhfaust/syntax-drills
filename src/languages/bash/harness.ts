@@ -9,6 +9,7 @@ import {
   type Problem,
 } from '@/languages/bash/problems';
 import { buildScript, readResults, type Run, type Variable } from '@/languages/bash/script';
+import { compareFiles, compareText, inHiddenCase } from '@/languages/shared/cases';
 
 /*
  * Grades Bash by running the learner's code and the solution in just-bash, each in a new shell
@@ -90,9 +91,7 @@ export async function gradeBash(payload: BashPayload, code: string): Promise<Gra
     const problem = findProblem(payload, given, code, expected, actual);
     if (problem !== null) {
       const message =
-        given === shown ?
-          problem.message
-        : `This works with the data shown, but not with ${difference(shown, given)}\n\n${problem.message}`;
+        given === shown ? problem.message : inHiddenCase(problem.message, shown, given);
       return { ...problem, message, idiomFlags: [] };
     }
   }
@@ -117,14 +116,14 @@ function findProblem(
   if (check.stderr && actual.stderr !== expected.stderr) {
     return wrong(
       'wrong-error-output',
-      compare('standard error should get', expected.stderr, actual.stderr),
+      compareText('standard error should get', expected.stderr, actual.stderr),
     );
   }
   if (!check.stderr && actual.stderr !== '') {
     return { outcome: 'runtime-error', ...explainError(actual.stderr, code) };
   }
   if (check.stdout && actual.stdout !== expected.stdout) {
-    return wrong('wrong-output', compare('it should print', expected.stdout, actual.stdout));
+    return wrong('wrong-output', compareText('it should print', expected.stdout, actual.stdout));
   }
   if (!actual.finished) {
     return wrong(
@@ -144,49 +143,21 @@ function findProblem(
   for (const [i, call] of calls.entries()) {
     const [want, got] = [expected.calls[i]!, actual.calls[i]!];
     if (want.stdout !== got.stdout) {
-      return wrong('wrong-output', compare(`\`${call}\` should print`, want.stdout, got.stdout));
+      return wrong(
+        'wrong-output',
+        compareText(`\`${call}\` should print`, want.stdout, got.stdout),
+      );
     }
     if (want.succeeded !== got.succeeded) {
       const [should, does] = want.succeeded ? ['succeed', 'fails'] : ['fail', 'succeeds'];
       return wrong('wrong-status', `\`${call}\` should ${should}, but it ${does}.`);
     }
   }
-  if (check.files && !same(expected.files, actual.files)) {
-    return wrong('wrong-files', compareFiles(expected.files, actual.files));
-  }
-  return null;
+  const wrongFiles = check.files ? compareFiles(expected.files, actual.files) : null;
+  return wrongFiles === null ? null : wrong('wrong-files', wrongFiles);
 }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
-
-const capitalize = (text: string) => text[0]!.toUpperCase() + text.slice(1);
-
-const indent = (text: string) => text.replace(/^/gm, '  ');
-
-function compare(should: string, expected: string, actual: string): string {
-  /* A missing or extra line break at the end would otherwise look the same. */
-  const onlyBreaks = expected.trimEnd() === actual.trimEnd();
-  const show = (text: string) =>
-    text === '' ? '  (nothing)'
-    : onlyBreaks ? indent(text.replaceAll('\n', '⏎\n').trimEnd())
-    : indent(text.replace(/\n$/, ''));
-  return `${capitalize(should)}:\n${show(expected)}\n\nYours gives:\n${show(actual)}`;
-}
-
-function compareFiles(expected: readonly TextFile[], actual: readonly TextFile[]): string {
-  const got = new Map(actual.map(({ name, text }) => [name, text]));
-  for (const { name, text } of expected) {
-    const yours = got.get(name);
-    if (yours === undefined) {
-      return `There should be a file \`${name}\`, but there isn't.`;
-    }
-    if (yours !== text) {
-      return compare(`\`${name}\` should contain`, text, yours);
-    }
-  }
-  const extra = actual.find(({ name }) => !expected.some((file) => file.name === name));
-  return `There shouldn't be a file \`${extra?.name}\`, but there is.`;
-}
 
 function showVariable({ keys, values }: Variable): string {
   if (keys.length === 0) {
@@ -199,16 +170,4 @@ function showVariable({ keys, values }: Variable): string {
   /* Only show the keys if they aren't simply 0, 1, 2. */
   const plain = keys.every((key, i) => key === String(i));
   return `(${quoted.map((value, i) => (plain ? value : `[${keys[i]}]=${value}`)).join(' ')})`;
-}
-
-/** What is different about a hidden case. */
-function difference(shown: BashCase, given: BashCase): string {
-  if (given.setup !== shown.setup) {
-    return `this:\n${indent(given.setup)}`;
-  }
-  if (!same(given.files, shown.files)) {
-    const files = given.files.map(({ name, text }) => `${name}:\n${indent(text.trimEnd())}`);
-    return `these files:\n${indent(files.join('\n'))}`;
-  }
-  return 'other values.';
 }

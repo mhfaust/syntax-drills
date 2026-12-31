@@ -82,6 +82,11 @@ In TypeScript, the real compiler checks your types first. It tries code that you
 and code they should turn down, so `any` rarely passes. Then your code runs as JavaScript does. The
 exercises only cover what TypeScript adds, so learn JavaScript first.
 
+Node.js programs also run in your browser, with files in memory and stand-ins for a few of Node's
+modules. They are compared by their values, what your functions do or the files left behind. As in
+Bash, many run again with other data. Other modules, and functions that take a callback, aren't there.
+Learn JavaScript first here too.
+
 Java runs in CheerpJ, which downloads the first time you open Java. The first check can
 take about 10 seconds.
 
@@ -89,7 +94,7 @@ take about 10 seconds.
 credit plus a note about `enumerate()`. The app also acts on it: the skill that teaches the
 better form becomes due now, or goes to the front of the new skills if you haven't started
 it. The app can spot nine clunky patterns like this in Python, three in JavaScript and
-two in TypeScript. It doesn't check for them in Java, SQL or Bash.
+two in TypeScript. It doesn't check for them in Java, SQL, Bash or Node.js.
 
 ## Scoring: fluent, correct or slow
 

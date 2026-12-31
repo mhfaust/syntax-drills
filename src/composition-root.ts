@@ -67,6 +67,10 @@ export async function createServices({ onBlocked }: Options): Promise<SharedServ
         name: 'TypeScript',
         load: async () => (await import('@/languages/typescript/tsLanguage')).createTypeScript(),
       },
+      node: {
+        name: 'Node.js',
+        load: async () => (await import('@/languages/node/nodeLanguage')).createNode(),
+      },
     }),
   };
 }

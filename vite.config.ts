@@ -44,6 +44,18 @@ function securityPolicies(): Plugin {
   };
 }
 
+/** The Node modules that memfs, the Node drills' file system, gets in the browser instead. */
+const memfsStandIns = path.join(root, 'src/languages/node/memfsBuiltins.ts');
+const memfsBuiltins = Object.fromEntries(
+  Object.entries({
+    path: 'path-browserify',
+    events: 'events/events.js',
+    'internal/buffer': memfsStandIns,
+    stream: memfsStandIns,
+    url: memfsStandIns,
+  }).map(([name, replacement]) => [`@jsonjoy.com/fs-node-builtins/lib/${name}`, replacement]),
+);
+
 export default defineConfig({
   plugins: [react(), securityPolicies(), syncServer(path.join(root, '.data/sync.db'))],
   resolve: {
@@ -51,13 +63,22 @@ export default defineConfig({
       '@': path.join(root, 'src'),
       /* just-bash's browser build imports it for gzip, which no drill uses. */
       'node:zlib': path.join(root, 'src/languages/bash/noZlib.ts'),
+      ...memfsBuiltins,
     },
   },
   /* One file each: the workers that run learner code aren't allowed to load any others. */
   worker: { format: 'es', rolldownOptions: { output: { codeSplitting: false } } },
   /* Only workers import these, so the dev server would find them late and reload the page. */
   optimizeDeps: {
-    include: ['just-bash/browser', 'typescript-js', 'pyodide', 'pyodide/pyodide.asm.mjs'],
+    include: [
+      'just-bash/browser',
+      'typescript-js',
+      'pyodide',
+      'pyodide/pyodide.asm.mjs',
+      'memfs',
+      'path-browserify',
+      'events/events.js',
+    ],
   },
   /*
    * The app is at localhost and Java at 127.0.0.1 (see languages/java/runner/origins.ts). By

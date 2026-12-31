@@ -33,6 +33,7 @@ const LEARNER_WORKERS = {
   /* The learner's JavaScript is run with eval, and TypeScript is turned into it first. */
   'src/languages/javascript/workerJs.ts': "'unsafe-eval'",
   'src/languages/typescript/workerTs.ts': "'unsafe-eval'",
+  'src/languages/node/workerNode.ts': "'unsafe-eval'",
   'src/languages/bash/workerBash.ts': "'none'",
 };
 

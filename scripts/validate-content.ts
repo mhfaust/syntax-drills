@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { bashValidator } from './validation/bash';
 import { javaValidator } from './validation/java';
 import { javascriptValidator } from './validation/javascript';
+import { nodeValidator } from './validation/node';
 import { pythonValidator } from './validation/python';
 import { sqlValidator } from './validation/sql';
 import { typescriptValidator } from './validation/typescript';
@@ -34,6 +35,7 @@ const packs: { dir: string; create: CreateValidator }[] = [
   { dir: 'content/bash/core', create: bashValidator },
   { dir: 'content/javascript/core', create: javascriptValidator },
   { dir: 'content/typescript/core', create: typescriptValidator },
+  { dir: 'content/node/core', create: nodeValidator },
 ];
 
 const only = process.argv[2];

@@ -8,7 +8,7 @@ import {
   type JsTemplateSpec,
 } from '@/languages/javascript/jsTemplate';
 import { show } from '@/languages/javascript/jsValues';
-import { runJs } from '@/languages/javascript/run';
+import { runJs, type Run } from '@/languages/javascript/run';
 import { parseJs, type AnyNode } from '@/languages/javascript/syntax';
 
 /*
@@ -73,12 +73,37 @@ function valueOf(statement: AnyNode, code: string): string | null {
   return text.startsWith('console.') ? null : text;
 }
 
+/**
+ * The code, with a call to `$record` after each top-level statement, which gets its value, or
+ * only the values `// →` shows.
+ */
+export function instrument(code: string, onlyShown = false): string {
+  const lines = code.split('\n');
+  let program = '';
+  for (const [index, statement] of (parseJs(code).body as unknown as AnyNode[]).entries()) {
+    const value = valueOf(statement, code);
+    const isExpression = statement.type === 'ExpressionStatement';
+    /* An expression is only evaluated once, since it may change something. */
+    const isHidden = onlyShown && !SHOWN.test(lines[statement.loc!.end.line - 1]!);
+    program +=
+      value !== null && isExpression && !isHidden ?
+        ''
+      : `${code.slice(statement.start, statement.end)}\n`;
+    program += `;$record(${index}, ${value === null || isHidden ? 'null' : `[(${value})]`});\n`;
+  }
+  return program;
+}
+
+type RunProgram = (program: string, extra: Record<string, unknown>) => Promise<Run>;
+
 /** Problems with an example's `// →` marks, or in running it. */
-export async function checkExample(code: string): Promise<string[]> {
+export async function checkExample(
+  code: string,
+  run: RunProgram = (program, extra) => runJs('', program, [], extra),
+): Promise<string[]> {
   const problems: string[] = [];
   const lines = code.split('\n');
   const statements = parseJs(code).body as unknown as AnyNode[];
-  let program = '';
   let printed = '';
   const record = (index: number, value: [unknown] | null, print: string) => {
     const statement = statements[index]!;
@@ -96,14 +121,6 @@ export async function checkExample(code: string): Promise<string[]> {
       );
     }
   };
-  for (const [index, statement] of statements.entries()) {
-    const value = valueOf(statement, code);
-    const isExpression = statement.type === 'ExpressionStatement';
-    /* An expression is only evaluated once, since it may change something. */
-    program +=
-      value !== null && isExpression ? '' : `${code.slice(statement.start, statement.end)}\n`;
-    program += `;$record(${index}, ${value === null ? 'null' : `[(${value})]`});\n`;
-  }
   const console = {
     log: (...values: unknown[]) => {
       printed += `${values.map((v) => (typeof v === 'string' ? v : show(v))).join(' ')}\n`;
@@ -113,7 +130,7 @@ export async function checkExample(code: string): Promise<string[]> {
     record(index, value, printed);
     printed = '';
   };
-  const { error, waiting } = await runJs('', program, [], { console, $record });
+  const { error, waiting } = await run(instrument(code), { console, $record });
   if (error || waiting) {
     problems.push(`doesn't run: ${String(error?.thrown ?? 'never ends')}`);
   }

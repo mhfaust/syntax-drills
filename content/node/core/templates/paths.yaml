@@ -1,0 +1,117 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: path-join
+  skills: [paths]
+  data: file-name
+  prompt: 'Declare a constant `file`: the path of `name` inside `folder`. Import `path` from `node:path` and use `join`.'
+  setup: |
+    const folder = 'data/reports/';
+    const name = {{file!r}};
+  solution: |
+    import path from 'node:path';
+
+    const file = path.«join(folder, name)»;
+  check: { vars: [file] }
+  require: ['function:join']
+  traps:
+    - const file = `${folder}/${name}`;
+
+- id: path-basename
+  skills: [paths]
+  data: path
+  prompt: 'Declare a constant `name`: the last part of `file`, without its folders. Import `path` from `node:path` and use `basename`.'
+  setup: |
+    const file = {{path!r}};
+  solution: |
+    import path from 'node:path';
+
+    const name = path.«basename(file)»;
+  check: { vars: [name] }
+  require: ['function:basename']
+  traps:
+    - |
+      import path from 'node:path';
+      const name = path.dirname(file);
+
+- id: path-dirname
+  skills: [paths]
+  data: path
+  prompt: 'Declare a constant `folder`: the folder that `file` is in. Import `path` from `node:path` and use `dirname`.'
+  setup: |
+    const file = {{path!r}};
+  solution: |
+    import path from 'node:path';
+
+    const folder = path.«dirname(file)»;
+  check: { vars: [folder] }
+  require: ['function:dirname']
+  traps:
+    - |
+      import path from 'node:path';
+      const folder = path.basename(file);
+
+- id: path-extname
+  skills: [paths]
+  data: file-name
+  prompt: 'Declare a constant `ending`: the extension of `file`, with its dot. Import `path` from `node:path` and use `extname`.'
+  setup: |
+    const file = {{file!r}};
+  solution: |
+    import path from 'node:path';
+
+    const ending = path.«extname(file)»;
+  check: { vars: [ending] }
+  require: ['function:extname']
+  traps:
+    - |
+      import path from 'node:path';
+      const ending = path.extname(file).slice(1);
+
+- id: path-title
+  skills: [paths]
+  level: 2
+  data: file-name
+  prompt: 'Declare a constant `title`: the name of `file` without its folders or its extension.'
+  setup: |
+    import path from 'node:path';
+
+    const file = '/data/{{file}}';
+  solution: |
+    const title = path.«basename(file, path.extname(file))»;
+  check: { vars: [title] }
+  traps:
+    - const title = path.basename(file);
+    - const title = path.basename(file).split('.')[0];
+
+- id: path-resolve
+  skills: [paths]
+  level: 2
+  data: file-name
+  prompt: 'Declare a constant `full`: the absolute path of `name` in the folder the program runs in.'
+  setup: |
+    import path from 'node:path';
+
+    const name = {{file!r}};
+  solution: |
+    const full = path.«resolve(name)»;
+  check: { vars: [full] }
+  traps:
+    - const full = path.join('/', name);
+    - const full = path.join('.', name);
+
+- id: path-new-extension
+  skills: [paths]
+  level: 3
+  data: path
+  prompt: 'Declare a constant `backup`: the path `file`, in the same folder, with `.bak` in place of its extension.'
+  setup: |
+    import path from 'node:path';
+
+    const file = {{path!r}};
+  solution: |
+    const name = path.«basename(file, path.extname(file))»;
+    const backup = path.«join(path.dirname(file), `${name}.bak`)»;
+  check: { vars: [backup] }
+  traps:
+    - const backup = `${file}.bak`;
+    - const backup = `${path.basename(file, path.extname(file))}.bak`;

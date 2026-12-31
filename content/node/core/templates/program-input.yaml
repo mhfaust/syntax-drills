@@ -1,0 +1,94 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+# How the program was started is added to the given code as a comment.
+
+- id: input-arguments
+  skills: [program-input]
+  data: word-arguments
+  prompt: 'Declare a constant `words`: the arguments the program was started with, without `node` and `app.js`. Use `process.argv`.'
+  solution: |
+    const words = «process.argv.slice(2)»;
+  check: { vars: [words] }
+  traps:
+    - const words = process.argv;
+    - const words = process.argv.slice(1);
+
+- id: input-first
+  skills: [program-input]
+  data: maybe-name-argument
+  prompt: "Declare a constant `name`: the first argument the program was started with, or `'friend'` if there is none. Use `process.argv`."
+  solution: |
+    const name = «process.argv[2]» ?? 'friend';
+  check: { vars: [name] }
+  traps:
+    - const name = process.argv[2];
+    - const name = process.argv[1] ?? 'friend';
+
+- id: input-variable
+  skills: [program-input]
+  data: app-user
+  prompt: 'Declare a constant `user`: the value of the environment variable `APP_USER`. Use `process.env`.'
+  solution: |
+    const user = «process.env.APP_USER»;
+  check: { vars: [user] }
+  traps:
+    - const user = process.env;
+
+- id: input-port
+  skills: [program-input]
+  level: 2
+  data: maybe-port
+  prompt: 'Declare a constant `port`: the environment variable `PORT` as a number, or {{fallback}} if it is not set.'
+  solution: |
+    const port = «Number»(«process.env.PORT ?? {{fallback!r}}»);
+  check: { vars: [port] }
+  traps:
+    - const port = process.env.PORT ?? {{fallback!r}};
+    - const port = Number(process.env.PORT);
+
+- id: input-option
+  skills: [program-input]
+  level: 2
+  data: loud-argument
+  prompt: 'Declare a constant `loud`: whether `--loud` is among the arguments, wherever it is.'
+  solution: |
+    const loud = «process.argv.includes('--loud')»;
+  check: { vars: [loud] }
+  traps:
+    - const loud = process.argv[3] === '--loud';
+
+- id: input-sum
+  skills: [program-input]
+  level: 2
+  data: number-arguments
+  prompt: 'The arguments are numbers. Declare `total` with their sum.'
+  solution: |
+    let total = 0;
+    for (const text of «process.argv.slice(2)») {
+      total += «Number(text)»;
+    }
+  check: { vars: [total] }
+  traps:
+    - const total = process.argv.slice(2).reduce((sum, text) => sum + text, 0);
+
+- id: input-exit-code
+  skills: [program-input]
+  level: 3
+  data: maybe-name-argument
+  prompt: 'Print `Hi`, a space and the first argument. If there is no argument, print nothing and end with exit code 1.'
+  solution: |
+    const name = «process.argv[2]»;
+    if (name === undefined) {
+      «process.exitCode = 1»;
+    } else {
+      console.log(`Hi ${name}`);
+    }
+  check: { stdout: true, exitCode: true }
+  traps:
+    - |
+      const name = process.argv[2];
+      if (name !== undefined) {
+        console.log(`Hi ${name}`);
+      }
+    - |
+      console.log(`Hi ${process.argv[2]}`);
+      process.exitCode = 1;

@@ -1,0 +1,140 @@
+# «...» marks a blank for the fill level. docs/exercise-format.md explains the rest.
+
+- id: read-text
+  skills: [files]
+  data: names-file
+  prompt: 'Read `names.txt` as text into a constant `text`. Import `readFile` from `node:fs/promises`.'
+  solution: |
+    import { readFile } from 'node:fs/promises';
+
+    const text = await «readFile('names.txt', 'utf8')»;
+  check: { vars: [text] }
+  traps:
+    - |
+      import { readFile } from 'node:fs/promises';
+      const text = await readFile('names.txt');
+    - |
+      import { readFile } from 'node:fs/promises';
+      const text = readFile('names.txt', 'utf8');
+
+- id: read-text-sync
+  skills: [files]
+  data: names-file
+  prompt: 'Read `names.txt` as text into a constant `text`, without a promise. Import `readFileSync` from `node:fs`.'
+  solution: |
+    import { readFileSync } from 'node:fs';
+
+    const text = «readFileSync('names.txt', 'utf8')»;
+  check: { vars: [text] }
+  require: ['function:readFileSync']
+  traps:
+    - |
+      import { readFileSync } from 'node:fs';
+      const text = readFileSync('names.txt');
+
+- id: write-text
+  skills: [files]
+  data: message-and-log
+  prompt: 'Write `message` to `log.txt`, replacing what is there. Import `writeFile` from `node:fs/promises`.'
+  setup: |
+    const message = {{message!r}};
+  solution: |
+    import { writeFile } from 'node:fs/promises';
+
+    await «writeFile('log.txt', message)»;
+  check: { files: true }
+  traps:
+    - |
+      import { appendFile } from 'node:fs/promises';
+      await appendFile('log.txt', message);
+
+- id: append-line
+  skills: [files]
+  data: message-and-log
+  prompt: 'Add `message` as a line of its own at the end of `log.txt`, with a line break after it. Import `appendFile` from `node:fs/promises`.'
+  setup: |
+    const message = {{message!r}};
+  solution: |
+    import { appendFile } from 'node:fs/promises';
+
+    await «appendFile»('log.txt', «`${message}\n`»);
+  check: { files: true }
+  traps:
+    - |
+      import { appendFile } from 'node:fs/promises';
+      await appendFile('log.txt', message);
+    - |
+      import { writeFile } from 'node:fs/promises';
+      await writeFile('log.txt', `${message}\n`);
+
+- id: read-lines
+  skills: [files]
+  level: 2
+  data: tasks-file
+  prompt: 'Declare a constant `tasks`: an array of the lines in `tasks.txt`, without the empty ones.'
+  setup: |
+    import { readFile } from 'node:fs/promises';
+  solution: |
+    const text = await «readFile('tasks.txt', 'utf8')»;
+    const tasks = text.«split('\n')».filter((line) => line !== '');
+  check: { vars: [tasks] }
+  traps:
+    - |
+      const text = await readFile('tasks.txt', 'utf8');
+      const tasks = text.split('\n');
+
+- id: write-json
+  skills: [files]
+  level: 2
+  data: person-record
+  prompt: 'Save `person` in `person.json` as JSON, with no added spaces.'
+  setup: |
+    const person = {{person!r}};
+  solution: |
+    import { writeFile } from 'node:fs/promises';
+
+    await writeFile('person.json', «JSON.stringify(person)»);
+  check: { files: true }
+  traps:
+    - |
+      import { writeFile } from 'node:fs/promises';
+      await writeFile('person.json', String(person));
+
+- id: copy-in-capitals
+  skills: [files]
+  level: 2
+  data: names-file
+  prompt: 'Write the text of `names.txt` in capitals to a new file, `loud.txt`.'
+  solution: |
+    import { readFile, writeFile } from 'node:fs/promises';
+
+    const text = await «readFile('names.txt', 'utf8')»;
+    await «writeFile('loud.txt', text.toUpperCase())»;
+  check: { files: true }
+  traps:
+    - |
+      import { readFile, writeFile } from 'node:fs/promises';
+      const text = await readFile('names.txt', 'utf8');
+      await writeFile('names.txt', text.toUpperCase());
+
+- id: read-or-fallback
+  skills: [files]
+  level: 3
+  data: maybe-file
+  prompt: "Write an `async` function `readOr(file, fallback)` that returns a file's text, or `fallback` if it can't be read."
+  setup: |
+    import { readFile } from 'node:fs/promises';
+  solution: |
+    async function readOr(file, fallback) {
+      «try» {
+        return «await readFile(file, 'utf8')»;
+      } «catch» {
+        return fallback;
+      }
+    }
+  check: { calls: ["await readOr({{file!r}}, 'none')"] }
+  traps:
+    - |
+      async function readOr(file, fallback) {
+        return fallback;
+      }

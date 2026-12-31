@@ -1,7 +1,7 @@
 import type { Program } from 'acorn';
 import type { GradeResult } from '@/core/ports/language';
 import type { JsPayload } from '@/languages/javascript/jsTemplate';
-import { brief, same } from '@/languages/javascript/jsValues';
+import { brief, isBuffer, same } from '@/languages/javascript/jsValues';
 import {
   explainError,
   explainSyntaxError,
@@ -9,7 +9,7 @@ import {
   NEVER_SETTLES,
   type Problem,
 } from '@/languages/javascript/problems';
-import { joinCode, linesBefore, runJs } from '@/languages/javascript/run';
+import { joinCode, linesBefore, runJs, type Run } from '@/languages/javascript/run';
 import {
   constructs,
   declaredNames,
@@ -43,9 +43,13 @@ export async function gradeJs(payload: JsPayload, code: string): Promise<GradeRe
   if (hasBlank(code)) {
     return { ...wrong('blank-left', BLANK_LEFT), idiomFlags: [] };
   }
-  const parsed = parse(payload.setup, code);
+  const parsed = parseAnswer(payload.setup, code);
   if ('outcome' in parsed) {
     return { ...parsed, idiomFlags: [] };
+  }
+  if (parsed.own.body.some(({ type }) => /^(?:Im|Ex)port/.test(type))) {
+    const message = '`import` and `export` are not needed here, and do not work.';
+    return { ...wrong('module', message), idiomFlags: [] };
   }
   const problem = await findProblem(payload, code, parsed);
   return problem === null ?
@@ -53,21 +57,19 @@ export async function gradeJs(payload: JsPayload, code: string): Promise<GradeRe
     : { ...problem, idiomFlags: [] };
 }
 
-type Parsed = {
+export type Parsed = {
   own: Program;
   /** Everything declared by the setup or the learner. */
   names: Set<string>;
 };
 
-function parse(setup: string, code: string): Parsed | Failure {
+/** Reads code that runs after its setup, or says why it can't be read. */
+export function parseAnswer(setup: string, code: string): Parsed | Failure {
   let own: Program | null = null;
   try {
     own = parseJs(code);
     /* Together with the setup too, to find a name declared twice. */
     const names = declaredNames(parseJs(joinCode(setup, code)));
-    if (own.body.some(({ type }) => /^(?:Im|Ex)port/.test(type))) {
-      return wrong('module', '`import` and `export` are not needed here, and do not work.');
-    }
     return { own, names };
   } catch (error) {
     if (!isParseError(error)) {
@@ -83,32 +85,36 @@ async function findProblem(
   code: string,
   { own, names }: Parsed,
 ): Promise<Failure | null> {
-  const problem = await compareRuns(checks, code, names);
-  if (problem !== null) {
-    return problem;
-  }
-  const used = constructs(own);
+  return (await compareRuns(checks, code, names)) ?? findUnused(require, constructs(own));
+}
+
+/** The first construct that the prompt asks for and the code doesn't use. */
+export function findUnused(require: string[], used: ReadonlySet<string>): Failure | null {
   const unused = require.find((construct) => !used.has(construct));
   return unused === undefined ? null : (
       wrong('missing-construct', `This one asks you to use ${describeConstruct(unused)}.`)
     );
 }
 
-/** Runs the code and the solution, and compares them. `names` is everything the code can use. */
+/**
+ * Runs the code and the solution, and compares them. `names` is everything the code can use.
+ * `run` is for code that needs more than plain JavaScript.
+ */
 export async function compareRuns(
   { setup, solution, vars, calls, stdout }: RunChecks,
   code: string,
   names: ReadonlySet<string>,
+  run = (answer: string, expressions: string[]): Promise<Run> => runJs(setup, answer, expressions),
 ): Promise<Failure | null> {
   const checks = [...vars, ...calls];
-  const expected = await runJs(setup, solution, checks);
+  const expected = await run(solution, checks);
   if (expected.error || expected.waiting) {
     throw new Error(`The solution doesn't run: ${String(expected.error?.thrown ?? 'no end')}`);
   }
 
   /* Reading a name that isn't there would stop the calls after it. */
   const missing = vars.find((name) => !names.has(name));
-  const actual = await runJs(setup, code, missing === undefined ? checks : []);
+  const actual = await run(code, missing === undefined ? checks : []);
   if (actual.waiting) {
     return { outcome: 'timeout', ...NEVER_SETTLES };
   }
@@ -132,13 +138,9 @@ export async function compareRuns(
     const [want, got] = [expected.values[i], actual.values[i]];
     if (!same(want, got)) {
       const verbs = i < vars.length ? ['be', 'is'] : ['give', 'gives'];
-      const hint =
-        got instanceof Promise && !(want instanceof Promise) ?
-          '\n\nPut `await` before a promise to get its value.'
-        : '';
       return wrong(
         'wrong-result',
-        `\`${check}\` should ${verbs[0]} ${brief(want)}, but it ${verbs[1]} ${brief(got)}.${hint}`,
+        `\`${check}\` should ${verbs[0]} ${brief(want)}, but it ${verbs[1]} ${brief(got)}.${hintFor(want, got)}`,
       );
     }
   }
@@ -149,4 +151,14 @@ export async function compareRuns(
     );
   }
   return null;
+}
+
+function hintFor(want: unknown, got: unknown): string {
+  if (got instanceof Promise && !(want instanceof Promise)) {
+    return '\n\nPut `await` before a promise to get its value.';
+  }
+  if (isBuffer(got) && typeof want === 'string') {
+    return "\n\nTo read a file as text, pass `'utf8'` too.";
+  }
+  return '';
 }

@@ -2,7 +2,7 @@
 
 Adaptive, keyboard-first drills for getting a language's syntax into your fingers.
 Short, literal exercises ("map these months to their totals"), timed, with no autocomplete.
-Python, Java, SQL, Bash, JavaScript and TypeScript.
+Python, Java, SQL, Bash, JavaScript, TypeScript and Node.js.
 
 <table>
   <tr>
@@ -37,7 +37,7 @@ npm run dev        # http://localhost:5199
 Use `localhost`, not `127.0.0.1`: Java runs separately at that address, so it can't read your history.
 
 Everything runs in the browser: Python via Pyodide, SQL via the SQLite inside Pyodide, Java via
-CheerpJ (loaded from its own servers), Bash via just-bash, JavaScript in the browser's own engine, TypeScript via its own compiler, history in IndexedDB. Use
+CheerpJ (loaded from its own servers), Bash via just-bash, JavaScript in the browser's own engine, TypeScript via its own compiler, Node.js with stand-ins for its modules, history in IndexedDB. Use
 **Export history** in the History menu to back up your progress.
 
 ## Checks
@@ -47,7 +47,7 @@ npm run check      # typecheck + tests + module boundaries + content validation
 ```
 
 Checking Java content needs JDK 25. Bash solutions are also run in the bash on your computer, if
-there is one.
+there is one, and Node.js solutions in the Node that runs the checks.
 
 ## Using it
 

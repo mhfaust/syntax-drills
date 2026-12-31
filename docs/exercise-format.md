@@ -87,7 +87,7 @@ must be used by the prompt, the solution, or other given code that they use.
 `npm run validate-content` fails otherwise.
 
 Code that only the checks use, such as a function that calls the learner's, goes in `testCode`.
-JavaScript, TypeScript and Java have it. It runs after `setup` and before the answer, and is shown
+JavaScript, TypeScript, Node.js and Java have it. It runs after `setup` and before the answer, and is shown
 only after a miss, since the message can mention it. The learner can't see its names, so pick
 ones their code won't use. For a single value, write it in the check instead:
 `size.apply({{word!r}})`.
@@ -170,6 +170,21 @@ as in JavaScript. Besides those:
   needs a description in `syntax.ts`. `ReturnType` is one of ours: the compiler works out a return type
   that is left out, so require it if the prompt asks for one.
 - A solution can't be plain JavaScript, use `any`, or use `import` and `export`.
+
+## Node.js templates
+
+The schema is in `src/languages/node/nodeTemplate.ts`. It has everything a JavaScript template has. Besides that:
+
+- `data` can also name a generator in `shellGenerators.ts` or `nodeGenerators.ts`, which give `files` and hidden
+  cases. The second can also give `args` and `env`, which the learner sees as a comment in the given code. Only
+  `setup`, `testCode` and `check.calls` change with the hidden data, as in Bash.
+- `check.files` compares every file and folder left behind, and `check.exitCode` the exit code.
+- `readdir` has no fixed order in Node, so sort what it gives in `check.calls`.
+- Imports can be in `setup` or in the solution. If `setup` has one, an answer that repeats it fails.
+- `require` can list `function:join`, which both `path.join()` and an imported `join()` count as,
+  and `for-await`.
+- Expressions in `check` can use only names that `setup` or `testCode` imports or declares, or that the
+  prompt asks for.
 
 ## Java templates
 

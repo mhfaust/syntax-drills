@@ -37,18 +37,21 @@ describe('workers', () => {
   });
 });
 
-it.each(['pyodide/workerPyodide', 'javascript/workerJs', 'typescript/workerTs', 'bash/workerBash'])(
-  'learner code in %s can’t contact any address',
-  (worker) => {
-    const file = `src/languages/${worker}.ts`;
-    /* Loading a script or starting a worker is a request too. */
-    expect(WORKER_POLICIES[file]).not.toMatch(/connect-src|'self'|https?:/);
-    expect(WORKER_POLICIES[file]).toContain("worker-src 'none'");
-    expect(DEV_WORKER_POLICIES[file]).not.toContain('connect-src');
-    /* In dev the workers import their source files, and Safari checks those against both. */
-    expect(DEV_WORKER_POLICIES[file]).toMatch(/script-src 'self'.*worker-src 'self'/);
-  },
-);
+it.each([
+  'pyodide/workerPyodide',
+  'javascript/workerJs',
+  'typescript/workerTs',
+  'node/workerNode',
+  'bash/workerBash',
+])('learner code in %s can’t contact any address', (worker) => {
+  const file = `src/languages/${worker}.ts`;
+  /* Loading a script or starting a worker is a request too. */
+  expect(WORKER_POLICIES[file]).not.toMatch(/connect-src|'self'|https?:/);
+  expect(WORKER_POLICIES[file]).toContain("worker-src 'none'");
+  expect(DEV_WORKER_POLICIES[file]).not.toContain('connect-src');
+  /* In dev the workers import their source files, and Safari checks those against both. */
+  expect(DEV_WORKER_POLICIES[file]).toMatch(/script-src 'self'.*worker-src 'self'/);
+});
 
 it('only the Java page can be shown in a frame', () => {
   expect(csp(RUNNER_PATH)).toHaveLength(1);

@@ -47,6 +47,7 @@ const modes: Record<LanguageId, () => Extension> = {
   /* It joins `=>`, `===` and `?.` too. */
   javascript: () => [javascript(), NO_LIGATURES],
   typescript: () => [javascript({ typescript: true }), NO_LIGATURES],
+  node: () => [javascript(), NO_LIGATURES],
 };
 
 export function languageMode(languageId: LanguageId): Extension {
