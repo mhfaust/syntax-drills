@@ -150,6 +150,7 @@
       {{thing.text}}: string;
       {{thing.number}}: number;
     };
+  testCode: |
     const one: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: {{number}} };
     const other: {{thing.type}} = { {{thing.text}}: {{text!r}}, {{thing.number}}: 1 };
   solution: |

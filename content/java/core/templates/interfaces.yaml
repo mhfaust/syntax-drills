@@ -5,7 +5,7 @@
   data: type-and-kind
   prompt: 'Write an interface `{{idea.type}}` with one method, `{{idea.number}}`, that takes nothing and returns an `int`.'
   place: members
-  setup: |
+  testCode: |
     class {{idea.kind}} implements {{idea.type}} {
         public int {{idea.number}}() { return {{value}}; }
     }
@@ -29,7 +29,7 @@
     interface {{idea.type}} {
         int {{idea.number}}();
     }
-
+  testCode: |
     int ask({{idea.type}} item) {
         return item.{{idea.number}}();
     }
@@ -48,7 +48,7 @@
   data: name-and-count
   prompt: 'Write an interface `Named` with a method `name` that returns a `String`, and a default method `greet` that returns `"Hi, "` followed by the name.'
   place: members
-  setup: |
+  testCode: |
     class Guest implements Named {
         public String name() { return {{name!r}}; }
     }
@@ -73,7 +73,7 @@
     interface {{idea.type}} {
         int {{idea.number}}();
     }
-
+  testCode: |
     class {{idea.kind}} implements {{idea.type}} {
         public int {{idea.number}}() { return {{value}}; }
     }

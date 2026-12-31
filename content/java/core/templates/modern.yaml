@@ -173,7 +173,7 @@
   data: thing-with-fields
   prompt: 'Declare a record `{{thing.type}}` with an `int` named `{{thing.number}}`. In a compact constructor, throw an `IllegalArgumentException` with the message `"negative"` when it is below 0.'
   place: members
-  setup: |
+  testCode: |
     String tryMake(int n) {
         try {
             return "made " + new {{thing.type}}(n).{{thing.number}}();

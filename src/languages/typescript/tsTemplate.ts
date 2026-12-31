@@ -4,7 +4,7 @@ import type { RunChecks } from '@/languages/javascript/harness';
 import { jsLiteral } from '@/languages/javascript/jsLiteral';
 import { generate, GENERATOR_NAMES } from '@/languages/shared/generators';
 import { createRng } from '@/languages/shared/random';
-import { renderTemplate, type TemplateSyntax } from '@/languages/shared/renderTemplate';
+import { codeBefore, renderTemplate, type TemplateSyntax } from '@/languages/shared/renderTemplate';
 
 export const TYPESCRIPT = 'typescript';
 
@@ -21,6 +21,8 @@ export const tsTemplateSpecSchema = z.strictObject({
   /** A shared generator, whose fields become {{placeholders}}. */
   data: z.enum(GENERATOR_NAMES).optional(),
   setup: z.string().default(''),
+  /** Code only `check` uses, which runs after `setup` and isn't shown as given. */
+  testCode: z.string().default(''),
   /** Wrap the key construct in «...» to make it a blank at the fill level. */
   solution: z.string(),
   check: z.strictObject({
@@ -69,7 +71,7 @@ export function instantiateTs(
   const { spec, render, ...exercise } = renderTs(template, seed, scaffold);
   const { accepts, rejects, vars, calls, stdout } = spec.check;
   const payload: TsPayload = {
-    setup: exercise.setup,
+    setup: codeBefore(exercise),
     solution: exercise.referenceCode,
     accepts: accepts.map(render),
     rejects: rejects.map(render),

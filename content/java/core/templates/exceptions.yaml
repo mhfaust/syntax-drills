@@ -45,7 +45,7 @@
   data: name-and-count
   prompt: 'Write a method `check` that takes an `int` named `n` and returns it. When `n` is less than {{count}}, throw an `IllegalArgumentException` with the message `"too small"` instead.'
   place: members
-  setup: |
+  testCode: |
     String tryCheck(int n) {
         try {
             return "gave " + check(n);

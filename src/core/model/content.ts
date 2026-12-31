@@ -75,6 +75,8 @@ export type Exercise = {
   prompt: string;
   /** Read-only code shown above the editor (the data the learner works with). */
   setup: string;
+  /** Code only the checks use. Shown after a miss, since the message can mention it. */
+  testCode?: string;
   /** Tables shown above the editor, for languages that query them. */
   tables?: readonly Table[];
   /** Files shown above the editor, for languages that work with them. */

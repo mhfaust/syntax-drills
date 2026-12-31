@@ -61,7 +61,11 @@ export async function javaValidator(
     },
     /* Not a bare `{{` or `}}`, which nested arrays and blocks can have. */
     leftoverMarkup: /\{\{\s*[A-Za-z_]|[«»]/,
-    isGenerated: (template) => (template.spec as JavaTemplateSpec).data !== undefined,
+    /* A method's data can be only in the calls that test it, which the learner doesn't see. */
+    isGenerated: (template) => {
+      const { prompt, setup } = template.spec as JavaTemplateSpec;
+      return `${prompt}${setup}`.includes('{{');
+    },
     overviewFences: '```java or ```java form',
     async checkOverviewBlock(info, code) {
       const [language, mode = 'run'] = info.split(/\s+/);

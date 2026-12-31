@@ -38,7 +38,7 @@
   data: list-and-extra
   prompt: 'Write a method `log` that takes a `String` named `message`, prints it after `"> "`, and returns nothing.'
   place: members
-  setup: |
+  testCode: |
     int logBoth() {
         log({{items!r}}.get(0));
         log({{extra!r}});
@@ -92,7 +92,7 @@
   skills: [classes]
   prompt: 'Write a class `Counter` with an `int` field named `count` that starts at 0, and a method `increment` that adds 1 to it and returns nothing.'
   place: members
-  setup: |
+  testCode: |
     int countTo(int n) {
         Counter counter = new Counter();
         for (int i = 0; i < n; i++) {

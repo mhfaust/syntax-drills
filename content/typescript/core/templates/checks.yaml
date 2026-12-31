@@ -254,7 +254,7 @@
   skills: [exhaustive-checks]
   data: two-words
   prompt: 'Write a function `fail` that takes a `message` and throws an `Error` with it. Its return type must say that it never returns, so it can stand where any type is wanted.'
-  setup: |
+  testCode: |
     function errorFrom(run: () => void): string {
       try {
         run();
@@ -309,7 +309,7 @@
   skills: [exhaustive-checks]
   level: 2
   prompt: 'Write a function `assertNever` that can only be called with a `value` once every case is ruled out. It throws an `Error` with the message `Missed a case`, and never returns.'
-  setup: |
+  testCode: |
     function errorFrom(run: () => void): string {
       try {
         run();

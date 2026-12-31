@@ -15,11 +15,9 @@
   skills: [lambdas]
   data: two-words
   prompt: 'Declare a `Function<String, Integer>` named `size`: a lambda that gives the length of a text.'
-  setup: |
-    String word = {{word!r}};
   solution: |
     Function<String, Integer> size = «text -> text.length()»;
-  check: { calls: ['size.apply(word)', 'size.apply("")'] }
+  check: { calls: ['size.apply({{word!r}})', 'size.apply("")'] }
   require: ['node:LAMBDA_EXPRESSION']
 
 - id: lambda-for-each
@@ -50,11 +48,9 @@
   level: 2
   data: two-words
   prompt: 'Declare a `Function<String, String>` named `shout` that turns a text into upper case. Use a method reference.'
-  setup: |
-    String word = {{word!r}};
   solution: |
     Function<String, String> shout = «String::toUpperCase»;
-  check: { calls: ['shout.apply(word)'] }
+  check: { calls: ['shout.apply({{word!r}})'] }
   require: ['node:MEMBER_REFERENCE']
 
 - id: lambda-sort-by-length

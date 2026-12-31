@@ -288,7 +288,7 @@
 - id: throw-error
   skills: [try-catch]
   prompt: 'Write a function `half(n)` that returns `n` divided by 2. If `n` is negative, throw an `Error` with the message `negative` instead.'
-  setup: |
+  testCode: |
     const attempt = (run) => {
       try {
         return run();

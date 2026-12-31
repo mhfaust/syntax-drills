@@ -373,7 +373,7 @@
   skills: [records]
   data: stock-counts
   prompt: 'Write a function `totalOf` that takes `counts`, an object with a number for each name, and returns the sum of the numbers. It must work whatever the names are.'
-  setup: |
+  testCode: |
     const stock = {{counts!r}};
   solution: |
     function totalOf(counts: «Record<string, number>»): number {

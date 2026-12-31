@@ -80,6 +80,18 @@ tuples, text next to a decimal, and a missing value.
 4. **SQL tables** are a type of their own (`Table` in `src/core/model/content.ts`), not another
    kind of value, which Python and Java would each need a way to write. See [Tables](#tables).
 
+## Given code and test code
+
+`setup` is shown to the learner as given, so it's only for code they need. Every name it declares
+must be used by the prompt, the solution, or other given code that they use.
+`npm run validate-content` fails otherwise.
+
+Code that only the checks use, such as a function that calls the learner's, goes in `testCode`.
+JavaScript, TypeScript and Java have it. It runs after `setup` and before the answer, and is shown
+only after a miss, since the message can mention it. The learner can't see its names, so pick
+ones their code won't use. For a single value, write it in the check instead:
+`size.apply({{word!r}})`.
+
 ## Tables
 
 For languages that query tables, which is only SQL so far.

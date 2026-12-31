@@ -49,7 +49,7 @@
   skills: [classes]
   level: 2
   prompt: 'Write a class `Counter` with a field `count` that starts at 0, and a method `increment` that adds 1 to it. It needs no constructor.'
-  setup: |
+  testCode: |
     const countTo = (n) => {
       const counter = new Counter();
       for (let i = 0; i < n; i++) {
@@ -106,7 +106,7 @@
   skills: [class-features]
   level: 2
   prompt: 'Write a class `Account` with a private field `#balance` that starts at 0, a method `deposit(amount)` that adds to it, and a getter `balance` that returns it.'
-  setup: |
+  testCode: |
     const depositAll = (...amounts) => {
       const account = new Account();
       amounts.forEach((amount) => account.deposit(amount));

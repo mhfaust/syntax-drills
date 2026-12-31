@@ -1,4 +1,5 @@
 import type { ContentFile, LanguageValidator } from './validator';
+import { unusedGiven } from './unusedGiven';
 import { parseMarkdown } from '@/app/reference/parseMarkdown';
 import { buildSkillGraph } from '@/core/engine/skillGraph';
 
@@ -102,11 +103,20 @@ export async function checkTemplates(
         for (const [label, text] of Object.entries({
           prompt: compose.prompt,
           setup: compose.setup,
+          testCode: compose.testCode ?? '',
           solution: compose.referenceCode,
         })) {
           if (leftoverMarkup.test(text)) {
             fail(seed, `${label} has unrendered markup: ${text}`);
           }
+        }
+
+        const unused = unusedGiven(compose);
+        if (unused.length > 0) {
+          fail(
+            seed,
+            `given code that neither the prompt nor the solution uses, so move it to testCode or the checks: ${unused.join(', ')}`,
+          );
         }
 
         const own = await runtime.grade(compose, compose.referenceCode);

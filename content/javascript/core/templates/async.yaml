@@ -151,7 +151,7 @@
   skills: [promises]
   level: 3
   prompt: 'Declare a constant `wait`: a function that takes `ms` and returns a promise that resolves after that many milliseconds. Use `setTimeout`.'
-  setup: |
+  testCode: |
     const timed = async () => {
       const steps = [];
       setTimeout(() => steps.push('timer'), 5);

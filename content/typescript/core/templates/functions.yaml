@@ -221,7 +221,7 @@
   skills: [typed-classes]
   data: name-and-count
   prompt: 'Write a class `Counter` with a field `count` that starts at 0 and is marked `private`. The method `increment` adds 1 to it, and the method `current` returns it.'
-  setup: |
+  testCode: |
     function countTo(n: number): number {
       const counter = new Counter();
       for (let i = 0; i < n; i++) {
@@ -317,7 +317,7 @@
   level: 3
   data: list-and-extra
   prompt: 'Write a class `Queue` with a list of texts, `items`, that is empty at first and marked `private`. The method `add` takes a text and puts it at the end. The method `next` takes the first text out and returns it, or returns `undefined` if there is none.'
-  setup: |
+  testCode: |
     function firstTwo(texts: string[]): (string | undefined)[] {
       const queue = new Queue();
       for (const text of texts) {

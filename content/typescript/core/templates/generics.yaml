@@ -206,7 +206,7 @@
   level: 3
   data: list-and-extra
   prompt: 'Write a class `Stack` that holds items of one type, which is filled in as in `new Stack<string>()`. The method `push` puts an item on top. The method `pop` takes the top item off and returns it, or returns `undefined` if there is none.'
-  setup: |
+  testCode: |
     function topTwo<T>(items: T[]): (T | undefined)[] {
       const stack = new Stack<T>();
       for (const item of items) {
@@ -293,7 +293,7 @@
   level: 2
   data: score-records
   prompt: 'Write a function `best` that takes a list of `items` of any type that has a `score`, a number. The list has at least one item. It returns the whole item with the highest score, whatever else is in it.'
-  setup: |
+  testCode: |
     const players = {{records!r}};
   solution: |
     function best<«T extends { score: number }»>(items: T[]): «T» {

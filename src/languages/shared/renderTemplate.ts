@@ -20,7 +20,13 @@ export type TemplateSyntax = {
   blank: RegExp;
 };
 
-export type TemplateText = { prompt: string; setup: string; solution: string };
+export type TemplateText = {
+  prompt: string;
+  setup: string;
+  /** Code only the checks use, for languages that have it. */
+  testCode?: string;
+  solution: string;
+};
 
 export type RenderedTemplate = Omit<
   Exercise,
@@ -46,12 +52,17 @@ export function renderTemplate(
     scaffold: scaffold === 'fill' && !fill ? 'compose' : scaffold,
     prompt: render(template.prompt).trim(),
     setup: trimNewlines(render(template.setup)),
+    ...(template.testCode ? { testCode: trimNewlines(render(template.testCode)) } : {}),
     starterCode: fill ? marked.replace(blank, () => BLANK_TEXT) : '',
     referenceCode,
     targetChars: fill ? length(blanks.join('')) : typedChars(referenceCode),
     render,
   };
 }
+
+/** Everything that runs before the learner's code: what they're given, then the test code. */
+export const codeBefore = ({ setup, testCode }: Pick<Exercise, 'setup' | 'testCode'>) =>
+  [setup, testCode].filter(Boolean).join('\n');
 
 function renderText(text: string, data: Data, literal: TemplateSyntax['literal']): string {
   return text.replace(

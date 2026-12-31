@@ -6,7 +6,7 @@ import {
   TABLE_GENERATOR_NAMES,
 } from '@/languages/shared/generators';
 import { createRng } from '@/languages/shared/random';
-import { renderTemplate } from '@/languages/shared/renderTemplate';
+import { codeBefore, renderTemplate } from '@/languages/shared/renderTemplate';
 import { decimal, decimalText, type Data } from '@/languages/shared/values';
 
 const data: Data = { label: { many: 'tools' }, items: ['saw', 'drill'], extra: 'level', n: 3 };
@@ -40,6 +40,15 @@ describe('renderTemplate', () => {
     const exercise = renderTemplate(template, data, 'fill', syntax);
     expect(exercise.starterCode).toBe('if ok:\n    tools.___(___)');
     expect(exercise.targetChars).toBe('add'.length + 'lit("level")'.length);
+  });
+
+  it('keeps test code apart from the setup, and runs it after', () => {
+    const testCode = 'check({{label.many}})\n';
+    const exercise = renderTemplate({ ...template, testCode }, data, 'compose', syntax);
+    expect(exercise.setup).toBe('tools = lit(["saw","drill"])');
+    expect(exercise.testCode).toBe('check(tools)');
+    expect(codeBefore(exercise)).toBe('tools = lit(["saw","drill"])\ncheck(tools)');
+    expect(codeBefore({ setup: '', testCode: 'check()' })).toBe('check()');
   });
 
   it('uses the markers a language picks', () => {

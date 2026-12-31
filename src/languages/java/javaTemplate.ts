@@ -3,7 +3,7 @@ import type { Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content'
 import { javaLiteral } from '@/languages/java/javaLiteral';
 import { generate, GENERATOR_NAMES } from '@/languages/shared/generators';
 import { createRng } from '@/languages/shared/random';
-import { renderTemplate, type TemplateSyntax } from '@/languages/shared/renderTemplate';
+import { codeBefore, renderTemplate, type TemplateSyntax } from '@/languages/shared/renderTemplate';
 
 export const JAVA = 'java';
 
@@ -26,6 +26,8 @@ export const javaTemplateSpecSchema = z.object({
    */
   place: z.enum(['body', 'members']).default('body'),
   setup: z.string().default(''),
+  /** Code only `check` uses, which runs after `setup` and isn't shown as given. */
+  testCode: z.string().default(''),
   /** Wrap the key construct in «...» to make it a blank at the fill level. */
   solution: z.string(),
   check: z
@@ -65,7 +67,7 @@ export function instantiateJava(
   const { render, ...exercise } = renderTemplate(spec, data, scaffold, JAVA_SYNTAX);
   const payload: JavaPayload = {
     place: spec.place,
-    setup: exercise.setup,
+    setup: codeBefore(exercise),
     solution: exercise.referenceCode,
     vars: spec.check.vars.map(render),
     calls: spec.check.calls.map(render),

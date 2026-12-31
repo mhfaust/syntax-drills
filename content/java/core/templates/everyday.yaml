@@ -144,7 +144,7 @@
   data: name-and-count
   prompt: 'Write a class `Box` that holds one value of any type `T`: a field `value`, a constructor that sets it, and a method `get` that returns it.'
   place: members
-  setup: |
+  testCode: |
     String check() {
         Box<String> name = new Box<>({{name!r}});
         Box<Integer> count = new Box<>({{count}});
@@ -210,7 +210,7 @@
   data: numbers-and-limit
   prompt: 'Write a method `sum` that takes a list named `numbers`, of `Number` or any type that extends it, and returns the total as a `double`. Use `doubleValue()` on each.'
   place: members
-  setup: |
+  testCode: |
     List<Integer> whole = {{numbers!r}};
     List<Double> decimals = List.of(1.5, 2.25);
   solution: |
@@ -291,7 +291,7 @@
   level: 3
   prompt: 'Write a method `read` that takes an `Optional<String>` named `found` and returns its value. When it is empty, throw an `IllegalStateException` with the message `"nothing here"`. Use `orElseThrow`.'
   place: members
-  setup: |
+  testCode: |
     String tryRead(Optional<String> found) {
         try {
             return "read " + read(found);

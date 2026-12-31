@@ -3,7 +3,7 @@ import type { Exercise, ExerciseTemplate, Scaffold } from '@/core/model/content'
 import { jsLiteral } from '@/languages/javascript/jsLiteral';
 import { generate, GENERATOR_NAMES } from '@/languages/shared/generators';
 import { createRng } from '@/languages/shared/random';
-import { renderTemplate, type TemplateSyntax } from '@/languages/shared/renderTemplate';
+import { codeBefore, renderTemplate, type TemplateSyntax } from '@/languages/shared/renderTemplate';
 
 export const JAVASCRIPT = 'javascript';
 
@@ -20,6 +20,8 @@ export const jsTemplateSpecSchema = z.strictObject({
   /** A shared generator, whose fields become {{placeholders}}. */
   data: z.enum(GENERATOR_NAMES).optional(),
   setup: z.string().default(''),
+  /** Code only `check` uses, which runs after `setup` and isn't shown as given. */
+  testCode: z.string().default(''),
   /** Wrap the key construct in «...» to make it a blank at the fill level. */
   solution: z.string(),
   /** What to compare with the solution. */
@@ -71,7 +73,7 @@ export function instantiateJs(
 ): Exercise {
   const { spec, render, ...exercise } = renderJs(template, seed, scaffold);
   const payload: JsPayload = {
-    setup: exercise.setup,
+    setup: codeBefore(exercise),
     solution: exercise.referenceCode,
     vars: spec.check.vars.map(render),
     calls: spec.check.calls.map(render),

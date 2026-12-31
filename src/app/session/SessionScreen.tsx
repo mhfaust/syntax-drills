@@ -314,6 +314,17 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
                   )}
                 </div>
                 {result.message && <pre className={styles.message}>{result.message}</pre>}
+                {current.exercise.testCode && (
+                  <div className={styles.testCode}>
+                    <span className={styles.label}>Code used to check your answer</span>
+                    <CodeEditor
+                      key={`test-${current.editorKey}`}
+                      languageId={content.languageId}
+                      initialCode={current.exercise.testCode}
+                      readOnly
+                    />
+                  </div>
+                )}
                 {result.comparison && (
                   <div className={styles.comparison}>
                     <DataTable
