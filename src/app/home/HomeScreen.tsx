@@ -8,6 +8,7 @@ import { TodayPanel } from '@/app/home/TodayPanel';
 import { LANGUAGE_INTROS } from '@/app/landing/languageIntros';
 import { LanguagePage } from '@/app/page/Page';
 import { useServices } from '@/app/services';
+import { Tag } from '@/app/ui/Tag';
 import type { LearnerHandle } from '@/app/useLearner';
 import { scheduledSkills, summarizeLanguage } from '@/core/engine/languageSummary';
 import { nextNewSkill } from '@/core/engine/selection';
@@ -53,6 +54,11 @@ export function HomeScreen({ learner, onStartPlacement }: Props) {
               </>
             }
           </p>
+          {intro?.beta && (
+            <p className={styles.beta}>
+              <Tag>Beta</Tag> More skills are coming. Your history will be kept.
+            </p>
+          )}
         </div>
 
         {firstRun ?

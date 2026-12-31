@@ -30,6 +30,14 @@
   font-variant-numeric: tabular-nums;
 }
 
+.title .beta {
+  flex-basis: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
 .due {
   color: var(--accent-text);
 }

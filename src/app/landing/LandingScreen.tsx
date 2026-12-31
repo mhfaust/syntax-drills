@@ -12,6 +12,7 @@ import styles from '@/app/landing/landing.module.css';
 import { Page } from '@/app/page/Page';
 import { RecentPractice } from '@/app/landing/RecentPractice';
 import { Tagline } from '@/app/landing/Tagline';
+import { Tag } from '@/app/ui/Tag';
 import type { LanguageSummary } from '@/core/engine/languageSummary';
 
 type Props = {
@@ -152,7 +153,9 @@ function Card({ card: { id, name, summary, lastPracticedAt } }: { card: Language
       params={{ lang: id }}
       className={styles.card}
     >
-      <span className={styles.name}>{name}</span>
+      <span className={styles.name}>
+        {name} {LANGUAGE_INTROS[id]?.beta && <Tag>Beta</Tag>}
+      </span>
       {!summary ?
         <span className={styles.loadError}>Couldn't load. Check your connection.</span>
       : lastPracticedAt ?

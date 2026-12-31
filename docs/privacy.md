@@ -36,10 +36,10 @@ Neither one is sent your practice history.
 Your answers run in your browser, in a separate worker for each kind of code. Your browser enforces
 strict limits on what each worker can contact:
 
-| Language                                  | What its code can contact             |
-| ----------------------------------------- | ------------------------------------- |
-| Python, SQL, JavaScript, TypeScript, Bash | Nothing                               |
-| Java                                      | Its own address and CheerpJ's servers |
+| Language                                           | What its code can contact             |
+| -------------------------------------------------- | ------------------------------------- |
+| Python, SQL, JavaScript, TypeScript, Node.js, Bash | Nothing                               |
+| Java                                               | Its own address and CheerpJ's servers |
 
 This matters most if you paste in code that someone else wrote. It can't send your history to them.
 

@@ -196,6 +196,19 @@ Node.js has 7 skills: files, reading line by line, paths, folders, arguments and
 
 Not possible in a browser worker: `child_process`, `worker_threads`, `cluster` and real servers.
 
+## Modules for libraries
+
+FastAPI, React and other libraries that build on a language the app already has, as Node.js and TypeScript
+do now. Each would be a module of its own.
+
+- **Choosing which modules to show** comes first, so the list stays short however many there are. Removing one
+  only hides it: its history is kept.
+- **Suggesting them.** Once there are several, suggest a library to someone practicing its base language, such
+  as FastAPI to someone who knows most of Python. Each module would have to name its base language, which
+  nothing records today.
+- **Running them** is the open question for each one. React needs a page, or a stand-in for one, since a
+  worker has no DOM. FastAPI has to work in Pyodide, with made-up requests, since there is no network.
+
 ## A zsh module
 
 It would come after Bash, and could share its generators and grading.

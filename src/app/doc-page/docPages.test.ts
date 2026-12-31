@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { HOW_IT_WORKS, PRIVACY } from '@/app/doc-page/docPages';
+import { LANGUAGE_INTROS } from '@/app/landing/languageIntros';
 import { parseMarkdown } from '@/app/reference/parseMarkdown';
 import { WORKER_POLICIES } from '@/securityPolicies';
 
@@ -40,15 +41,21 @@ it('Privacy says what each language’s code can really contact', () => {
   );
   expect(table).toMatchObject({
     rows: [
-      ['Python, SQL, JavaScript, TypeScript, Bash', 'Nothing'],
+      ['Python, SQL, JavaScript, TypeScript, Node.js, Bash', 'Nothing'],
       ['Java', "Its own address and CheerpJ's servers"],
     ],
   });
-  expect(contacts).toEqual({
+  /* Strict, so a new worker fails until it's listed here and in the table. */
+  expect(contacts).toStrictEqual({
     workerJs: undefined,
     workerTs: undefined,
+    workerNode: undefined,
     workerBash: undefined,
     workerPyodide: undefined,
     cheerpjWorker: "'self' https://cjrtnc.leaningtech.com",
   });
+  /* A new language can share a worker, so count them too. */
+  const languages =
+    table?.kind === 'table' ? table.rows.flatMap(([names]) => names!.split(', ')) : [];
+  expect(languages).toHaveLength(Object.keys(LANGUAGE_INTROS).length);
 });
