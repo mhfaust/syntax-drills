@@ -21,9 +21,12 @@ describe.each([
   });
 });
 
-it('How it works has the section the Skills screen links to', () => {
-  expect(HOW_IT_WORKS.sections.map((s) => s.id)).toContain('mastery');
-});
+it.each(['mastery', 'what-a-session-is-made-of', 'reviews-when-a-skill-comes-back'])(
+  'How it works has the section #%s, which other screens link to',
+  (id) => {
+    expect(HOW_IT_WORKS.sections.map((s) => s.id)).toContain(id);
+  },
+);
 
 it('Privacy says what each language’s code can really contact', () => {
   const table = parseMarkdown(PRIVACY.body).find(

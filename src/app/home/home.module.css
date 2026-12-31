@@ -142,6 +142,46 @@
   font-variant-ligatures: none;
 }
 
+/* ---------------------------------------------------------------- session plan */
+
+/* Closer to the card it explains than the sections are to each other. */
+.plan {
+  margin-top: -20px;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.plan summary {
+  width: fit-content;
+  cursor: pointer;
+}
+
+.planBody {
+  max-width: 68ch;
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.planBody p,
+.planBody ol {
+  margin: 0;
+}
+
+.planBody ol {
+  padding-left: 22px;
+}
+
+.planBody li + li {
+  margin-top: 6px;
+}
+
+.planBody strong {
+  font-weight: 600;
+  color: var(--text);
+}
+
 /* ---------------------------------------------------------------- skill map */
 
 .map {
@@ -225,6 +265,10 @@
   .main {
     padding: 32px 16px 56px;
     gap: 28px;
+  }
+
+  .plan {
+    margin-top: -12px;
   }
 
   .card {

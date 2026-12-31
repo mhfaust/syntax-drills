@@ -12,7 +12,7 @@ import { sessionMinutesFor, type SessionMinutes } from '@/core/engine/sessionLen
 
 type Props = {
   state: LearnerState;
-  /** Chosen at first; everything if left out. */
+  /** Chosen at first; scheduled and new skills if left out. */
   focus?: Focus;
   onClose(): void;
 };
@@ -92,7 +92,7 @@ export function SessionOptionsDialog({ state, focus: initialFocus, onClose }: Pr
             value={focus ? focusSlug(focus) : ''}
             onChange={(slug) => setFocus(focusFrom(content, slug))}
           >
-            <option value="">Everything</option>
+            <option value="">Scheduled and new skills</option>
             {areas.map((area) => {
               const inArea = skills.filter((s) => s.group === area);
               return (

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { GetStarted } from '@/app/home/GetStarted';
 import styles from '@/app/home/home.module.css';
 import { SessionOptionsDialog } from '@/app/home/SessionOptionsDialog';
+import { SessionPlan } from '@/app/home/SessionPlan';
 import { SkillMap } from '@/app/home/SkillMap';
 import { TodayPanel } from '@/app/home/TodayPanel';
 import { LANGUAGE_INTROS } from '@/app/landing/languageIntros';
@@ -67,6 +68,8 @@ export function HomeScreen({ learner, onStartPlacement }: Props) {
             onStartSession={() => setChoosingOptions(true)}
           />
         }
+
+        <SessionPlan />
 
         <SkillMap state={state} />
 
