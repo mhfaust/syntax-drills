@@ -1,5 +1,7 @@
 /* First, because it has to run before any module creates a schema. */
 import '@/zodSetup';
+/* Before the router, so it never sees a sync code in the address. */
+import '@/app/sync/openedLink';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { RouterProvider } from '@tanstack/react-router';

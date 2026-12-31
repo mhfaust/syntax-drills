@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import styles from '@/app/sync/sync.module.css';
 import { JoinSync } from '@/app/sync/JoinSync';
+import { useOpenedLink } from '@/app/sync/openedLink';
 import { TurnOnSync } from '@/app/sync/TurnOnSync';
 import { useSync } from '@/app/sync/useSync';
 
@@ -8,13 +9,28 @@ import { useSync } from '@/app/sync/useSync';
 export function SyncOff({ deleted }: { deleted: boolean }) {
   const { sync } = useSync();
   const [step, setStep] = useState<'choose' | 'turn-on' | 'join'>('choose');
-  const back = () => setStep('choose');
+  const [link, setLink] = useState<{ text: string; opening: number } | null>(null);
+  const back = () => {
+    setStep('choose');
+    setLink(null);
+  };
+  useOpenedLink((text) => {
+    setLink((last) => ({ text, opening: (last?.opening ?? 0) + 1 }));
+    setStep('join');
+  });
 
   if (step === 'turn-on') {
     return <TurnOnSync onCancel={back} />;
   }
   if (step === 'join') {
-    return <JoinSync onCancel={back} />;
+    return (
+      <JoinSync
+        /* So another link starts over. */
+        key={link?.opening}
+        linked={link?.text}
+        onCancel={back}
+      />
+    );
   }
   return (
     <>

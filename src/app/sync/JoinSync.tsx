@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouteContext } from '@tanstack/react-router';
 import styles from '@/app/sync/sync.module.css';
 import { exercises } from '@/app/sync/syncText';
 import { useAction } from '@/app/sync/useAction';
 import { useSync } from '@/app/sync/useSync';
+
+type Props = {
+  /** What a join link had in place of a code, if one was opened. It's looked up right away. */
+  linked?: string;
+  onCancel(): void;
+};
 
 type Found = { code: string; here: number; synced: number };
 
@@ -11,10 +17,10 @@ type Found = { code: string; here: number; synced: number };
  * Joins a synced history. It always asks before combining, because someone could have given the
  * learner a code of their own, to read what the learner's browser would then upload.
  */
-export function JoinSync({ onCancel }: { onCancel(): void }) {
+export function JoinSync({ linked, onCancel }: Props) {
   const { attempts, learner } = useRouteContext({ from: '__root__' }).services;
   const { sync } = useSync();
-  const [text, setText] = useState('');
+  const [text, setText] = useState(() => (linked && sync.readCode(linked)) || '');
   const [shown, setShown] = useState(false);
   const [found, setFound] = useState<Found | null>(null);
   const { busy, error, setError, run } = useAction();
@@ -33,6 +39,18 @@ export function JoinSync({ onCancel }: { onCancel(): void }) {
       setFound({ code, here: log.length, synced: itemCount });
     });
   }
+
+  useEffect(() => {
+    if (linked === undefined) {
+      return;
+    }
+    if (sync.readCode(linked)) {
+      look();
+    } else {
+      setError('This link is damaged. Copy it again, or enter the code instead.');
+    }
+    /* Only when it opens: after that, the learner decides. */
+  }, []);
 
   const problem = error && (
     <p
@@ -64,7 +82,7 @@ export function JoinSync({ onCancel }: { onCancel(): void }) {
         </p>
         <p>
           <strong>Only continue if this is your own code.</strong> Whoever has it can read what you
-          practice.
+          practice.{linked !== undefined && ' If someone else sent you this link, cancel.'}
         </p>
         {problem}
         <div className={styles.buttons}>

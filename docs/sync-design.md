@@ -63,7 +63,8 @@ browsers"_.
 Nothing is sent before the last button. The code is also in a hidden password field, so password managers
 can offer to save it.
 
-**Adding a browser.** The learner chooses _"I have a sync code"_ and enters it. The app always says how many
+**Adding a browser.** The learner opens a link copied from a browser that syncs, or chooses _"I have a sync
+code"_ and enters it. The app always says how many
 exercises each side has and asks before combining: _"Only continue if this is your own code."_ See
 [Joining by link](#joining-by-link) for why.
 
@@ -132,11 +133,31 @@ handles them, and keeps request logs for an hour on the Hobby plan.
 
 ### Joining by link
 
-The QR code holds `https://<app>/sync#code=…`. Browsers don't send the part after `#` to the server, so
-the code stays out of request logs. The app removes it from the address bar as soon as it has read it.
+**Built.** A link saves typing the code. _"Copy link"_ is under _"Add another browser"_ on the Sync page, next to
+_"Show my sync code"_. Typing the code still works.
+
+The link is `https://<app>/sync#code=…`, at the address the app is open at. Browsers don't send the part
+after `#` to the server, so the code stays out of our request logs.
 
 **A link never joins by itself.** Otherwise anyone could send a learner a link with the sender's own
-code, and the learner's history would be uploaded to a vault the sender can read.
+code, and the learner's history would be uploaded to a vault the sender can read. It only fills in the code
+and goes to the same question as typing it, which says that the history will be added to _this browser_,
+since a link can open in a different one than expected.
+
+| The link is opened in a browser that | What happens                                                              |
+| ------------------------------------ | ------------------------------------------------------------------------- |
+| doesn't sync                         | It looks up the code, then asks before combining                          |
+| already syncs with this code         | It says so, and changes nothing                                           |
+| syncs with another code              | It says to stop syncing here first, and changes nothing                   |
+| can't read the code, or finds a typo | It shows the usual form for entering a code, and says the link is damaged |
+
+**The link is as secret as the code**, so _"Copy link"_ comes with the same warning. Whatever app the learner
+sends it with can see it.
+
+**The app removes the code from the address bar** before the router starts (`openedLink.ts`), and keeps it only in
+memory until the learner answers. The full link still ends up in the browser's history: Chrome and Firefox
+both kept it when tested (December 2026), and Safari hasn't been tested. A page can't remove it, so the
+warning says so.
 
 ## Isolating code that runs in the app
 
@@ -418,7 +439,7 @@ Left out for now, because there is one user:
 
 - the daily limit on new vaults, the limit on the whole database and the firewall rule
 - deleting vaults that aren't used, which needs a `last_used_month` column ('2026-12', no finer)
-- changing the code, and joining by QR code
+- changing the code
 - offering sync in the hosted app's menu (`OFFERED` in `SyncMenuItem.tsx`), and mentioning it once after a
   few sessions, but never on a first visit
 - the privacy notice, linked from the Sync page, and whether we need a data processing agreement
@@ -431,7 +452,10 @@ in your browser" in [how-it-works.md](how-it-works.md), and the hosting and logi
 
 - **Running your own server**, for learners who want sync without trusting ours. The API could stay the same.
   The [local server design](sync-design-local.md) covers installing one.
-- **Passkeys** could replace the code on devices that support deriving keys from them.
+- **Passkeys** could replace the code on devices that support deriving keys from them. They would help most
+  between two computers, if sending a link turns out to be clumsy. A passkey belongs to one web address, so
+  choose the permanent one first.
+- **A QR code** of the join link. It would mainly help phones, and few people write code on one.
 - **Opening the app offline** needs a service worker. Today the hosted app needs a connection to load.
 - **Custom content** runs code on the app's address, so it needs the same isolation as Java.
 

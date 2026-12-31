@@ -1,22 +1,61 @@
 import { useState } from 'react';
+import { AddBrowser } from '@/app/sync/AddBrowser';
 import { LeaveSync } from '@/app/sync/LeaveSync';
+import { useOpenedLink } from '@/app/sync/openedLink';
 import styles from '@/app/sync/sync.module.css';
-import { SyncCode } from '@/app/sync/SyncCode';
 import { exercises } from '@/app/sync/syncText';
 import { useAction } from '@/app/sync/useAction';
 import { useSync, useSyncText } from '@/app/sync/useSync';
-import type { SyncStatus } from '@/core/ports/sync';
+import type { Sync, SyncStatus } from '@/core/ports/sync';
 
 type On = Extract<SyncStatus, { on: true }>;
+
+type LinkNotice = 'same' | 'other' | 'damaged';
+
+const LINK_NOTICES: Record<LinkNotice, { title: string; text: string }> = {
+  same: {
+    title: 'This browser already syncs with this link',
+    text: "There's nothing more to do here.",
+  },
+  other: {
+    title: 'This link is for a different synced history',
+    text: 'Nothing has changed here. To use it, stop syncing this browser below, then open the link again.',
+  },
+  damaged: {
+    title: 'This link is damaged',
+    text: 'Nothing has changed here, and this browser still syncs.',
+  },
+};
+
+/** A link never changes a browser that already syncs. This says what it was for. */
+async function checkLink(sync: Sync, link: string): Promise<LinkNotice> {
+  const code = sync.readCode(link);
+  if (!code) {
+    return 'damaged';
+  }
+  return code === (await sync.currentCode()) ? 'same' : 'other';
+}
 
 /** Sync is on: how it's going, the code for another browser, and ways to leave. */
 export function SyncOn({ status }: { status: On }) {
   const { sync } = useSync();
   const text = useSyncText();
-  const [code, setCode] = useState<string | null>(null);
+  const [notice, setNotice] = useState<LinkNotice | null>(null);
+  useOpenedLink((link) => void checkLink(sync, link).then(setNotice));
 
   return (
     <>
+      {notice && (
+        <div
+          className={styles.problem}
+          role="status"
+        >
+          <strong>{LINK_NOTICES[notice].title}</strong>
+          <p>{LINK_NOTICES[notice].text}</p>
+          <button onClick={() => setNotice(null)}>Got it</button>
+        </div>
+      )}
+
       <section className={styles.status}>
         <div>
           <p
@@ -42,19 +81,7 @@ export function SyncOn({ status }: { status: On }) {
 
       <Problem status={status} />
 
-      <section className={styles.card}>
-        <h2>Add another browser</h2>
-        <p>
-          Open Syntax Drills there, choose Sync in the History menu, then I have a sync code. Enter
-          this browser's code.
-        </p>
-        {code ?
-          <SyncCode code={code} />
-        : null}
-        <button onClick={() => void (code ? setCode(null) : sync.currentCode().then(setCode))}>
-          {code ? 'Hide my sync code' : 'Show my sync code'}
-        </button>
-      </section>
+      <AddBrowser />
 
       <LeaveSync waiting={status.waiting} />
     </>
