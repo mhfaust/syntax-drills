@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AppHeader } from '@/app/header/AppHeader';
-import { FEEDBACK_OFFERED } from '@/app/feedback/offered';
 import { LanguageNav } from '@/app/header/LanguageNav';
 import styles from '@/app/page/page.module.css';
 
@@ -20,7 +19,7 @@ export function Page({ children, nav }: Props) {
       <footer className={styles.footer}>
         <div>
           <Link to="/privacy">Privacy and security</Link>
-          {FEEDBACK_OFFERED && <Link to="/feedback">Send feedback</Link>}
+          <Link to="/feedback">Send feedback</Link>
         </div>
       </footer>
     </div>

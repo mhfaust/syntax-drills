@@ -1,7 +1,7 @@
 # Feedback design
 
-**Status: everything is built and works locally, except for the Privacy page** (step 4 of the
-[build order](#build-order)). Nothing is deployed yet.
+**Status: everything is built, and offered to everyone once this is deployed.** See step 4 of the
+[build order](#build-order) for what to check then.
 
 A way to send a message from the app, and to report an answer that was wrongly marked as a miss. Today the
 only way is a public GitHub issue, which needs an account there.
@@ -61,7 +61,7 @@ is wrong. The known gaps are under "Not caught" in [architecture.md](architectur
 
 The button sits in a strip with the rejected code (`LastTry.tsx`), so that people can compare it with the accepted
 answer before they report it. The strip is amber after a miss, and gray after a later pass. An empty answer shows
-"Nothing typed" and no button. Where feedback isn't offered, the strip appears without the button.
+"Nothing typed" and no button.
 
 - **Not while they are still trying.** The exercise is timed, and writing a report would count as slowness.
 - **It pauses the session**, the way reading about a skill does (`SkillDrawer.tsx`), and is a dialog for the
@@ -246,10 +246,9 @@ The app's security policy already allows this, since it only contacts its own ad
 ## Build order
 
 1. The server, running locally, and the script. **Done.**
-2. The general form. **Done.** The footer links to it only on `localhost` (`FEEDBACK_OFFERED` in `offered.ts`).
-3. The report from a session, and a page that opens the reported exercise. **Done.** It's offered on `localhost`
-   only, like the form.
-4. The Privacy page and the footer link for everyone, then deploy all of it together. Check that Vercel is set to
+2. The general form. **Done.**
+3. The report from a session, and a page that opens the reported exercise. **Done.**
+4. The Privacy page and the links for everyone (**done**), then deploy all of it together. Check that Vercel is set to
    expose its system environment variables, or every message will say `dev` instead of its commit.
 
 ## Later

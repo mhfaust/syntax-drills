@@ -2,8 +2,10 @@
 
 ## The short version
 
-- **There's no account.** The app never asks for your name, email or anything else about you.
-- **Your practice history stays in your browser.** It isn't sent to us, so we can't see it.
+- **There's no account.** You can practice without telling us anything about yourself.
+- **Your practice history stays in your browser.** It isn't sent to us, so we can't see it. The one
+  exception is an answer you choose to report.
+- **Feedback is sent only when you press Send.** We can read it, and adding contact details is up to you.
 - **There are no ads, cookies or analytics.**
 - **The code you write runs on your own computer**, and is kept from sending your history to other
   websites.
@@ -28,8 +30,28 @@ your browser's type and which files you asked for, which can reveal the language
 | -------------------- | ---------------------------- | ----------------------------------------- |
 | Vercel               | When you open or use the app | It hosts the app                          |
 | Leaning Technologies | Only when you open Java      | It makes CheerpJ, which runs Java for you |
+| Turso                | Only when you send feedback  | It stores the messages                    |
 
-Neither one is sent your practice history.
+None of them is sent your practice history, except an answer you choose to report. Feedback goes through Vercel to Turso, so both handle what you
+send. Turso gets it from Vercel and not from your browser, so it doesn't see your IP address.
+
+## If you send feedback
+
+You can send us a message, or report an answer that you think should have passed. Open **What will be
+sent** to see all of it before you press Send:
+
+- **Your message**, and contact details if you add them.
+- **Your browser's name and version**, and the version of the app.
+- **For a report,** which exercise it was, how your answer was marked, and your code with what the check
+  said about it. You can leave out the code, and then what the check said is left out too.
+
+We can read all of this, so leave out anything private. It isn't linked to your practice history. We don't
+save your IP address with it, only the day it arrived.
+
+- **How long we keep it:** about a year. We erase your contact details sooner, once we've dealt with the
+  message.
+- **To have it deleted sooner,** send another message that quotes the reference you were given. Deleted
+  messages can stay in Turso's backups for a short time.
 
 ## How your code is kept in check
 
@@ -75,6 +97,8 @@ reviewed them.
 - **It can also disappear by itself.** Clearing your browsing data removes it, and some browsers, such as
   Safari, may delete a site's data if you don't visit for a while.
 
+This doesn't delete feedback you've sent. For that, see "If you send feedback" above.
+
 ## The technical details
 
 - History is in IndexedDB. The theme and session length are in localStorage.
@@ -84,11 +108,15 @@ reviewed them.
   checks where messages come from.
 - Other websites can't show the app inside their own pages.
 - Everything is sent over HTTPS.
+- Feedback is sent to the app's own address. The server refuses a message with any field it doesn't expect.
 
 ## Questions and problems
 
+Use **Send feedback** at the bottom of most pages. Only we can read it, apart from the companies that handle
+it for us. Add contact details if you'd like a reply.
+
 The code is public, so you can check any of this: github.com/mhfaust/syntax-drills. You can also open an
-issue there with a question. Issues are public, so leave out anything private.
+issue there, but issues are public, so leave out anything private.
 
 <!-- repo only: the app's Privacy page stops here -->
 
@@ -97,12 +125,14 @@ issue there with a question. Issues are public, so leave out anything private.
 The app shows this file as its Privacy and security page. Claim only what is built and tested, and change
 the page together with anything it describes:
 
-| Claim                                 | Where it comes from                                                       |
-| ------------------------------------- | ------------------------------------------------------------------------- |
-| What each language's code can contact | `src/securityPolicies.ts`; a test compares it with the table above        |
-| Java's separate address               | `src/languages/java/runner`                                               |
-| What is saved                         | `src/core/model/attempt.ts`, `src/app/theme.ts`, `sessionLengthChoice.ts` |
-| No cookies or analytics               | nothing adds them, including Vercel's own analytics, which is optional    |
+| Claim                                 | Where it comes from                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------------------ |
+| What each language's code can contact | `src/securityPolicies.ts`; a test compares it with the table above                   |
+| Java's separate address               | `src/languages/java/runner`                                                          |
+| What is saved                         | `src/core/model/attempt.ts`, `src/app/theme.ts`, `sessionLengthChoice.ts`            |
+| What feedback contains                | `server/feedbackApi.ts`, which refuses anything else                                 |
+| How long feedback is kept             | `server/feedbackStore.ts`; old messages go when a new one arrives or the script runs |
+| No cookies or analytics               | nothing adds them, including Vercel's own analytics, which is optional               |
 
 If sync is built, most of this page changes. See the [privacy notice](sync-design.md#privacy-notice) in
 its design.

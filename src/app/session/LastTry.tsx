@@ -8,8 +8,8 @@ type Props = {
   rejected: RejectedAnswer;
   /** Whether a later try passed, so this one matters less. */
   passed: boolean;
-  /** Left out where feedback isn't offered. An empty answer can't be reported either. */
-  report?: { sent: boolean; disabled: boolean; onOpen(): void };
+  /** An empty answer can't be reported. */
+  report: { sent: boolean; disabled: boolean; onOpen(): void };
 };
 
 /** The last answer that was a miss, to compare with the one that's shown, or to report. */
@@ -37,8 +37,7 @@ export function LastTry({ rejected, passed, report }: Props) {
           </div>
         }
       </div>
-      {report &&
-        !empty &&
+      {!empty &&
         (report.sent ?
           <p
             className={styles.lastTrySent}

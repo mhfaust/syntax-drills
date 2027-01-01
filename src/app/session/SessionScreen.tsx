@@ -10,7 +10,6 @@ import {
   SCAFFOLD_LABEL,
   seconds,
 } from '@/app/labels';
-import { FEEDBACK_OFFERED } from '@/app/feedback/offered';
 import { ReportDialog } from '@/app/feedback/ReportDialog';
 import { SessionProblem } from '@/app/notices/SessionProblem';
 import { Prose } from '@/app/Prose';
@@ -96,18 +95,14 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
     <LastTry
       rejected={current.rejected}
       passed={!current.revealed}
-      report={
-        FEEDBACK_OFFERED ?
-          {
-            sent: reported === current.exercise,
-            disabled: !session.canPause,
-            onOpen: () => {
-              session.pause();
-              setReporting(true);
-            },
-          }
-        : undefined
-      }
+      report={{
+        sent: reported === current.exercise,
+        disabled: !session.canPause,
+        onOpen: () => {
+          session.pause();
+          setReporting(true);
+        },
+      }}
     />
   );
 
