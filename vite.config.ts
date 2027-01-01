@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import react from '@vitejs/plugin-react';
 import type { Connect, Plugin, ResolvedConfig } from 'vite';
 import { defineConfig } from 'vitest/config';
-import { syncServer } from './server/vitePlugin.ts';
+import { apiServer } from './server/vitePlugin.ts';
 import { appPolicy, headersFor } from './src/securityPolicies.ts';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
@@ -57,7 +57,14 @@ const memfsBuiltins = Object.fromEntries(
 );
 
 export default defineConfig({
-  plugins: [react(), securityPolicies(), syncServer(path.join(root, '.data/sync.db'))],
+  plugins: [
+    react(),
+    securityPolicies(),
+    apiServer({
+      sync: path.join(root, '.data/sync.db'),
+      feedback: path.join(root, '.data/feedback.db'),
+    }),
+  ],
   resolve: {
     alias: {
       '@': path.join(root, 'src'),

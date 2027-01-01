@@ -3,32 +3,37 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import path from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
-import { createClient } from '@libsql/client';
+import { createClient, type Client } from '@libsql/client';
 import type { Connect, Plugin } from 'vite';
+import { createFeedbackApi } from './feedbackApi.ts';
+import { createFeedbackStore } from './feedbackStore.ts';
 import { createSqlVaultStore } from './sqlVaultStore.ts';
 import { createSyncApi } from './syncApi.ts';
 
-/** Runs the sync API in dev and preview, with its data in a file. It needs no cloud account. */
-export function syncServer(databaseFile: string): Plugin {
-  let api: Promise<ReturnType<typeof createSyncApi>> | undefined;
+/** The files that hold each API's data. */
+type Databases = { sync: string; feedback: string };
 
-  async function start() {
-    await mkdir(path.dirname(databaseFile), { recursive: true });
-    const client = createClient({ url: pathToFileURL(databaseFile).href });
-    return createSyncApi({
-      store: await createSqlVaultStore(client),
-      /* Java runs at 127.0.0.1 (see src/languages/java/runner/origins.ts). */
-      isAppHost: (hostname) => hostname === 'localhost',
-    });
-  }
+/** Runs the APIs in dev and preview, with their data in files. They need no cloud account. */
+export function apiServer(files: Databases): Plugin {
+  /* Java runs at 127.0.0.1 (see src/languages/java/runner/origins.ts). */
+  const isAppHost = (hostname: string) => hostname === 'localhost';
+  /* Each is started by its first request, so nothing is created until it's used. */
+  const sync = once(async () =>
+    createSyncApi({ store: await createSqlVaultStore(await openFile(files.sync)), isAppHost }),
+  );
+  const feedback = once(async () =>
+    createFeedbackApi({
+      store: await createFeedbackStore(await openFile(files.feedback)),
+      isAppHost,
+    }),
+  );
 
   const middleware: Connect.NextHandleFunction = (req, res, next) => {
     if (!req.url?.startsWith('/api/')) {
       next();
       return;
     }
-    /* Started by the first request, so nothing is created until sync is used. */
-    api ??= start();
+    const api = /^\/api\/v1\/feedback(\?|$)/.test(req.url) ? feedback() : sync();
     api
       .then((handle) => handle(toRequest(req)))
       .then((response) => send(response, res))
@@ -36,10 +41,20 @@ export function syncServer(databaseFile: string): Plugin {
   };
 
   return {
-    name: 'sync-server',
+    name: 'api-server',
     configureServer: (server) => void server.middlewares.use(middleware),
     configurePreviewServer: (server) => void server.middlewares.use(middleware),
   };
+}
+
+function once<T>(start: () => Promise<T>): () => Promise<T> {
+  let started: Promise<T> | undefined;
+  return () => (started ??= start());
+}
+
+async function openFile(file: string): Promise<Client> {
+  await mkdir(path.dirname(file), { recursive: true });
+  return createClient({ url: pathToFileURL(file).href });
 }
 
 function toRequest(req: IncomingMessage): Request {

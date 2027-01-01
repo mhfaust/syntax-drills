@@ -1,11 +1,9 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
+import { ApiError, json, NO_STORE, readJson, withErrors, type Api } from './http.ts';
 import type { Item, Vault, VaultStore } from './vaultStore.ts';
 
-/*
- * The sync API (see docs/sync-design.md). It takes and returns web-standard requests, so the dev
- * server and Vercel can both run it. Never log a request's body or its Authorization header.
- */
+/* The sync API (see docs/sync-design.md). */
 export const LIMITS = {
   /** Vercel refuses requests and responses over 4.5 MB. */
   requestBytes: 4_000_000,
@@ -32,17 +30,6 @@ type Options = {
 
 type RejectReason = 'invalid' | 'too_large';
 
-class ApiError extends Error {
-  readonly status: number;
-  readonly code: string;
-
-  constructor(status: number, code: string, message: string) {
-    super(message);
-    this.status = status;
-    this.code = code;
-  }
-}
-
 const itemsBody = z.object({
   /* Only the id has to be a string here, so one bad item can be reported by its id. */
   items: z.array(z.looseObject({ id: z.string() })),
@@ -55,19 +42,8 @@ const envelope = z.object({
   data: z.base64url().min(1),
 });
 
-export function createSyncApi(options: Options): (request: Request) => Promise<Response> {
-  return async (request) => {
-    try {
-      return await route(request, options);
-    } catch (error) {
-      if (error instanceof ApiError) {
-        const { status, code, message } = error;
-        return json(status, { error: { code, message } });
-      }
-      console.error('Sync API:', error);
-      return json(500, { error: { code: 'internal', message: 'Something went wrong.' } });
-    }
-  };
+export function createSyncApi(options: Options): Api {
+  return withErrors('Sync API', (request) => route(request, options));
 }
 
 async function route(request: Request, { store, isAppHost, limits }: Options): Promise<Response> {
@@ -218,12 +194,6 @@ function describe({ id, itemCount }: Vault) {
 
 /* ---------------------------------------------------------------- requests and replies */
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
-
-function json(status: number, body: unknown): Response {
-  return Response.json(body, { status, headers: NO_STORE });
-}
-
 function parseItem(raw: unknown, maxBytes: number): Item | RejectReason {
   const parsed = envelope.safeParse(raw);
   if (!parsed.success) {
@@ -257,22 +227,4 @@ function wholeNumber(url: URL, name: string, fallback: number): number {
     throw new ApiError(400, 'invalid', `${name} has to be a whole number.`);
   }
   return value;
-}
-
-/** Stops reading as soon as the body is too large, whatever its Content-Length says. */
-async function readJson(request: Request, maxBytes: number): Promise<unknown> {
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  for await (const chunk of request.body ?? []) {
-    size += chunk.length;
-    if (size > maxBytes) {
-      throw new ApiError(413, 'too_large', 'Send fewer items at once.');
-    }
-    chunks.push(chunk);
-  }
-  try {
-    return JSON.parse(Buffer.concat(chunks).toString('utf8'));
-  } catch {
-    throw new ApiError(400, 'invalid', "The body isn't JSON.");
-  }
 }
