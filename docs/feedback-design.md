@@ -1,6 +1,6 @@
 # Feedback design
 
-**Status: the server, the script and the general form are built and work locally** (step 2 of the
+**Status: everything is built and works locally, except for the Privacy page** (step 4 of the
 [build order](#build-order)). Nothing is deployed yet.
 
 A way to send a message from the app, and to report an answer that was wrongly marked as a miss. Today the
@@ -58,6 +58,10 @@ is wrong. The known gaps are under "Not caught" in [architecture.md](architectur
 | missed three times               | above the answer to type out      | the last rejected one |
 | missed, then chose _Show answer_ | the same                          | the last rejected one |
 | missed, then passed              | under the result, less noticeable | the last rejected one |
+
+The button sits in a strip with the rejected code (`LastTry.tsx`), so that people can compare it with the accepted
+answer before they report it. The strip is amber after a miss, and gray after a later pass. An empty answer shows
+"Nothing typed" and no button. Where feedback isn't offered, the strip appears without the button.
 
 - **Not while they are still trying.** The exercise is timed, and writing a report would count as slowness.
 - **It pauses the session**, the way reading about a skill does (`SkillDrawer.tsx`), and is a dialog for the
@@ -140,8 +144,10 @@ login to protect and no address that returns messages.
 
 - **Which database:** the hosted one if `.env.local` has `FEEDBACK_DATABASE_URL` and `FEEDBACK_AUTH_TOKEN`,
   otherwise the dev server's, which `--local` always chooses. The first line says which.
-- **Recreating an exercise** still takes work: the app can't open one by its template and seed. Add that with
-  the report, in step 3.
+- **Opening the exercise:** a report comes with a link to `/lang/<language>/exercise` on the dev server, which
+  shows that exact exercise and checks answers without recording anything (`TryScreen.tsx`). If its content has
+  changed since, check out the report's commit first. The link never contains the code, so that a link can't
+  fill in something to run.
 - **Nothing notifies you**, so this relies on running it now and then. That suits a few users. If messages get
   missed, the next step is a daily email that says only how many are new. It would add another company, but
   one that never sees a message.
@@ -220,10 +226,10 @@ Two rules for the code: never log a request's body, and don't send its errors to
 - `api/v1/feedback.ts` (built): the Vercel function. It needs `FEEDBACK_DATABASE_URL` and `FEEDBACK_AUTH_TOKEN`, in
   Production only, and answers 503 without them.
 - `server/vitePlugin.ts` (built): runs both APIs locally, with feedback in `.data/feedback.db`.
-- `src/core/ports/feedback.ts`, `src/adapters/feedback/` and `src/app/feedback/` (built, without the report's
-  dialog): the interface, the request, and the form.
-- `useDrillSession.ts`: has to keep the last rejected code and its result. Today both are lost once the answer is
-  shown or a later try passes.
+- `src/core/ports/feedback.ts`, `src/adapters/feedback/` and `src/app/feedback/` (built): the interface, the
+  request, and the form and dialog.
+- `useDrillSession.ts` (built): keeps the last rejected code and its result, after the answer is shown or a later
+  try passes.
 - `scripts/feedback.ts` (built): the script. It reads its token from `.env.local`, which git ignores.
 
 The app's security policy already allows this, since it only contacts its own address.
@@ -241,7 +247,8 @@ The app's security policy already allows this, since it only contacts its own ad
 
 1. The server, running locally, and the script. **Done.**
 2. The general form. **Done.** The footer links to it only on `localhost` (`FEEDBACK_OFFERED` in `offered.ts`).
-3. The report from a session.
+3. The report from a session, and a page that opens the reported exercise. **Done.** It's offered on `localhost`
+   only, like the form.
 4. The Privacy page and the footer link for everyone, then deploy all of it together. Check that Vercel is set to
    expose its system environment variables, or every message will say `dev` instead of its commit.
 

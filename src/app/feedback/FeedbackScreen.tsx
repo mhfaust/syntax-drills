@@ -1,13 +1,12 @@
-import { useState, type FormEvent } from 'react';
-import { useRouteContext } from '@tanstack/react-router';
-import { browserName } from '@/app/feedback/browserName';
+import { useState } from 'react';
 import styles from '@/app/feedback/feedback.module.css';
-import { feedbackMessage, KIND_LABEL, whatIsSent } from '@/app/feedback/feedbackMessage';
+import { feedbackMessage, KIND_LABEL } from '@/app/feedback/feedbackMessage';
+import { ContactField, Reference, SendProblem, WhatIsSent } from '@/app/feedback/parts';
+import { appFacts, useSendFeedback } from '@/app/feedback/useSendFeedback';
 import { Page } from '@/app/page/Page';
-import { FEEDBACK_LIMITS, FeedbackError, type FeedbackKind } from '@/core/ports/feedback';
+import { FEEDBACK_LIMITS, type FeedbackKind } from '@/core/ports/feedback';
 
 const KINDS = Object.keys(KIND_LABEL) as FeedbackKind[];
-const ISSUES_URL = 'https://github.com/mhfaust/syntax-drills/issues';
 
 /** Writes to the people who make the app. */
 export function FeedbackScreen() {
@@ -28,35 +27,21 @@ export function FeedbackScreen() {
 }
 
 function FeedbackForm({ onSent }: { onSent(reference: string): void }) {
-  const { feedback } = useRouteContext({ from: '__root__' }).services;
   const [kind, setKind] = useState<FeedbackKind>('problem');
   const [text, setText] = useState('');
   const [contact, setContact] = useState('');
-  const [busy, setBusy] = useState(false);
-  const [problem, setProblem] = useState<FeedbackError['reason'] | null>(null);
+  const { busy, problem, send } = useSendFeedback(onSent);
 
   /* The same object is shown and sent, so they can't differ. */
-  const message = feedbackMessage(
-    { kind, message: text, contact },
-    { commit: import.meta.env.VITE_COMMIT, browser: browserName(navigator.userAgent) },
-  );
-
-  async function send(event: FormEvent) {
-    event.preventDefault();
-    setBusy(true);
-    setProblem(null);
-    try {
-      onSent(await feedback.send(message));
-    } catch (error) {
-      setProblem(error instanceof FeedbackError ? error.reason : 'unreachable');
-      setBusy(false);
-    }
-  }
+  const message = feedbackMessage({ kind, message: text, contact }, appFacts());
 
   return (
     <form
       className={styles.form}
-      onSubmit={(event) => void send(event)}
+      onSubmit={(event) => {
+        event.preventDefault();
+        void send(message);
+      }}
     >
       <fieldset
         className={styles.kinds}
@@ -89,62 +74,13 @@ function FeedbackForm({ onSent }: { onSent(reference: string): void }) {
         />
       </div>
 
-      <div className={styles.field}>
-        <label htmlFor="feedback-contact">Email or other contact (optional)</label>
-        <input
-          id="feedback-contact"
-          type="text"
-          autoComplete="email"
-          autoCapitalize="none"
-          spellCheck={false}
-          maxLength={FEEDBACK_LIMITS.contact}
-          aria-describedby="feedback-contact-hint"
-          readOnly={busy}
-          value={contact}
-          onChange={(event) => setContact(event.target.value)}
-        />
-        <p
-          id="feedback-contact-hint"
-          className={styles.hint}
-        >
-          Only if you'd like a reply.
-        </p>
-      </div>
-
-      <details className={styles.sent}>
-        <summary>What will be sent</summary>
-        <dl>
-          {whatIsSent(message).map(({ label, value }) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value || <span className={styles.hint}>Nothing yet</span>}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className={styles.hint}>
-          Your practice history isn't included. We can read what you send, so leave out anything
-          private.
-        </p>
-      </details>
-
-      {problem && (
-        <p
-          className={styles.error}
-          role="alert"
-        >
-          {problem === 'full' ?
-            "We can't take more feedback right now. Try again tomorrow, or "
-          : "Your feedback couldn't be sent. Check your connection and try again, or "}
-          <a
-            href={ISSUES_URL}
-            target="_blank"
-            rel="noreferrer"
-          >
-            open an issue on GitHub
-          </a>
-          , which is public.
-        </p>
-      )}
+      <ContactField
+        value={contact}
+        onChange={setContact}
+        busy={busy}
+      />
+      <WhatIsSent message={message} />
+      {problem && <SendProblem reason={problem} />}
 
       <button
         type="submit"
@@ -170,10 +106,7 @@ function Sent({ reference, onAgain }: { reference: string; onAgain(): void }) {
       <p>
         <strong>Thank you.</strong> Your feedback was sent.
       </p>
-      <p>
-        Your reference is <code className={styles.reference}>{reference}</code>. Keep it if you
-        might want your message deleted: quote it in another message, and we'll erase the first one.
-      </p>
+      <Reference value={reference} />
       <button
         className={styles.send}
         onClick={onAgain}

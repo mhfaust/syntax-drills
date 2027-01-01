@@ -21,11 +21,29 @@ it('sends what the real server accepts', async () => {
   const reference = await feedback.send(message);
   const { contact: _, ...withoutContact } = message;
   await feedback.send(withoutContact);
+  await feedback.send({
+    kind: 'rejected-answer',
+    app: message.app,
+    exercise: {
+      templateId: 'python/filter',
+      seed: 2 ** 31 - 1,
+      scaffold: 'compose',
+      contentVersion: 1,
+      outcome: 'fail',
+      code: 'x',
+      graderMessage: 'y',
+    },
+  });
+  expect(await store.open()).toHaveLength(3);
   expect(await store.find(reference)).toMatchObject({ message: 'Add Go', contact: 'a@b.example' });
 });
 
 it('has the server’s limits', () => {
-  expect(FEEDBACK_LIMITS).toEqual({ message: LIMITS.messageChars, contact: LIMITS.contactChars });
+  expect(FEEDBACK_LIMITS).toEqual({
+    message: LIMITS.messageChars,
+    contact: LIMITS.contactChars,
+    code: LIMITS.codeChars,
+  });
 });
 
 it.each<[string, () => Promise<Response>, FeedbackError['reason']]>([

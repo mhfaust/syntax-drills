@@ -19,7 +19,13 @@ const report: Feedback = {
   contact: null,
   details: JSON.stringify({
     app,
-    exercise: { templateId: 'python/filter', seed: 7, code: 'a\n\x1b[2Jb', graderMessage: 'No' },
+    exercise: {
+      templateId: 'python/filter',
+      seed: 7,
+      scaffold: 'fill',
+      code: 'a\n\x1b[2Jb',
+      graderMessage: 'No',
+    },
   }),
 };
 
@@ -46,6 +52,7 @@ it('shows everything in a message', () => {
     'templateId: python/filter',
     'seed: 7',
     'The grader said:\n  No',
+    'Open: http://localhost:5199/lang/python/exercise?template=filter&seed=7&level=fill',
   ]) {
     expect(text).toContain(part);
   }

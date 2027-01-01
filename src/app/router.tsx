@@ -26,6 +26,7 @@ import { currentPath } from '@/app/oldUrls';
 import { RefreshOnSync } from '@/app/RefreshOnSync';
 import { ServicesProvider, useServices, type SharedServices } from '@/app/services';
 import { SessionScreen } from '@/app/session/SessionScreen';
+import { TryScreen } from '@/app/session/TryScreen';
 import { SyncFirst } from '@/app/session/SyncFirst';
 import { focusFrom, GUIDE_SLUG, orderedSkills, skillIdFrom, skillSlug } from '@/app/skillRoutes';
 import { SkillsScreen } from '@/app/skills/SkillsScreen';
@@ -60,6 +61,7 @@ import type { SessionMode, SessionSummary } from '@/core/engine/summary';
  *                                   &focus=zip sticks to a skill, &focus=area-loops to an area
  *   /lang/python/placement          a placement session
  *   /lang/python/summary            the summary of the session just finished
+ *   /lang/python/exercise?template=zip-pairs&seed=5&level=fill  one exact exercise; not recorded
  *
  * A session lives only in memory, so its summary travels in history state; opening
  * /lang/python/summary cold (no state) goes to /lang/python.
@@ -306,6 +308,31 @@ function sessionRoute(path: 'practice' | 'placement', mode: SessionMode) {
 const practiceRoute = sessionRoute('practice', 'practice');
 const placementRoute = sessionRoute('placement', 'placement');
 
+/** One exact exercise, for looking into a report. Its template is named as a skill is in a URL. */
+const exerciseRoute = createRoute({
+  getParentRoute: () => languageRoute,
+  path: 'exercise',
+  validateSearch: z.object({
+    template: z.string().catch(''),
+    seed: z.int().min(0).catch(0),
+    level: z.enum(['copy', 'fill', 'compose']).catch('compose'),
+  }),
+  component: function ExerciseRoute() {
+    const { template: slug, seed, level } = useSearch({ from: exerciseRoute.id });
+    const { content } = useServices();
+    const id = skillIdFrom(content.languageId, slug);
+    const template = content.templates.find((t) => t.id === id);
+    return template ?
+        <TryScreen
+          key={`${id} ${seed} ${level}`}
+          template={template}
+          seed={seed}
+          scaffold={level}
+        />
+      : <NotFound />;
+  },
+});
+
 const summaryRoute = createRoute({
   getParentRoute: () => languageRoute,
   path: 'summary',
@@ -361,6 +388,7 @@ const routeTree = rootRoute.addChildren([
     referenceRoute,
     practiceRoute,
     placementRoute,
+    exerciseRoute,
     summaryRoute,
   ]),
 ]);

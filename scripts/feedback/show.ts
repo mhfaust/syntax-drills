@@ -31,12 +31,23 @@ export function full({ reference, createdOn, kind, message, contact, details, do
     contact && `Contact: ${clean(contact)}`,
     app && factLines(app),
     exercise && factLines(facts),
+    exercise && openLink(exercise),
     message && `\n${clean(message)}`,
     code !== undefined && `\nTheir code (don't run it outside the app):\n${indent(code)}`,
     graderMessage !== undefined && `\nThe grader said:\n${indent(graderMessage)}`,
   ]
     .filter(Boolean)
     .join('\n');
+}
+
+/** Where the app shows the exact exercise. It's only right for the version in the report. */
+function openLink({ templateId, seed, scaffold }: Record<string, unknown>): string | undefined {
+  const [, language, template] = /^([a-z]+)\/([\w-]+)$/.exec(String(templateId)) ?? [];
+  if (!template) {
+    return undefined;
+  }
+  const search = new URLSearchParams({ template, seed: String(seed), level: String(scaffold) });
+  return `Open: http://localhost:5199/lang/${language}/exercise?${search}`;
 }
 
 const indent = (text: unknown) => clean(String(text)).replaceAll(/^/gm, '  ');

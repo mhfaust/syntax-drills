@@ -267,21 +267,22 @@ Every screen has a URL (`src/app/router.tsx`, TanStack Router, code-based routes
 in a language is under `/lang/<language>`, so each language gets its own subtree and the top level
 is for pages about the whole app:
 
-| URL                                               | Screen                                                                    |
-| ------------------------------------------------- | ------------------------------------------------------------------------- |
-| `/`                                               | the home page: what the app is for, and every language with your progress |
-| `/how-it-works`                                   | `docs/how-it-works.md`, up to its "repo only" marker                      |
-| `/privacy`                                        | `docs/privacy.md`, the same way                                           |
-| `/sync`                                           | share one history between browsers                                        |
-| `/feedback`                                       | write to the people who make the app                                      |
-| `/lang`                                           | redirects to the languages on the home page                               |
-| `/lang/python`                                    | Practice: start a session, see what's in it, and a map of every skill     |
-| `/lang/python/skills?filter=new`                  | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
-| `/lang/python/progress`                           | progress                                                                  |
-| `/lang/python/reference/<skill>`                  | one overview; `/lang/python/reference` opens the first                    |
-| `/lang/python/practice`, `/lang/python/placement` | a session                                                                 |
-| `/lang/python/practice?focus=zip`                 | practice sticking to one skill, or an area with `focus=area-loops`        |
-| `/lang/python/summary`                            | the session just finished                                                 |
+| URL                                                  | Screen                                                                    |
+| ---------------------------------------------------- | ------------------------------------------------------------------------- |
+| `/`                                                  | the home page: what the app is for, and every language with your progress |
+| `/how-it-works`                                      | `docs/how-it-works.md`, up to its "repo only" marker                      |
+| `/privacy`                                           | `docs/privacy.md`, the same way                                           |
+| `/sync`                                              | share one history between browsers                                        |
+| `/feedback`                                          | write to the people who make the app                                      |
+| `/lang`                                              | redirects to the languages on the home page                               |
+| `/lang/python`                                       | Practice: start a session, see what's in it, and a map of every skill     |
+| `/lang/python/skills?filter=new`                     | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |
+| `/lang/python/progress`                              | progress                                                                  |
+| `/lang/python/reference/<skill>`                     | one overview; `/lang/python/reference` opens the first                    |
+| `/lang/python/practice`, `/lang/python/placement`    | a session                                                                 |
+| `/lang/python/practice?focus=zip`                    | practice sticking to one skill, or an area with `focus=area-loops`        |
+| `/lang/python/summary`                               | the session just finished                                                 |
+| `/lang/python/exercise?template=…&seed=5&level=fill` | one exact exercise, to look into a report; nothing is recorded            |
 
 A skill appears in a URL by its id without the language prefix (`python/zip` → `zip`;
 see `skillRoutes.ts`). Sessions live only in memory, so the summary travels in history

@@ -38,9 +38,15 @@ export type CurrentExercise = {
   submissions: number;
   errorClasses: string[];
   lastResult: GradeResult | null;
+  /** The last answer that was a miss, kept after it passes or is revealed, so it can be reported. */
+  rejected: RejectedAnswer | null;
+  /** Whether the answer was shown, so the learner is typing it out. */
+  revealed: boolean;
   /** Changes whenever the editor should reset. */
   editorKey: number;
 };
+
+export type RejectedAnswer = { code: string; result: GradeResult };
 
 export type PassInfo = {
   performance: Performance;
@@ -128,6 +134,8 @@ export function useDrillSession(
         submissions: 0,
         errorClasses: [],
         lastResult: null,
+        rejected: null,
+        revealed: false,
         editorKey: ++s.editorKey,
       });
       setPhase('working');
@@ -249,7 +257,12 @@ export function useDrillSession(
         void loadNext();
         return;
       }
-      setCurrent({ ...current, lastResult: null, editorKey: ++session.current.editorKey });
+      setCurrent({
+        ...current,
+        lastResult: null,
+        revealed: true,
+        editorKey: ++session.current.editorKey,
+      });
       setPhase('retype');
     },
     [loadNext, mode, record],
@@ -297,6 +310,7 @@ export function useDrillSession(
         errorClasses:
           result.errorClass ? [...current.errorClasses, result.errorClass] : current.errorClasses,
         lastResult: result,
+        rejected: result.outcome === 'pass' ? current.rejected : { code, result },
       };
       setCurrent(updated);
 

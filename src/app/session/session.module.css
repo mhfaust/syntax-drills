@@ -188,6 +188,58 @@
   font-size: 15px;
 }
 
+/* Amber rather than red: this try is over, and isn't an error to fix now. */
+.lastTry {
+  --tone: var(--warning);
+
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+  padding: 14px 18px;
+  border: 1px solid var(--warning-line);
+  border-radius: 14px;
+  background: var(--warning-bg);
+}
+
+.lastTryPassed {
+  --tone: var(--text-muted);
+
+  border-color: var(--border);
+  background: var(--surface);
+}
+
+.lastTryBody {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
+.lastTryLabel {
+  display: block;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--tone);
+}
+
+/* A few lines, so a long answer doesn't push the next one off the screen. The last is cut in half, to
+   show that there are more. */
+.lastTryCode {
+  max-height: 130px;
+  margin-left: -5px;
+  overflow: auto;
+}
+
+.lastTry > button {
+  border-color: var(--border-strong);
+}
+
+.lastTryEmpty,
+.lastTrySent {
+  margin: 0;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
 /* ---------------------------------------------------------------- code panel */
 
 .panel {

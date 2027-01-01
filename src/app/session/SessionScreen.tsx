@@ -4,17 +4,20 @@ import { CodeEditor } from '@/app/editor/CodeEditor';
 import {
   clockTime,
   errorLabel,
-  OUTCOME_LABEL,
   PERFORMANCE_LABEL,
   REASON_LABEL,
   SCAFFOLD_HINT,
   SCAFFOLD_LABEL,
   seconds,
 } from '@/app/labels';
+import { FEEDBACK_OFFERED } from '@/app/feedback/offered';
+import { ReportDialog } from '@/app/feedback/ReportDialog';
 import { SessionProblem } from '@/app/notices/SessionProblem';
 import { Prose } from '@/app/Prose';
 import { useServices } from '@/app/services';
-import { DataTable } from '@/app/session/DataTable';
+import { ExerciseGiven } from '@/app/session/ExerciseGiven';
+import { LastTry } from '@/app/session/LastTry';
+import { MissDetails } from '@/app/session/MissDetails';
 import styles from '@/app/session/session.module.css';
 import { SkillDrawer } from '@/app/session/SkillDrawer';
 import { MAX_SUBMISSIONS, useDrillSession } from '@/app/session/useDrillSession';
@@ -24,6 +27,7 @@ import type { Focus } from '@/core/engine/focus';
 import { PLACEMENT_MAX_EXERCISES } from '@/core/engine/placement';
 import { TYPING_SLACK } from '@/core/engine/fluency';
 import type { SessionMode, SessionSummary } from '@/core/engine/summary';
+import type { Exercise } from '@/core/model/content';
 import type { SkillId } from '@/core/model/ids';
 
 type Props = {
@@ -63,7 +67,12 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
     }
   }, [phase, paused]);
 
+  /* The last exercise whose answer was reported, so it isn't offered again. */
+  const [reporting, setReporting] = useState(false);
+  const [reported, setReported] = useState<Exercise | null>(null);
+
   const placement = mode === 'placement';
+  const covered = openSkillId !== null || reporting;
   const openSkill = content.skills.find((s) => s.id === openSkillId);
   const retyping = phase === 'retype';
   const result = current?.lastResult;
@@ -79,6 +88,26 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
     <SessionProblem
       error={session.error}
       onRetry={() => session.retry(code.current)}
+    />
+  );
+
+  /* Once the attempt is recorded, so that reading or reporting it never counts as thinking time. */
+  const lastTry = !placement && current?.rejected && (current.revealed || phase === 'passed') && (
+    <LastTry
+      rejected={current.rejected}
+      passed={!current.revealed}
+      report={
+        FEEDBACK_OFFERED ?
+          {
+            sent: reported === current.exercise,
+            disabled: !session.canPause,
+            onOpen: () => {
+              session.pause();
+              setReporting(true);
+            },
+          }
+        : undefined
+      }
     />
   );
 
@@ -147,7 +176,7 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
 
         {!current && !problem && <p className={styles.loading}>Starting {content.languageName}…</p>}
 
-        {paused && !openSkill && (
+        {paused && !covered && (
           <section
             className={styles.paused}
             role="status"
@@ -168,7 +197,7 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
 
         {current && (
           <main
-            className={`${styles.exercise} ${paused && !openSkill ? styles.exercisePaused : ''}`}
+            className={`${styles.exercise} ${paused && !covered ? styles.exercisePaused : ''}`}
             inert={paused}
           >
             <div className={styles.intro}>
@@ -208,53 +237,17 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
                   'Here is one answer. Type it out to continue.'
                 : SCAFFOLD_HINT[current.exercise.scaffold]}
               </p>
+              {current.revealed && lastTry}
             </div>
 
             <section
               className={`${styles.panel} ${failed ? styles.panelError : ''}`}
               aria-label="Code"
             >
-              {current.exercise.tables !== undefined && current.exercise.tables.length > 0 && (
-                <div className={styles.given}>
-                  <span className={styles.label}>Tables</span>
-                  <div className={styles.tables}>
-                    {current.exercise.tables.map(({ name, columns, rows }) => (
-                      <DataTable
-                        key={name}
-                        caption={name}
-                        columns={columns.map((column) => column.name)}
-                        rows={rows}
-                      />
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {current.exercise.files !== undefined && current.exercise.files.length > 0 && (
-                <div className={styles.given}>
-                  <span className={styles.label}>Files here</span>
-                  <div className={styles.files}>
-                    {current.exercise.files.map(({ name, text }) => (
-                      <figure key={name}>
-                        <figcaption>{name}</figcaption>
-                        <pre>{text}</pre>
-                      </figure>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {current.exercise.setup && (
-                <div className={styles.given}>
-                  <span className={styles.label}>Given (already included)</span>
-                  <CodeEditor
-                    key={`setup-${current.editorKey}`}
-                    languageId={content.languageId}
-                    initialCode={current.exercise.setup}
-                    readOnly
-                  />
-                </div>
-              )}
+              <ExerciseGiven
+                key={current.editorKey}
+                exercise={current.exercise}
+              />
 
               {(current.exercise.scaffold === 'copy' || retyping) && (
                 <div className={styles.given}>
@@ -300,44 +293,11 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
             {problem}
 
             {failed && !problem && (
-              <section
-                className={styles.feedbackError}
-                role="alert"
-              >
-                <div className={styles.feedbackHead}>
-                  <strong>
-                    {OUTCOME_LABEL[result.outcome]}
-                    {result.line ? ` on line ${result.line}` : ''}
-                  </strong>
-                  {result.errorClass && (
-                    <span className={styles.errorClass}>{errorLabel(result.errorClass)}</span>
-                  )}
-                </div>
-                {result.message && <pre className={styles.message}>{result.message}</pre>}
-                {current.exercise.testCode && (
-                  <div className={styles.testCode}>
-                    <span className={styles.label}>Code used to check your answer</span>
-                    <CodeEditor
-                      key={`test-${current.editorKey}`}
-                      languageId={content.languageId}
-                      initialCode={current.exercise.testCode}
-                      readOnly
-                    />
-                  </div>
-                )}
-                {result.comparison && (
-                  <div className={styles.comparison}>
-                    <DataTable
-                      caption="Expected"
-                      {...result.comparison.expected}
-                    />
-                    <DataTable
-                      caption="Yours"
-                      {...result.comparison.actual}
-                    />
-                  </div>
-                )}
-              </section>
+              <MissDetails
+                key={current.editorKey}
+                exercise={current.exercise}
+                result={result}
+              />
             )}
 
             {phase === 'passed' && pass && (
@@ -422,6 +382,8 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
               </section>
             )}
 
+            {phase === 'passed' && lastTry}
+
             <footer className={styles.actions}>
               {phase === 'passed' ?
                 <button
@@ -454,6 +416,18 @@ export function SessionScreen({ mode, learner, lengthMs, focus, onFinish }: Prop
           </main>
         )}
       </div>
+
+      {reporting && current?.rejected && (
+        <ReportDialog
+          exercise={current.exercise}
+          rejected={current.rejected}
+          onSent={() => setReported(current.exercise)}
+          onClose={() => {
+            setReporting(false);
+            session.resume();
+          }}
+        />
+      )}
 
       {openSkill && (
         <SkillDrawer
