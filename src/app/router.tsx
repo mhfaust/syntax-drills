@@ -14,6 +14,7 @@ import {
 import { z } from 'zod';
 import { HOW_IT_WORKS, PRIVACY } from '@/app/doc-page/docPages';
 import { DocScreen } from '@/app/doc-page/DocScreen';
+import { FeedbackScreen } from '@/app/feedback/FeedbackScreen';
 import { HomeScreen } from '@/app/home/HomeScreen';
 import { LoadError } from '@/app/notices/LoadError';
 import { UpdateNotice } from '@/app/notices/UpdateNotice';
@@ -47,6 +48,7 @@ import type { SessionMode, SessionSummary } from '@/core/engine/summary';
  *   /how-it-works                   how the app teaches, scores and schedules
  *   /privacy                        what the app stores, who can see it, and how it's protected
  *   /sync                           share one history between browsers
+ *   /feedback                       write to the people who make the app
  *   /lang                           → redirects to the home page's languages
  *   /lang/python                    Python's Practice screen, where sessions start
  *   /lang/python/skills?filter=due  skills table, optionally filtered by status
@@ -143,6 +145,12 @@ const syncRoute = createRoute({
   /* So the page doesn't first say that sync is off. */
   beforeLoad: ({ context }) => context.services.sync.ready(),
   component: SyncScreen,
+});
+
+const feedbackRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/feedback',
+  component: FeedbackScreen,
 });
 
 /**
@@ -342,6 +350,7 @@ const routeTree = rootRoute.addChildren([
   howItWorksRoute,
   privacyRoute,
   syncRoute,
+  feedbackRoute,
   languagesRoute,
   oldUrlRoute,
   languageRoute.addChildren([

@@ -29,7 +29,7 @@ src/
                         ui/ has the reusable components, such as Select and Menu;
                         router.tsx maps URLs to screens (TanStack Router)
   composition-root.ts   the one place implementations are wired to ports
-server/                 the sync API (see sync-design.md)
+server/                 the sync and feedback APIs (see sync-design.md and feedback-design.md)
 content/<language>/core/ skills.yaml + templates/*.yaml + overviews/<skill-id>.md
 scripts/                validate-content.ts; validation/ has shared and per-language checks
 ```
@@ -273,6 +273,7 @@ is for pages about the whole app:
 | `/how-it-works`                                   | `docs/how-it-works.md`, up to its "repo only" marker                      |
 | `/privacy`                                        | `docs/privacy.md`, the same way                                           |
 | `/sync`                                           | share one history between browsers                                        |
+| `/feedback`                                       | write to the people who make the app                                      |
 | `/lang`                                           | redirects to the languages on the home page                               |
 | `/lang/python`                                    | Practice: start a session, see what's in it, and a map of every skill     |
 | `/lang/python/skills?filter=new`                  | skills; `filter` is `learning`, `mastered` or `new` (none = all)          |

@@ -2,6 +2,7 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { Languages, LanguageServices } from '@/app/languages';
 import type { EventBus } from '@/core/events';
 import type { Clock } from '@/core/ports/clock';
+import type { Feedback } from '@/core/ports/feedback';
 import type { Learner } from '@/core/ports/identity';
 import type { AttemptStore } from '@/core/ports/stores';
 import type { Sync } from '@/core/ports/sync';
@@ -14,6 +15,7 @@ export type SharedServices = {
   learner: Learner;
   attempts: AttemptStore;
   sync: Sync;
+  feedback: Feedback;
   events: EventBus;
   clock: Clock;
   languages: Languages;

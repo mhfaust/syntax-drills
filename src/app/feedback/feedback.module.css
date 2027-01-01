@@ -1,0 +1,163 @@
+.main {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 48px 24px 72px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.main :is(h1, p) {
+  margin: 0;
+}
+
+.main h1 {
+  font-size: 40px;
+  line-height: 1.1;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.kinds {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kinds legend,
+.field label {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+.kinds label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  cursor: pointer;
+}
+
+.kinds label:hover {
+  border-color: var(--border-strong);
+}
+
+.kinds label:has(:checked) {
+  border-color: var(--accent-line);
+  background: var(--accent-soft);
+}
+
+.kinds input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+}
+
+.field :is(input, textarea) {
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-medium);
+  background: var(--surface-sunken);
+  color: var(--text);
+  font: inherit;
+}
+
+.field textarea {
+  resize: vertical;
+}
+
+.hint {
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.field .hint {
+  margin-top: 6px;
+}
+
+.sent summary {
+  width: fit-content;
+  cursor: pointer;
+  font-size: 14px;
+  color: var(--text-muted);
+}
+
+.sent dl {
+  margin: 14px 0;
+  padding: 16px 20px;
+  display: grid;
+  gap: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-medium);
+  background: var(--surface);
+  font-size: 14px;
+}
+
+.sent dl > div {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.sent dt {
+  color: var(--text-muted);
+}
+
+.sent dd {
+  margin: 0;
+  max-height: 200px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.error {
+  color: var(--danger);
+}
+
+.error a {
+  color: inherit;
+}
+
+.send {
+  align-self: flex-start;
+}
+
+.reference {
+  white-space: nowrap;
+  user-select: all;
+}
+
+@media (max-width: 720px) {
+  .main {
+    padding: 32px 16px 56px;
+  }
+
+  .main h1 {
+    font-size: 32px;
+  }
+}

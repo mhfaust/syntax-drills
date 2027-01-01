@@ -2,6 +2,7 @@
  * The one place where implementations are chosen and wired to ports. Swapping storage
  * for a cloud API, local identity for OAuth, or adding a language happens here.
  */
+import { createFeedback } from '@/adapters/feedback/createFeedback';
 import { LocalIdentity } from '@/adapters/identity/LocalIdentity';
 import { openDatabase } from '@/adapters/storage/indexeddb/database';
 import { IndexedDbAttemptStore } from '@/adapters/storage/indexeddb/IndexedDbAttemptStore';
@@ -39,6 +40,7 @@ export async function createServices({ onBlocked }: Options): Promise<SharedServ
     learner,
     attempts: new IndexedDbAttemptStore(db),
     sync,
+    feedback: createFeedback((...args) => fetch(...args)),
     events,
     clock: systemClock,
     /* Imported dynamically, so opening one language doesn't download the others. */

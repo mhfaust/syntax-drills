@@ -1,7 +1,7 @@
 # Feedback design
 
-**Status: the server and the script are built and work locally** (step 1 of the [build order](#build-order)).
-There is no form yet, and nothing is deployed.
+**Status: the server, the script and the general form are built and work locally** (step 2 of the
+[build order](#build-order)). Nothing is deployed yet.
 
 A way to send a message from the app, and to report an answer that was wrongly marked as a miss. Today the
 only way is a public GitHub issue, which needs an account there.
@@ -27,7 +27,7 @@ privacy has to change together with this (see [Privacy page](#privacy-page)).
 
 > **Send feedback**
 >
-> ◉ Something's wrong ○ An idea ○ A language or library to add
+> ◉ Something's wrong ○ An idea ○ A new language or library
 >
 > [ Your message ]
 >
@@ -220,8 +220,8 @@ Two rules for the code: never log a request's body, and don't send its errors to
 - `api/v1/feedback.ts` (built): the Vercel function. It needs `FEEDBACK_DATABASE_URL` and `FEEDBACK_AUTH_TOKEN`, in
   Production only, and answers 503 without them.
 - `server/vitePlugin.ts` (built): runs both APIs locally, with feedback in `.data/feedback.db`.
-- `src/core/ports/feedback.ts`, `src/adapters/feedback/` and `src/app/feedback/`: the interface, the request, and
-  the form and dialog.
+- `src/core/ports/feedback.ts`, `src/adapters/feedback/` and `src/app/feedback/` (built, without the report's
+  dialog): the interface, the request, and the form.
 - `useDrillSession.ts`: has to keep the last rejected code and its result. Today both are lost once the answer is
   shown or a later try passes.
 - `scripts/feedback.ts` (built): the script. It reads its token from `.env.local`, which git ignores.
@@ -240,9 +240,10 @@ The app's security policy already allows this, since it only contacts its own ad
 ## Build order
 
 1. The server, running locally, and the script. **Done.**
-2. The general form.
+2. The general form. **Done.** The footer links to it only on `localhost` (`FEEDBACK_OFFERED` in `offered.ts`).
 3. The report from a session.
-4. The Privacy page, then deploy all of it together.
+4. The Privacy page and the footer link for everyone, then deploy all of it together. Check that Vercel is set to
+   expose its system environment variables, or every message will say `dev` instead of its commit.
 
 ## Later
 

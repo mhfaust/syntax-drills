@@ -65,6 +65,12 @@ export default defineConfig({
       feedback: path.join(root, '.data/feedback.db'),
     }),
   ],
+  /* Feedback says which version of the app it's about. Vercel sets the commit when it builds. */
+  define: {
+    'import.meta.env.VITE_COMMIT': JSON.stringify(
+      process.env['VERCEL_GIT_COMMIT_SHA']?.slice(0, 10) || 'dev',
+    ),
+  },
   resolve: {
     alias: {
       '@': path.join(root, 'src'),

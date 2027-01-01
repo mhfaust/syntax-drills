@@ -38,6 +38,7 @@ describe('loadLanguageCards', () => {
       learner: { id: 'local' } as SharedServices['learner'],
       attempts: { listAll: async () => log } as unknown as SharedServices['attempts'],
       sync: {} as SharedServices['sync'],
+      feedback: {} as SharedServices['feedback'],
       events: createEventBus(),
       clock: { now: () => new Date('2030-01-01T00:00:00Z') } as SharedServices['clock'],
       languages: createLanguages({

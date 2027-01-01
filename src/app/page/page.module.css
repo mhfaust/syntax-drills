@@ -16,6 +16,9 @@
   max-width: 1120px;
   margin: 0 auto;
   padding: 10px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
 }
 
 .footer a {
