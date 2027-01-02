@@ -26,11 +26,11 @@ so does a private window, which forgets everything when you close it.
 Like any website, the app has to be downloaded from somewhere. That shows a company your IP address,
 your browser's type and which files you asked for, which can reveal the language you opened.
 
-| Company              | When                         | Why                                       |
-| -------------------- | ---------------------------- | ----------------------------------------- |
-| Vercel               | When you open or use the app | It hosts the app                          |
-| Leaning Technologies | Only when you open Java      | It makes CheerpJ, which runs Java for you |
-| Turso                | Only when you send feedback  | It stores the messages                    |
+| Company                 | When                         | Why                                       |
+| ----------------------- | ---------------------------- | ----------------------------------------- |
+| Vercel                  | When you open or use the app | It hosts the app                          |
+| Leaning Technologies    | Only when you open Java      | It makes CheerpJ, which runs Java for you |
+| Turso, part of Supabase | Only when you send feedback  | It stores the messages                    |
 
 None of them is sent your practice history, except an answer you choose to report. Feedback goes through Vercel to Turso, so both handle what you
 send. Turso gets it from Vercel and not from your browser, so it doesn't see your IP address.
@@ -50,8 +50,8 @@ save your IP address with it, only the day it arrived.
 
 - **How long we keep it:** about a year. We erase your contact details sooner, once we've dealt with the
   message.
-- **To have it deleted sooner,** send another message that quotes the reference you were given. Deleted
-  messages can stay in Turso's backups for a short time.
+- **To have it deleted sooner,** send another message that quotes the reference you were given. A deleted
+  message can stay in Turso's backups for about a day.
 
 ## How your code is kept in check
 
